@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.amplify/
+.env*
+.DS_Store
+*.log
+*.pem
+*.key
+coverage/
+playwright-report/
+test-results/
