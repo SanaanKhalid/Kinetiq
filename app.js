@@ -129,8 +129,8 @@ function draw(){
   b.clearRect(0,0,W,H);
   for(const [u,v,w] of dust){
     const px=(u*W+Math.sin(time*.2+w*9)*18),py=((v-time*(.008+w*.012))%1+1)%1*H;
-    b.fillStyle=w>.82?`rgba(255,31,61,${.25+w*.3})`:ink3(.08+w*.28);
-    b.fillRect(px,py,1+w*1.4,1+w*1.4);
+    b.fillStyle=w>.82?`rgba(255,31,61,${(light?.5:.35)+w*.35})`:ink3((light?.28:.14)+w*.34);
+    b.beginPath();b.arc(px,py,.85+w*.85,0,6.283);b.fill();
   }
   // platform rings: solid, each with a small light circling against the body's turn
   [.25,.36,.47].forEach((r,i)=>{
