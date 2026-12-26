@@ -1,0 +1,47 @@
+/* Inter, SIL Open Font License 1.1 (https://openfontlicense.org)
+   Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter) */
+@font-face{font-family:"Inter";font-weight:100 900;src:url(inter.ttf) format("truetype")}
+:root{--red:#ff1f3d;--white:#f5f5f7;--black:#050506;--ui:"Inter",-apple-system,BlinkMacSystemFont,"Helvetica Neue","Segoe UI",sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--black);color:var(--white);font-family:var(--ui);min-height:100vh;overflow:hidden;touch-action:auto}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;
+  background:linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px) 0 0/100% 56px,linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px) 0 0/56px 100%;
+  -webkit-mask-image:radial-gradient(circle at 65% 50%,#000,transparent 75%);mask-image:radial-gradient(circle at 65% 50%,#000,transparent 75%)}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+#c{filter:drop-shadow(0 0 9px rgba(255,31,61,.2))}
+
+header{position:fixed;top:0;left:0;right:0;z-index:3;display:flex;align-items:center;justify-content:center;padding:18px 16px}
+header::after{content:"";position:absolute;left:7vw;right:7vw;bottom:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.22) 25%,var(--red) 50%,rgba(255,255,255,.22) 75%,transparent)}
+.logo{position:absolute;left:7vw;top:50%;translate:0 -50%;width:34px;height:34px}
+nav{position:relative;display:flex;gap:clamp(8px,3vw,40px)}
+nav a{color:#c9c9d1;text-decoration:none;font-size:13px;font-weight:400;letter-spacing:.01em;padding:9px 12px;white-space:nowrap;transition:color .2s}
+nav a:hover,nav a[aria-current]{color:var(--white)}
+#ink{position:absolute;bottom:0;left:0;height:2px;width:0;background:var(--red);box-shadow:0 0 10px var(--red);transition:left .35s cubic-bezier(.3,.8,.3,1),width .35s cubic-bezier(.3,.8,.3,1)}
+
+main{position:relative;z-index:2;min-height:100vh;display:flex;align-items:center;padding:100px 7vw 70px;pointer-events:none;transition:opacity .4s}
+section{display:none;max-width:600px}
+section.on{display:block}
+section>*{pointer-events:auto}
+h1{font-size:clamp(34px,4.6vw,64px);line-height:1.05;font-weight:200;letter-spacing:-.02em;margin-bottom:14px;min-height:1em;white-space:nowrap}
+p{color:#b4b4bc;line-height:1.7;max-width:430px;font-weight:300}
+#home h1::after{content:".";color:var(--red)}
+.tagline{max-width:none;font-size:clamp(11px,1.05vw,14px);letter-spacing:.01em}
+
+/* button: a soft hairline frame */
+.cta{display:inline-flex;align-items:center;gap:14px;margin-top:38px;padding:16px 28px;background:linear-gradient(100deg,rgba(255,31,61,.3),rgba(255,31,61,.12) 35%,rgba(255,255,255,.02) 55%) 100% 0/250% 100%;border:1px solid rgba(255,255,255,.15);color:var(--white);
+  font-family:var(--ui);font-size:11px;font-weight:400;letter-spacing:.22em;text-transform:uppercase;cursor:pointer;
+  transition:translate .25s cubic-bezier(.2,.8,.3,1.4),border-color .5s,background-position .7s cubic-bezier(.3,.7,.2,1)}
+.cta:hover,.cta:focus-visible{border-color:rgba(255,31,61,.55);background-position:0 0}
+.cta span{display:inline-block;margin-left:10px;transition:transform .25s}
+.cta:hover span{transform:translateX(4px)}
+.cta i{display:none}
+:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#veil{position:fixed;inset:0;z-index:4;background:var(--black);opacity:0;pointer-events:none}
+#sim{position:fixed;inset:0;z-index:5;display:none;place-content:center;justify-items:center;text-align:center;padding:24px;background:var(--black)}
+#sim.on{display:grid}
+#sim h2{font-weight:200;letter-spacing:-.01em;font-size:clamp(22px,4vw,40px)}
+@media(max-width:999px),(orientation:portrait){main{align-items:flex-end;justify-content:center;text-align:center;padding-bottom:84px}.cta{margin-top:26px}}
+@media(max-width:700px){header{justify-content:flex-end;padding:14px 10px}.logo{left:16px;width:28px;height:28px}
+  nav{gap:2px}nav a{font-size:12px;letter-spacing:0;padding:9px 8px}h1{font-size:34px;margin-bottom:12px}.tagline{font-size:11px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}

@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Kinetiq style guide</title><style>
+/* Inter, SIL Open Font License 1.1 (https://openfontlicense.org)
+   Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter) */
+@font-face{font-family:"Inter";font-weight:100 900;src:url(inter.ttf) format("truetype")}
+body{margin:0 auto;max-width:860px;padding:48px 24px;background:#050506;color:#d6d6dd;font:500 15px/1.6 "Inter",-apple-system,sans-serif}
+h1,h2{color:#f5f5f7;font-weight:500;letter-spacing:0}h2{font-size:16px;border-bottom:1px solid #333;padding-bottom:8px;margin-top:40px}
+.s{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:16px}i{display:block;height:72px;border:1px solid #444;margin-bottom:8px}small{color:#9a9aa3}li{margin:4px 0}</style></head><body>
+<h1>Kinetiq style guide</h1><p>From dose to destination.</p>
+<h2>Logo</h2><svg width="96" height="96" viewBox="0 0 48 48" fill="none" stroke-width="3.5"><path d="M14 8h20l6 6v20l-6 6H14l-6-6V14z" stroke="#f5f5f7"/><path d="M21 30h6l4-7 5 16 3-8h7" stroke="#ff1f3d"/></svg><p>A cut-corner Q whose tail is the dose pulse. Keep it on black, with clear space of half its width.</p>
+<h2>Color</h2><div class="s"><div><i style="background:#FF1F3D"></i><b>Signal red</b><br>#FF1F3D<br><small>Actions, the dose path, the active page</small></div><div><i style="background:#F5F5F7"></i><b>Off white</b><br>#F5F5F7<br><small>Headlines and the logo</small></div><div><i style="background:#D6D6DD"></i><b>Soft gray</b><br>#D6D6DD<br><small>Body text</small></div><div><i style="background:#050506"></i><b>Black</b><br>#050506<br><small>Background</small></div></div>
+<h2>Warnings (for the simulator)</h2><p>Red alone never means danger. Every level has an icon and a label.</p><ul><li>&#9675; No major known interaction (white)</li><li>&#9651; Use caution (amber, #FFB020)</li><li>&#9888; Serious (red, filled icon)</li></ul>
+<h2>Type</h2><p>Inter, built into the page. Title: weight 200, natural capitals. Navigation and buttons: 400. Body: 300. No all-caps, little letter spacing.</p>
+<h2>Shape</h2><p>Cut corners (16px), hairline rules, square icon buttons. No pills.</p>
+<h2>Motion</h2><ul><li>Intro: body draws itself in 2.2s; title decodes</li><li>Hover: 0.25 to 0.6s, ease-out</li><li>Animation respects the reduced-motion setting</li></ul>
+</body></html>
