@@ -1,14 +1,14 @@
-# DoseScope
+# Kinetiq
 
-[Launch the 3D simulator](https://dosescope.amplify.app) · [Anatomy and data credits](public/credits.txt) · [MIT license](LICENSE)
+[Launch the 3D simulator](https://kinetiq-b195v0.amplify.app) · [Anatomy and data credits](public/credits.txt) · [MIT license](LICENSE) · [Agent Toolkit and deployment record](AMPLIFY.md)
 
-DoseScope is a visual way to teach how medicines move through the body. Rotate an anatomical model, isolate an organ, change a sample dose schedule, and inspect the evidence behind a medication pair. All scenario calculations and rendering happen in the browser.
+Kinetiq is a visual way to teach how medicines move through the body. Rotate an anatomical model, isolate an organ, change a sample dose schedule, and inspect the evidence behind a medication pair. All scenario calculations and rendering happen in the browser.
 
 Built for the AWS Amplify Your Ideas Competition in **Commercial Potential** (#commercial-potential). We designed it for educators who want an interactive explanation they can share with a class using a single link.
 
 ## Try it
 
-1. Open the [simulator](https://dosescope.amplify.app). Click **Follow dose** for a schematic journey. Drag the body to rotate, select a labeled organ, and switch between Anatomy, X-ray and Surface. The fit button shows the whole body.
+1. Open the [simulator](https://kinetiq-b195v0.amplify.app). Click **Follow dose** for a schematic journey. Drag the body to rotate, select a labeled organ, and switch between Anatomy, X-ray and Surface. The fit button shows the whole body.
 2. Change the initial semaglutide example from one week to four weeks. Move the time slider to see what remains when another dose arrives. Compare a single example with a weekly schedule. You can extend the timeline to 180 or 365 days.
 3. Open **Drug library**, choose tirzepatide, and select **Start a new scenario with only this medication**. Add acetaminophen. Open **Interactions** to compare study findings at the first dose and week four, then follow the evidence link.
 4. Use **Edit** to change the body, height, weight, age or skin tone. Optional race or ethnicity is self-described independently. These settings change presentation only. Race is never used to infer anatomy or medication response.
@@ -20,7 +20,7 @@ Built for the AWS Amplify Your Ideas Competition in **Commercial Potential** (#c
 - A searchable snapshot of 9,422 [NLM RxTerms](https://clinicaltables.nlm.nih.gov/apidoc/rxterms/v3/doc.html) names and routes. Directory links take you to a DailyMed search. Directory entries do not automatically have 3D or interaction models.
 - Per-entry references include [DailyMed](https://dailymed.nlm.nih.gov/), [PubMed](https://pubmed.ncbi.nlm.nih.gov/), NIH educational resources, and selected receptor structures in the [Protein Data Bank](https://www.rcsb.org/).
 
-**Educational prototype.** DoseScope has no clinical validation. It cannot determine a safe combination, choose a dose, provide a diagnosis, or predict an individual's health or weight changes. Consult a qualified healthcare professional for medication advice. The examples do not constitute prescribing instructions.
+**Educational prototype.** Kinetiq has no clinical validation. It cannot determine a safe combination, choose a dose, provide a diagnosis, or predict an individual's health or weight changes. Consult a qualified healthcare professional for medication advice. The examples do not constitute prescribing instructions.
 
 ## How the model works
 
@@ -57,4 +57,4 @@ aws amplifygen3 deploy --prebuilt dist
 
 ## Attribution
 
-Original DoseScope code is MIT licensed. The adapted 3D assets retain [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). They derive from BodyParts3D © The Database Center for Life Science and the HuBMAP Human Reference Atlas by Kristen Browne and Heidi Schlehlein, via [Human Atlas](https://github.com/slorksmo/Human-Atlas). See [credits and third-party notices](public/credits.txt) for modifications, data provenance and other licenses.
+Original Kinetiq code is MIT licensed. The adapted 3D assets retain [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). They derive from BodyParts3D © The Database Center for Life Science and the HuBMAP Human Reference Atlas by Kristen Browne and Heidi Schlehlein, via [Human Atlas](https://github.com/slorksmo/Human-Atlas). See [credits and third-party notices](public/credits.txt) for modifications, data provenance and other licenses.

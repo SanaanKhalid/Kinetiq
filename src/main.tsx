@@ -572,7 +572,7 @@ function App() {
       <header className="top">
         <div className="brand">
           <img src="/mark.svg" alt="" />
-          DoseScope
+          Kinetiq
         </div>
         <nav>
           <button
@@ -1082,7 +1082,7 @@ function App() {
                   </b>
                   <p>
                     {p.note ??
-                      "Unknown · No interaction data for this combination in DoseScope. Safety is undetermined."}
+                      "Unknown · No interaction data for this combination in Kinetiq. Safety is undetermined."}
                   </p>
                   {[p.first.name, p.second.name].sort().join("|") ===
                     "Acetaminophen|Tirzepatide" && (

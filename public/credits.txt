@@ -1,4 +1,4 @@
-DoseScope | Attribution and license notices
+Kinetiq | Attribution and license notices
 
 Original application code is available under the MIT License in the source repository.
 The following third-party material retains its own licenses.
@@ -19,7 +19,7 @@ Source adaptations by Human Atlas
 https://github.com/slorksmo/Human-Atlas
 https://github.com/slorksmo/Human-Atlas/blob/main/ATTRIBUTION.md
 Human Atlas converted axes and units, reorganized and simplified the meshes, and fitted missing skeletal structures from the male reference to the female model. It also incorporated selected pelvic structures from the HRA v1.5 release.
-DoseScope extracted a subset, aligned two reference bodies, recombined, simplified, smoothed, recolored and repackaged meshes as GLBs. The two body surfaces and skeletons share one composite organ set. Some skeletal regions are male-derived on both models. Visual proportions and positions are illustrative.
+Kinetiq extracted a subset, aligned two reference bodies, recombined, simplified, smoothed, recolored and repackaged meshes as GLBs. The two body surfaces and skeletons share one composite organ set. Some skeletal regions are male-derived on both models. Visual proportions and positions are illustrative.
 These derived anatomy assets remain available under CC BY 4.0
 https://creativecommons.org/licenses/by/4.0/
 
