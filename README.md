@@ -12,12 +12,15 @@ Built for the AWS Amplify Your Ideas Competition in **Commercial Potential** (#c
 2. Change the initial semaglutide example from one week to four weeks. Move the time slider to see what remains when another dose arrives. Compare a single example with a weekly schedule. You can extend the timeline to 180 or 365 days.
 3. Open **Drug library**, choose tirzepatide, and select **Start a new scenario with only this medication**. Add acetaminophen. Open **Interactions** to compare study findings at the first dose and week four, then follow the evidence link.
 4. Use **Edit** to change the body, height, weight, age or skin tone. Optional race or ethnicity is self-described independently. These settings change presentation only. Race is never used to infer anatomy or medication response.
+5. To explore a specific product, open **Drug library → RxTerms**. Pick Warfarin (Oral Pill) and a formulation, start a new scenario, then add Ibuprofen (Oral Pill). Compare the label warning with the group and conditional records under **Interactions**. Try adding Advil to see the shared ingredient warning.
 
 ## What the simulator covers
 
-- 18 interactive entries, with 14 illustrative absorption and elimination models, an investigational retatrutide decay example, and three mechanism-only entries covering insulin and two supplements.
-- 19 documented pairs. The app enumerates every pair in the selection, including earlier and future medications. It explicitly marks gaps as unknown. A missing note cannot establish safety. Study findings are shown separately and never silently applied to another person's curve.
-- A searchable snapshot of 9,422 [NLM RxTerms](https://clinicaltables.nlm.nih.gov/apidoc/rxterms/v3/doc.html) names and routes. Directory links take you to a DailyMed search. Directory entries do not automatically have 3D or interaction models.
+- All **9,422** [NLM RxTerms](https://lhncbc.nlm.nih.gov/MOR/RxTerms/) entries are selectable. These are display names and routes, including brands and combinations, covering **20,334 products** and 2,388 ingredient identifiers. Each supports a timeline, route overview and ingredient comparison. The body shows a schematic path or marker where the route supports one.
+- **24 guided examples** include 20 illustrative absorption and elimination models, investigational retatrutide decay and three mechanism examples. **121** directory product options can show a reference curve for a matching form, release, strength and schedule. Other options track events without predicting plasma levels.
+- **21,304 distinct ingredient pairs** appear in the [interaction index](DATA.md). Of the 20,423 pairs drawn from Norwegian FEST, 8,999 have a study or case record, often for a broader group, and 11,424 have only indirect FEST evidence. Selected US labeling, FDA warnings and research add 881 further pairs. These totals count indexed pairs, including class warnings and conditional findings. Individual verification and clinical applicability vary.
+- Kinetiq also has 19 guided notes. The app compares products even if scheduled apart and flags shared ingredients separately. A missing match is unknown. Interactions never silently change the curve.
+- Direct [DailyMed mappings](https://dailymed.nlm.nih.gov/dailymed/spl-resources-all-mapping-files.cfm) are available for 16,573 products. The FDA pharmacologic class index adds information for 11,786 products, including 7,774 with a matching mechanism of action. Products without a direct label have a name search. See the [coverage report](public/data/coverage.json) and [data sources and rebuild guide](DATA.md).
 - Per-entry references include [DailyMed](https://dailymed.nlm.nih.gov/), [PubMed](https://pubmed.ncbi.nlm.nih.gov/), NIH educational resources, and selected receptor structures in the [Protein Data Bank](https://www.rcsb.org/).
 
 **Educational prototype.** Kinetiq has no clinical validation. It cannot determine a safe combination, choose a dose, provide a diagnosis, or predict an individual's health or weight changes. Consult a qualified healthcare professional for medication advice. The examples do not constitute prescribing instructions.
@@ -62,5 +65,7 @@ aws amplifygen3 deploy --prebuilt dist
 ## Attribution
 
 [Adeen’s landing page](https://github.com/adeenr/kinetiq) retains its own [MIT license](landing/LICENSE). Its [credits](landing/README.md#licenses-and-credits) cover the MakeHuman mesh and Inter font.
+
+Contains data under the Norwegian licence for Open Government Data (NLOD) distributed by the Norwegian Medical Products Agency. See the [license](https://data.norge.no/nlod/en/2.0) and [source and modifications](DATA.md).
 
 Original Kinetiq code is MIT licensed. The adapted 3D assets retain [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). They derive from BodyParts3D © The Database Center for Life Science and the HuBMAP Human Reference Atlas by Kristen Browne and Heidi Schlehlein, via [Human Atlas](https://github.com/slorksmo/Human-Atlas). See [credits and third-party notices](public/credits.txt) for modifications, data provenance and other licenses.

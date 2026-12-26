@@ -33,6 +33,7 @@ export type Location =
   | "Arteries";
 type Sites = Partial<Record<Location, string>>;
 export type Drug = {
+  selection?: import("./atlas.ts").Selection;
   name: string;
   aliases: string;
   category: string;
@@ -321,9 +322,104 @@ const drugs: Drug[] = [
     source:
       "https://www.niddk.nih.gov/health-information/diabetes/overview/insulin-medicines-treatments",
   },
+  {
+    name: "Lisinopril",
+    aliases: "Zestril · Prinivil",
+    category: rx,
+    half: 12,
+    peak: 7,
+    doses: [5, 10, 20],
+    interval: 24,
+    sites: {
+      Arteries:
+        "ACE inhibition reduces angiotensin II formation and lowers vascular resistance.",
+      Kidneys:
+        "Lisinopril is eliminated unchanged in urine. This model uses the effective half-life.",
+    },
+    source: label("f5db9549-e179-3db6-e053-2995a90a1544"),
+  },
+  {
+    name: "Sildenafil",
+    aliases: "Viagra",
+    category: rx,
+    half: 4,
+    peak: 1,
+    doses: [25, 50, 100],
+    interval: 0,
+    sites: {
+      Arteries:
+        "PDE5 inhibition promotes smooth muscle relaxation and can lower blood pressure.",
+      Liver:
+        "The liver produces an active metabolite. The curve models the parent drug under fasting conditions.",
+    },
+    source: label("dc998a9c-0770-111b-e053-2a95a90a88a4"),
+  },
+  {
+    name: "Losartan",
+    aliases: "Cozaar",
+    category: rx,
+    half: 2,
+    peak: 1,
+    doses: [25, 50, 100],
+    interval: 24,
+    sites: {
+      Liver:
+        "First-pass metabolism forms an active metabolite. This curve only tracks the parent drug.",
+      Arteries:
+        "Blocking angiotensin II receptors reduces blood vessel constriction.",
+    },
+    source: label("9949448f-c3b9-44ee-94ed-c1aca8c90f39"),
+  },
+  {
+    name: "Apixaban",
+    aliases: "Eliquis",
+    category: rx,
+    half: 12,
+    peak: 3.5,
+    doses: [2.5, 5],
+    interval: 0,
+    sites: {
+      Intestines:
+        "Oral absorption produces a peak around three to four hours in adults.",
+      Kidneys:
+        "Renal excretion accounts for part of elimination. The curve cannot measure anticoagulant effect.",
+    },
+    source: label("7be1f4c1-bb2f-4ded-ae9a-515d2a22f93e"),
+  },
+  {
+    name: "Escitalopram",
+    aliases: "Lexapro",
+    category: rx,
+    half: 29.5,
+    peak: 5,
+    doses: [5, 10, 20],
+    interval: 24,
+    sites: {
+      Brain: "Inhibits serotonin reuptake.",
+      Liver:
+        "Hepatic metabolism contributes to clearance. The model uses the midpoint of a reported half-life range.",
+    },
+    source: label("9c68f89b-1d34-4735-9631-817f012935d7"),
+  },
+  {
+    name: "Donepezil",
+    aliases: "Aricept",
+    category: rx,
+    half: 70,
+    peak: 3,
+    doses: [10],
+    interval: 24,
+    sites: {
+      Brain: "Inhibits acetylcholinesterase, reducing acetylcholine breakdown.",
+      Liver:
+        "Metabolism involves CYP2D6 and CYP3A4. The example uses timing for the 10 mg tablet.",
+    },
+    source: label("ee54a472-6783-41df-b8bb-9c3e4c996907"),
+  },
 ];
 export default drugs;
 export const inject = (drug: Drug) =>
+  drug.selection?.route === "Injectable" ||
   [peptide, "Investigational"].includes(drug.category);
 export type Entry = { drug: Drug; dose: number; repeat: number; start: number };
 export function entry(drug: Drug): Entry {
@@ -431,7 +527,7 @@ export function pairs(items: Entry[]): Pair[] {
           (a === first.name && b === second.name) ||
           (b === first.name && a === second.name),
       );
-      if (!hit) return { first, second };
+      if (first.selection || second.selection || !hit) return { first, second };
       return {
         first,
         second,

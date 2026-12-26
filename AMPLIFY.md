@@ -32,7 +32,7 @@ aws agent-toolkit list-installed-skills --agent codex --no-sign-request --query 
 The deployment was made with AWS CLI 2.44.8. The query below leaves out account identifiers and role details. It requires access to the owning account. Anyone can open the [public production site](https://kinetiq-b195v0.amplify.app) without AWS credentials.
 
 ```sh
-aws amplifygen3 deployment get -e production --id n61xpdlnak --query '{App:AppName,Environment:EnvironmentName,Status:Status,Domain:DomainName,Completed:EndedAt}'
+aws amplifygen3 deployment get -e production --id xdtlsne2ih --query '{App:AppName,Environment:EnvironmentName,Status:Status,Domain:DomainName,Completed:EndedAt}'
 ```
 
 ```json
@@ -40,7 +40,7 @@ aws amplifygen3 deployment get -e production --id n61xpdlnak --query '{App:AppNa
     "App": "kinetiq",
     "Environment": "production",
     "Status": "SUCCEEDED",
-    "Domain": "https://n61xpdlnak--kinetiq-b195v0.amplify.app",
-    "Completed": "2026-12-26T11:05:41.388000-06:00"
+    "Domain": "https://xdtlsne2ih--kinetiq-b195v0.amplify.app",
+    "Completed": "2026-12-26T13:57:52.478000-06:00"
 }
 ```

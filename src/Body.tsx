@@ -22,6 +22,7 @@ import { type Profile, type Location } from "./science.ts";
 const modes = ["Anatomy", "X-ray", "Surface"] as const;
 export type Mode = (typeof modes)[number];
 type Options = {
+  directory?: import("./atlas.ts").RouteView;
   profile: Profile;
   mode: Mode;
   sites: Location[];
@@ -315,6 +316,26 @@ function createScene(
     new T.Vector3(0.063, 1.16, 0.057),
     new T.Vector3(0.018, 1.04, 0.053),
   ]);
+  // Only a route marker is drawn for directory products. No tissue targets or
+  // uptake are inferred from an ingredient name or an injection device.
+  const airway = new T.CatmullRomCurve3([
+    new T.Vector3(0, 1.537, 0.092),
+    new T.Vector3(0, 1.49, 0.0),
+    new T.Vector3(0, 1.37, 0.02),
+    new T.Vector3(0.055, 1.32, 0.02),
+  ]);
+  const markersByRoute: Partial<
+    Record<import("./atlas.ts").RouteView, number[]>
+  > = {
+    Mouth: [0, 1.537, 0.092],
+    Skin: [-0.166, 1.33, 0.045],
+    Nose: [0, 1.572, 0.102],
+    Eye: [0.029, 1.6, 0.077],
+    Ear: [0.084, 1.57, -0.006],
+    "Pelvic region": [0, 0.879, 0.02],
+    Abdomen: [0, 1.05, 0.07],
+    "Kidney region": [-0.079, 1.091, -0.04],
+  };
   function animate(now: number) {
     if (isDead) return;
     frame = requestAnimationFrame(animate);
@@ -344,7 +365,26 @@ function createScene(
       for (let i = 0; i < seeds.length / 3; i++) {
         const a = (i * 0.618 + clock) % 1;
         let p = new T.Vector3();
-        if (t < journey && options.oral)
+        if (options.directory) {
+          const kind = options.directory;
+          const prog =
+            tour === null
+              ? a
+              : Math.min(1, Math.max(0, tour * 1.35 - (i % 21) / 55));
+          if (kind === "Digestive tract" || kind === "Airways") {
+            p = (kind === "Digestive tract" ? route : airway).getPoint(prog);
+            if (kind === "Airways" && i % 2) p.x *= -1;
+          } else if (markersByRoute[kind]) {
+            p.fromArray(markersByRoute[kind]!);
+            const radius = (tour === null ? 0.65 : 1 - prog) * 0.047;
+            p.x += Math.cos(i * 2.4) * radius;
+            p.y += Math.sin(i * 2.4) * radius;
+          } else {
+            // A surrounding pulse signals a scheduled event with unspecified site.
+            const r = 0.32 + 0.025 * Math.sin(clock * 6);
+            p.set(Math.cos(i * 2.4) * r, 1.19 + 0.38 * Math.sin(i * 2.4), 0);
+          }
+        } else if (t < journey && options.oral)
           p = route.getPoint(Math.min(1, (t / journey) * 0.93 + 0.07 * a));
         else {
           const dest = new T.Vector3().fromArray(
@@ -656,6 +696,17 @@ export function Body(props: Props) {
           </button>
         )}
       </div>
+      {props.directory && mode === "Anatomy" && !status && (
+        <div className="routeLegend">
+          <Route size={14} />
+          {props.directory} ·{" "}
+          {props.directory === "Injection" ||
+          props.directory === "Pack contents" ||
+          props.directory === "Product specific"
+            ? "site unspecified"
+            : "route only"}
+        </div>
+      )}
       {!focus && mode === "Anatomy" && !status && (
         <button
           className="route"
@@ -678,15 +729,16 @@ export function Body(props: Props) {
           ) : (
             <>
               <span>
-                {tour < 0.4
-                  ? props.oral
-                    ? tour < 0.21
-                      ? "Swallowing"
-                      : "Digestive tract"
-                    : "Injection site"
-                  : tour < 0.78
-                    ? "Distribution"
-                    : "Selected organs"}
+                {props.directory ??
+                  (tour < 0.4
+                    ? props.oral
+                      ? tour < 0.21
+                        ? "Swallowing"
+                        : "Digestive tract"
+                      : "Injection site"
+                    : tour < 0.78
+                      ? "Distribution"
+                      : "Selected organs")}
                 <small>Illustrative route · time paused</small>
               </span>
               <X size={16} />

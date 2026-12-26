@@ -1,0 +1,515 @@
+import drugs, { type Drug, type Entry, pairs, label } from "./science.ts";
+
+export type Product = [
+  code: string,
+  name: string,
+  form: string,
+  strength: string,
+  labels: number,
+];
+export type Term = [
+  display: string,
+  ids: string[],
+  route: string,
+  products: Product[],
+];
+export type ClassRow = [
+  id: string,
+  version: string,
+  name: string,
+  category: string[],
+  mechanism: string[],
+  physiology: string[],
+];
+export type LibraryData = {
+  classes: {
+    rows: ClassRow[];
+    byProduct: Record<string, [row: number, labelPosition: number][]>;
+  };
+  ingredients: Record<string, string>;
+  terms: Term[];
+};
+export type EvidenceRow = [
+  id: string,
+  kind: number,
+  relevance: number,
+  group: boolean,
+  condition: string,
+  consequence: string,
+  pmids: string[],
+  topics: string[],
+];
+export type Evidence = {
+  report: {
+    date: string;
+    pairs: number;
+    matchedRules: number;
+    studyOrCasePairs: number;
+    onlyIndirectPairs: number;
+    singleSubstanceUnconditionalStudyOrCasePairs: number;
+  };
+  index: Record<string, number[]>;
+  details: EvidenceRow[];
+};
+export type Atlas = { library: LibraryData; evidence: Evidence };
+export type Selection = {
+  display: string;
+  ids: string[];
+  route: string;
+  product: Product;
+};
+export const pairKey = (a: string, b: string) => [a, b].sort().join(":");
+export const festURL =
+  "https://www.dmp.no/en/about-us/distribution-of-data-on-medicinal-products/electronic-prescription-support-system-fest/downloading-fest-and-safest";
+export const matchKinds = [
+  "",
+  "Interaction study",
+  "Case report",
+  "Study and case report",
+  "Indirect evidence",
+];
+export const rxIds: Record<string, string[]> = {
+  Lisinopril: ["29046"],
+  Sildenafil: ["136411"],
+  Losartan: ["52175"],
+  Apixaban: ["1364430"],
+  Escitalopram: ["321988"],
+  Donepezil: ["135447"],
+  Semaglutide: ["1991302"],
+  Tirzepatide: ["2601723"],
+  Retatrutide: [],
+  Acetaminophen: ["161"],
+  Ibuprofen: ["5640"],
+  Metformin: ["6809"],
+  Glipizide: ["4821"],
+  "Adderall XR": ["3288", "725"],
+  Sertraline: ["36437"],
+  Atorvastatin: ["83367"],
+  Amlodipine: ["17767"],
+  Cetirizine: ["20610"],
+  Omeprazole: ["7646"],
+  Fluconazole: ["4450"],
+  Levothyroxine: ["10582"],
+  "Calcium carbonate": ["1897"],
+  "Ferrous sulfate": ["24947"],
+  Insulin: [],
+};
+export const ids = (drug: Drug) =>
+  drug.selection?.ids ?? rxIds[drug.name] ?? [];
+export const drugKey = (drug: Drug) => drug.selection?.product[0] ?? drug.name;
+export const lookup = (s: string) =>
+  "https://dailymed.nlm.nih.gov/dailymed/search.cfm?query=" +
+  encodeURIComponent(s);
+export const simpleName = (s: string) => s.replace(/\s*\([^()]*\)$/, "");
+export const activeNames = (drug: Drug, l: LibraryData) =>
+  ids(drug).map((x) => l.ingredients[x]);
+export function directoryDrug(
+  [display, ingredientIds, route]: Term,
+  product: Product,
+): Drug {
+  const selection = { display, ids: ingredientIds, route, product };
+  const name = simpleName(display);
+  return {
+    name,
+    category: "Directory",
+    aliases: product[1],
+    source: lookup(name),
+    sites: {},
+    doses: [],
+    interval: 0,
+    peak: 0,
+    half: 0,
+    selection,
+  };
+}
+export function routeView(s: Selection) {
+  const group = s.route;
+  if (group === "Pack") {
+    // A pack can contain several forms and schedules. Use its printed form only if uniform.
+    const names = s.product[1].match(/\([^()]*\)/g);
+    if (names?.length && names.every((t) => /Oral (Tablet|Capsule)/i.test(t)))
+      return "Digestive tract";
+    return "Pack contents";
+  }
+  if (
+    /^(Oral Pill|Oral Liquid|Chewable|Effervescent|Oral Disintegrating|Oral Powder|Oral Granules|Oral Solution Powder|Oral Pellet|Oral Suspension Powder|Oral Suspension Tablet|Oral Suspension Granules|Oral Wafer|Oral Solution Granules)$/.test(
+      group,
+    )
+  )
+    return "Digestive tract";
+  if (/^(Oral |Sublingual|Buccal|Mouthwash|Toothpaste)/.test(group))
+    return "Mouth";
+  if (/^(Soap|Shampoo|Topical|Transdermal)$/.test(group)) return "Skin";
+  if (group === "Injectable") return "Injection";
+  if (group === "Inhalant" || group === "Intratracheal") return "Airways";
+  if (group.startsWith("Nasal")) return "Nose";
+  if (group === "Ophthalmic") return "Eye";
+  if (group === "Otic") return "Ear";
+  if (
+    ["Rectal", "Vaginal", "Urethral", "Intravesical", "Intrauterine"].includes(
+      group,
+    )
+  )
+    return "Pelvic region";
+  if (group === "Intraperitoneal") return "Abdomen";
+  if (group === "Pyelocalyceal Solution Powder") return "Kidney region";
+  return "Product specific";
+}
+export type RouteView = ReturnType<typeof routeView>;
+export const routeText: Record<RouteView, string> = {
+  "Digestive tract":
+    "Follow a schematic trip from the mouth through the digestive tract. Absorption varies by formulation.",
+  Mouth:
+    "The highlighted area represents an oral product. Swallowing and absorption depend on the formulation.",
+  Injection:
+    "A pulse marks the event. The directory does not specify a single injection site or technique.",
+  Skin: "The surface marker represents skin contact. The intended application site depends on the product.",
+  Airways:
+    "The path illustrates entry into the airways. Deposition and uptake are not estimated.",
+  Eye: "The marker locates the eye region for this ophthalmic product.",
+  Ear: "The marker locates the ear region for this otic product.",
+  Nose: "The marker locates the nasal region.",
+  "Pelvic region":
+    "The marker locates the general pelvic region. The specific route appears in the product details.",
+  Abdomen: "The marker represents the abdominal region.",
+  "Kidney region": "The marker represents the kidney region.",
+  "Pack contents":
+    "The components may use different routes and schedules. One marker tracks the pack, without assuming a common path.",
+  "Product specific":
+    "The exact site depends on the product. Only timeline events are shown.",
+};
+export function events(e: Entry, now: number) {
+  const elapsed = now - e.start;
+  const count =
+    elapsed < 0 ? 0 : e.repeat ? Math.floor(elapsed / e.repeat) + 1 : 1;
+  const next =
+    count === 0 ? e.start : e.repeat ? e.start + count * e.repeat : null;
+  return {
+    count,
+    next,
+    previous: count ? e.start + (count - 1) * e.repeat : null,
+  };
+}
+export function guidedMatch(d: Drug) {
+  if (!d.selection) return d;
+  const s = d.selection;
+  if (s.display === "ADDERALL XR (Oral Pill)")
+    return drugs.find((g) => g.name === "Adderall XR");
+  if (s.ids.length !== 1) return;
+  const model = drugs.find(
+    (g) => ids(g).length === 1 && ids(g)[0] === s.ids[0],
+  );
+  if (!model) return;
+  if (["Semaglutide", "Tirzepatide"].includes(model.name))
+    return s.route === "Injectable" ? model : undefined;
+  if (s.route !== "Oral Pill") return;
+  if (model.name === "Omeprazole")
+    return s.product[2].startsWith("Delayed Release") ? model : undefined;
+  if (["Extended", "Delayed"].some((t) => s.product[2].startsWith(t))) return;
+  return model;
+}
+
+// Single-unit examples require an exact form, release and sample amount.
+// A device concentration (mg/mL) never becomes a dose.
+export function tabletModel(d: Drug) {
+  const s = d.selection,
+    g = guidedMatch(d);
+  if (!s || !g?.peak || s.route !== "Oral Pill") return;
+  const form =
+    g.name === "Adderall XR"
+      ? "Extended Release Oral Capsule"
+      : g.name === "Omeprazole"
+        ? "Delayed Release Oral Capsule"
+        : "Oral Tablet";
+  if (s.product[2] !== form) return;
+  const parsed = s.product[3].match(/^([0-9]+(?:\.[0-9]+)?) (mg|mcg)$/i);
+  if (!parsed) return;
+  const amount =
+    (Number(parsed[1]) * (parsed[2].toLowerCase() === "mcg" ? 1 : 1000)) /
+    (g.unit === "mcg" ? 1 : 1000);
+  if (g.doses.includes(amount)) return { drug: g, dose: amount };
+}
+type Citation = { note: string; source: string };
+type Group = [left: string[], right: string[], source: string, note: string];
+const list = (s: string) => s.split("|");
+const ssri = list(
+  "sertraline|fluoxetine|paroxetine|fluvoxamine|citalopram|escitalopram",
+);
+const snri = list(
+  "duloxetine|desvenlafaxine|venlafaxine|levomilnacipran|milnacipran",
+);
+const opioids = list(
+  "codeine|hydrocodone|hydromorphone|fentanyl|meperidine|methadone|morphine|oxycodone|oxymorphone|tapentadol|tramadol|butorphanol|buprenorphine|nalbuphine|pentazocine|sufentanil|remifentanil|alfentanil",
+);
+const benzos = list(
+  "alprazolam|chlordiazepoxide|clobazam|clonazepam|clorazepate|diazepam|estazolam|flurazepam|lorazepam|midazolam|oxazepam|quazepam|temazepam|triazolam",
+);
+const nsaids = list(
+  "ibuprofen|naproxen|indomethacin|diclofenac|celecoxib|meloxicam|ketorolac|nabumetone|piroxicam|sulindac|etodolac|ketoprofen|flurbiprofen|oxaprozin|tolmetin|diflunisal",
+);
+const serotonin = [
+  ...ssri,
+  ...snri,
+  ...list(
+    "sumatriptan|frovatriptan|zolmitriptan|eletriptan|almotriptan|rizatriptan|naratriptan|amitriptyline|clomipramine|imipramine|nortriptyline|phenelzine|tranylcypromine|isocarboxazid|linezolid",
+  ),
+];
+const blood = list(
+  "warfarin|aspirin|apixaban|rivaroxaban|edoxaban|clopidogrel|ticagrelor|prasugrel|heparin|enoxaparin",
+);
+const diabetes = list(
+  "glipizide|glyburide|glimepiride|repaglinide|nateglinide|insulin detemir|insulin glargine|insulin lispro|insulin isophane|insulin degludec|insulin icodec|insulin, regular, human|insulin aspart, human|insulin glulisine, human",
+);
+const pde = list("sildenafil|avanafil|vardenafil|tadalafil");
+const met = label("583dac53-65e7-4710-912a-ecd89d07ad03");
+const gly =
+  "Insulin or an insulin secretagogue may increase the risk of low blood sugar with this injectable medicine.";
+const nap = label("545fe39a-4777-b149-e063-6394a90a53cf");
+const lis = label("d32923fe-a323-43c6-af46-bcba7274b0bf");
+const fdaSerotonergic = [
+  ...ssri,
+  ...snri.filter((x) => x !== "levomilnacipran"),
+  ...list(
+    "amitriptyline|desipramine|clomipramine|imipramine|nortriptyline|protriptyline|doxepin|trimipramine|isocarboxazid|phenelzine|selegiline|tranylcypromine|amoxapine|nefazodone|trazodone|buspirone|vilazodone|mirtazapine|lithium|almotriptan|frovatriptan|naratriptan|sumatriptan|zolmitriptan|ondansetron|granisetron|dolasetron|palonosetron|dextromethorphan|linezolid|cyclobenzaprine|methylene blue|tryptophan",
+  ),
+];
+const paxlovid = list(
+  "alfuzosin|ranolazine|amiodarone|dronedarone|flecainide|propafenone|quinidine|lurasidone|pimozide|silodosin|eplerenone|ivabradine|dihydroergotamine|ergotamine|methylergonovine|simvastatin|lovastatin|voclosporin|lomitapide|eletriptan|ubrogepant|finerenone|suzetrigine|naloxegol|rifampin|rifapentine",
+);
+const rules: Group[] = [
+  [
+    [...opioids.filter((n) => n !== "nalbuphine"), "dihydrocodeine"],
+    fdaSerotonergic,
+    "https://www.fda.gov/media/96472/download",
+    "The FDA lists opioids and serotonergic medicines in a class warning about serotonin syndrome. Risk varies between medicines.",
+  ],
+  [
+    ssri,
+    nsaids,
+    "https://pubmed.ncbi.nlm.nih.gov/36526813/",
+    "A meta-analysis found more gastrointestinal bleeding during combined SSRI and NSAID use than with either class alone.",
+  ],
+  [
+    ssri,
+    list("apixaban|warfarin|edoxaban|rivaroxaban"),
+    "https://pubmed.ncbi.nlm.nih.gov/38517440/",
+    "An observational study linked combined use of SSRIs and oral anticoagulants with increased major bleeding in people with atrial fibrillation.",
+  ],
+  [
+    ["nirmatrelvir"],
+    paxlovid,
+    label("8a99d6d6-fd9e-45bb-b1bf-48c7f761232a"),
+    "The nirmatrelvir and ritonavir pack label lists this medicine as contraindicated with the combination. The warning concerns the complete pack.",
+  ],
+  [
+    opioids,
+    benzos,
+    "https://www.fda.gov/drugs/drug-safety-and-availability/fda-requiring-boxed-warning-updated-improve-safe-use-benzodiazepine-drug-class",
+    "The FDA warns that opioids and benzodiazepines together can severely slow breathing and may be fatal.",
+  ],
+  [
+    opioids,
+    ["gabapentin", "pregabalin"],
+    "https://www.fda.gov/safety/medical-product-safety-information/neurontin-gralise-horizant-gabapentin-and-lyrica-lyrica-cr-pregabalin-drug-safety-communication",
+    "Opioids can increase the risk of serious breathing problems with gabapentin or pregabalin.",
+  ],
+  [
+    ["nitroglycerin"],
+    pde,
+    label("5265648f-3062-48a2-a4e3-fea1207807a8"),
+    "Sublingual nitroglycerin labeling contraindicates use with PDE5 inhibitors because blood pressure can drop severely.",
+  ],
+  [
+    ["isosorbide dinitrate"],
+    pde,
+    label("829ed058-333f-453c-9f0e-9202e03acf97"),
+    "Isosorbide dinitrate labeling warns against this combination because of severe drops in blood pressure.",
+  ],
+  [
+    ["warfarin"],
+    ["ibuprofen"],
+    label("408c977c-2cf7-4175-877d-d221ed49248a"),
+    "Warfarin and oral ibuprofen together increase gastrointestinal bleeding risk.",
+  ],
+  [
+    ["sertraline"],
+    [...nsaids, ...blood],
+    label("575da603-b038-421f-9894-6796d9ac33cc"),
+    "Sertraline can increase bleeding risk with medicines that affect clotting, including NSAIDs.",
+  ],
+  [
+    ["apixaban"],
+    [...ssri, ...snri, ...nsaids, ...blood.filter((b) => b !== "apixaban")],
+    label("7be1f4c1-bb2f-4ded-ae9a-515d2a22f93e"),
+    "Apixaban labeling warns of increased bleeding with other medicines that affect hemostasis.",
+  ],
+  [
+    ["naproxen"],
+    [...ssri, ...snri, ...blood],
+    nap,
+    "Naproxen can increase bleeding risk with these medicines.",
+  ],
+  [
+    ["naproxen"],
+    list(
+      "losartan|benazepril|ramipril|lisinopril|moexipril|quinapril|trandolapril|fosinopril|perindopril|captopril|enalapril|irbesartan|valsartan|telmisartan|olmesartan|candesartan|azilsartan",
+    ),
+    nap,
+    "Naproxen can reduce the blood pressure effect of ACE inhibitors or ARBs. Kidney risk can rise in susceptible people.",
+  ],
+  [
+    ["tramadol"],
+    [...serotonin, ...list("mirtazapine|trazodone|cyclobenzaprine|metaxalone")],
+    label("6b0b95b2-ae4c-42e8-9f2e-bcdaffda62e2"),
+    "Tramadol labeling identifies a risk of serotonin syndrome with other serotonergic medicines.",
+  ],
+  [
+    ["amphetamine", "dextroamphetamine"],
+    [...serotonin, ...list("fentanyl|lithium|tramadol|buspirone")],
+    label("aff45863-ffe1-4d4f-8acf-c7081512a6c0"),
+    "Mixed amphetamine salts labeling warns of serotonin syndrome with other serotonergic medicines.",
+  ],
+  [
+    ["lisinopril"],
+    ["spironolactone", "amiloride", "triamterene"],
+    lis,
+    "Combining lisinopril with a potassium-sparing diuretic can raise blood potassium.",
+  ],
+  [
+    ["lisinopril"],
+    nsaids,
+    lis,
+    "NSAIDs can weaken the blood pressure effect of lisinopril and affect kidney function in susceptible people.",
+  ],
+  [
+    ["metformin"],
+    list("topiramate|zonisamide|acetazolamide|dichlorphenamide"),
+    met,
+    "Carbonic anhydrase inhibitors can increase the risk of lactic acidosis with metformin.",
+  ],
+  [
+    ["metformin"],
+    list("ranolazine|vandetanib|dolutegravir|cimetidine"),
+    met,
+    "Reduced kidney clearance can increase metformin exposure and the risk of lactic acidosis.",
+  ],
+  [
+    ["semaglutide"],
+    diabetes,
+    label("42bdd912-2393-44c4-b7e0-47672ca28991"),
+    gly,
+  ],
+  [
+    ["tirzepatide"],
+    diabetes,
+    label("7dd5ae1d-2156-44c1-a2d0-4be1bc76420e"),
+    gly,
+  ],
+  [
+    ["tirzepatide"],
+    list("semaglutide|dulaglutide|exenatide|liraglutide|lixisenatide"),
+    label("487cd7e7-434c-4925-99fa-aa80b1cc776b"),
+    "Zepbound labeling advises against combining tirzepatide with GLP-1 receptor agonists.",
+  ],
+];
+export const us = new Map<string, Citation[]>();
+for (const [a, b, source, note] of rules)
+  for (const x of a)
+    for (const y of b) {
+      const key = pairKey(x, y);
+      const refs = us.get(key) ?? [];
+      if (!refs.some((r) => r.source === source && r.note === note))
+        refs.push({ source, note });
+      us.set(key, refs);
+    }
+export type Match = {
+  left: string;
+  right: string;
+  rows: EvidenceRow[];
+  citations: Citation[];
+};
+export type Assessment = {
+  first: Drug;
+  second: Drug;
+  shared: string[];
+  matches: Match[];
+  note?: string;
+  source?: string;
+  study: boolean;
+  unknown: number;
+};
+export function assess(items: Entry[], atlas: Atlas | null): Assessment[] {
+  return pairs(items).map(({ first, second, note, source }) => {
+    const a = guidedMatch(first),
+      b = guidedMatch(second);
+    if (a && b && !note) {
+      const [study] = pairs([
+        { ...items[0], drug: a },
+        { ...items[0], drug: b },
+      ]);
+      note = study.note;
+      source = study.source;
+    }
+    const study =
+      !!note &&
+      [a?.name, b?.name].sort().join("|") === "Acetaminophen|Tirzepatide";
+    const matches: Match[] = [],
+      shared: string[] = [];
+    const seen = new Set<string>();
+    let unknown = 0;
+    if (atlas) {
+      const name = atlas.library.ingredients;
+      for (const x of ids(first))
+        for (const y of ids(second)) {
+          const key = pairKey(x, y);
+          if (seen.has(key)) continue;
+          seen.add(key);
+          if (x === y) {
+            shared.push(name[x]);
+            continue;
+          }
+          const rows = (atlas.evidence.index[key] ?? []).map(
+            (i) => atlas.evidence.details[i],
+          );
+          const involvesPack =
+            name[x].toLowerCase() === "nirmatrelvir" ||
+            name[y].toLowerCase() === "nirmatrelvir";
+          const isPax = [first, second].some(
+            (d) => ids(d).includes("2587892") && ids(d).includes("85762"),
+          );
+          const citations =
+            involvesPack && !isPax
+              ? []
+              : (us.get(
+                  pairKey(name[x].toLowerCase(), name[y].toLowerCase()),
+                ) ?? []);
+          if (rows.length || citations.length)
+            matches.push({ left: name[x], right: name[y], rows, citations });
+          else if (!note) unknown++;
+        }
+    }
+    return { first, second, note, source, study, matches, shared, unknown };
+  });
+}
+export const hasEvidence = (p: Assessment) => !!(p.note || p.matches.length);
+export function searchTerms(data: LibraryData, query: string) {
+  const q = query.toLowerCase().trim();
+  const keys = q.split(/\s+/);
+  const result = data.terms.filter(([display, ids, , products]) => {
+    const name = display.toLowerCase();
+    if (!q || name.includes(q)) return true;
+    if (/^\d+$/.test(q) && products.some(([rx]) => rx === q)) return true;
+    const hay =
+      name + " " + ids.map((i) => data.ingredients[i].toLowerCase()).join(" ");
+    return keys.every((k) => hay.includes(k));
+  });
+  const rank = ([name]: Term) =>
+    simpleName(name).toLowerCase() === q
+      ? 0
+      : name.toLowerCase().startsWith(q)
+        ? 1
+        : name.toLowerCase().includes(q)
+          ? 2
+          : 3;
+  return q ? result.sort((a, b) => rank(a) - rank(b)) : result;
+}

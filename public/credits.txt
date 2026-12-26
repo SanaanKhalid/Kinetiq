@@ -25,10 +25,24 @@ https://creativecommons.org/licenses/by/4.0/
 
 Medication directory
 This product uses publicly available data from the U.S. National Library of Medicine (NLM), National Institutes of Health, Department of Health and Human Services. NLM is not responsible for the product and does not endorse or recommend this or any other product.
-RxTerms display names with route, deduplicated and sorted for offline search.
+RxTerms December 2026 display names, routes, forms, strengths and active ingredient identifiers, grouped and indexed for offline search.
+https://lhncbc.nlm.nih.gov/MOR/RxTerms/
+DailyMed mappings to label set identifiers and versions, retrieved December 26, 2026.
+FDA pharmacologic class indexing files via DailyMed, joined by mapped document versions and ingredient name. Selected established classes, mechanisms and physiologic effects retain the original names.
+https://dailymed.nlm.nih.gov/dailymed/spl-resources-all-indexing-files.cfm
+https://dailymed.nlm.nih.gov/dailymed/spl-resources-all-mapping-files.cfm
 https://clinicaltables.nlm.nih.gov/apidoc/rxterms/v3/doc.html
 https://lhncbc.nlm.nih.gov/RxNav/RxTermsAPI.html
 Medical references are linked per entry and evidence note. Product names are used for identification and search. Their owners retain their rights.
+
+Ingredient interaction index
+Contains data under the Norwegian licence for Open Government Data (NLOD) distributed by the Norwegian Medical Products Agency.
+https://data.norge.no/nlod/en/2.0
+FEST 2.5.1, December 21, 2026 extraction
+https://www.dmp.no/en/about-us/distribution-of-data-on-medicinal-products/electronic-prescription-support-system-fest/downloading-fest-and-safest
+https://www.dmp.no/en/about-us/distribution-of-data-on-medicinal-products/electronic-prescription-support-system-fest/responsibility-when-using-fest
+Kinetiq filtered and transformed selected records, mapped ingredient names to RxTerms, expanded listed groups and added English topic tags and links. Original Norwegian context is included for reference. Separate US label, FDA and research summaries are identified in the app. The agency does not endorse this integration or take responsibility for it.
+This is a static educational snapshot. It does not provide clinical advice or a safety assessment. Check current official sources with a qualified healthcare professional.
 
 Software and font notices
 

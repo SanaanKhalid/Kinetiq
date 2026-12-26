@@ -37,13 +37,29 @@ import drugs, {
   entry,
   initial,
   makeCurve,
-  pairs,
   spans,
   spanLabels,
   inject,
   time,
   tones,
 } from "./science.ts";
+import {
+  Library,
+  ProductCard,
+  Labels,
+  DirectoryStats,
+  Pharmacology,
+  Related,
+  Interactions,
+  useAtlas,
+} from "./Explorer";
+import {
+  assess,
+  hasEvidence,
+  drugKey,
+  routeView,
+  tabletModel,
+} from "./atlas.ts";
 import { Body, type Mode } from "./Body";
 import "@fontsource-variable/inter/index.css";
 import "./style.css";
@@ -51,7 +67,8 @@ import "./style.css";
 const hours = (value: number) =>
   value >= 48 ? +(value / 24).toFixed(1) + " days" : value + " h";
 const color = ["#008c85", "#8060d8", "#d3761f", "#427de1", "#c84a8e"];
-const routes = (d: Drug) => (inject(d) ? "Injection" : "Oral");
+const routes = (d: Drug) =>
+  d.selection?.route ?? (inject(d) ? "Injection" : "Oral");
 function MedIcon({ drug }: { drug: Drug }) {
   const Icon = inject(drug) ? Syringe : Pill;
   return (
@@ -240,125 +257,6 @@ function Source({
     </a>
   );
 }
-function Library({ list, add }: { list: Entry[]; add: (d: Drug) => void }) {
-  const [query, search] = useState("");
-  const [filter, choose] = useState("Explore");
-  const [index, setIndex] = useState<string[] | null>(null);
-  const [limit, more] = useState(40);
-  useEffect(() => {
-    fetch("/terms.json")
-      .then((r) => r.json())
-      .then(setIndex)
-      .catch(() => setIndex([]));
-  }, []);
-  const q = query.trim().toLowerCase();
-  const matches = drugs.filter((d) =>
-    (d.name + " " + d.aliases + " " + d.category).toLowerCase().includes(q),
-  );
-  const terms = (index || []).filter((t) => t.toLowerCase().includes(q));
-  return (
-    <>
-      <div className="search">
-        <Search size={19} />
-        <input
-          autoFocus
-          placeholder="Search by drug or brand name"
-          value={query}
-          onChange={(e) => {
-            search(e.target.value);
-            more(40);
-          }}
-        />
-      </div>
-      <div className="choice">
-        <button
-          aria-pressed={filter === "Explore"}
-          onClick={() => choose("Explore")}
-        >
-          Scenarios ({matches.length})
-        </button>
-        <button
-          aria-pressed={filter === "Directory"}
-          onClick={() => choose("Directory")}
-        >
-          RxTerms ({terms.length.toLocaleString()})
-        </button>
-      </div>
-      {filter === "Explore" ? (
-        <>
-          <p>
-            Choose a medication to explore. Supplements and insulin include
-            mechanisms and pair notes only.
-          </p>
-          {!matches.length && (
-            <button className="primary" onClick={() => choose("Directory")}>
-              Search the RxTerms directory
-            </button>
-          )}
-          {matches.map((d) => {
-            const selected = list.some((m) => m.drug === d);
-            return (
-              <button
-                className="row result"
-                key={d.name}
-                onClick={() => add(d)}
-                disabled={selected}
-              >
-                <MedIcon drug={d} />
-                <span className="grow">
-                  <b>{d.name}</b>
-                  <small>
-                    {routes(d)}
-                    {q &&
-                    !d.name.toLowerCase().includes(q) &&
-                    d.aliases.toLowerCase().includes(q)
-                      ? " · " + d.aliases
-                      : ""}
-                  </small>
-                </span>
-                <small>{d.category}</small>
-                {selected ? <Check size={17} /> : <Plus size={17} />}
-              </button>
-            );
-          })}
-        </>
-      ) : (
-        <>
-          <p>
-            The US National Library of Medicine’s drug and route index links to
-            DailyMed labels. Only entries in Scenarios have interactive content.
-          </p>
-          {terms.slice(0, limit).map((t) => (
-            <div className="term" key={t}>
-              <Source
-                href={
-                  "https://dailymed.nlm.nih.gov/dailymed/search.cfm?query=" +
-                  encodeURIComponent(t.replace(/\s*\([^()]*\)$/, ""))
-                }
-              >
-                {t}
-              </Source>
-            </div>
-          ))}
-          {!terms.length && (
-            <p>
-              {!index
-                ? "Loading directory…"
-                : !index.length
-                  ? "Directory unavailable. Reload to retry."
-                  : "No matching names."}
-            </p>
-          )}
-          {terms.length > limit && (
-            <button className="primary" onClick={() => more(limit + 60)}>
-              Show more
-            </button>
-          )}
-        </>
-      )}
-    </>
-  );
-}
 function Chart({
   item,
   span,
@@ -478,6 +376,8 @@ function ticks(span: number, n: number) {
   });
 }
 function App() {
+  const state = useAtlas();
+  const [searchFor, initialSearch] = useState("");
   const [profile, save] = useState(defaultProfile);
   const [list, assign] = useState<Entry[]>([initial]);
   const [index, pick] = useState(0);
@@ -495,12 +395,29 @@ function App() {
   const [solo, startSolo] = useState(false);
   const item = list[index];
   const drug = item.drug;
-  const sites = Object.keys(drug.sites) as Location[];
-  const interactions = pairs(list);
-  const known = interactions.filter((p) => p.note).length;
-  const curve = useMemo(() => makeCurve(item), [item]);
+  const viewItem = useMemo(() => {
+    const ref = tabletModel(drug);
+    if (!ref || (item.repeat && item.repeat !== ref.drug.interval)) return item;
+    return { ...item, ...ref };
+  }, [item, drug]);
+  const example = viewItem.drug;
+  const sites = Object.keys(example.sites) as Location[];
+  const interactions = useMemo(
+    () => assess(list, state.atlas),
+    [list, state.atlas],
+  );
+  const known = interactions.filter(
+    (p) => hasEvidence(p) || p.shared.length > 0,
+  ).length;
+  const curve = useMemo(() => makeCurve(viewItem), [viewItem]);
   const active = now >= item.start;
-  const level = active && drug.half === 0 ? 1 : curve(now);
+  const level = active && example.half === 0 ? 1 : curve(now);
+  useEffect(() => {
+    select(null);
+  }, [example]);
+  useEffect(() => {
+    document.querySelector(".rightPanel")?.scrollTo(0, 0);
+  }, [drug]);
   function seek(value: number) {
     move(value);
     play(false);
@@ -515,11 +432,13 @@ function App() {
     setMode("Anatomy");
   }
   function prepare(d: Drug) {
+    play(false);
     const newEntry = entry(d);
     edit(newEntry);
     show("Medication settings");
   }
   function add() {
+    initialSearch("");
     swap(false);
     startSolo(false);
     open("Medication library");
@@ -533,10 +452,11 @@ function App() {
       assign([...list, changes]);
       choose(list.length);
     }
-    const length = changes.drug.half > 0 && changes.drug.half < 13 ? 24 : 168;
+    const profile = tabletModel(changes.drug)?.drug ?? changes.drug;
+    const length = profile.half > 0 && profile.half < 13 ? 24 : 168;
     const newSpan = spans.find((s) => s >= changes.start + length) ?? 8760;
     horizon(newSpan);
-    seek(Math.min(newSpan, changes.start + (changes.drug.peak || 1) * 0.75));
+    seek(Math.min(newSpan, changes.start + (profile.peak || 1) * 0.75));
     show("");
   }
   function reset() {
@@ -651,7 +571,7 @@ function App() {
             </div>
             {list.map((e, i) => (
               <div
-                key={e.drug.name}
+                key={drugKey(e.drug)}
                 className={"medCard " + (i === index ? "current" : "")}
               >
                 <button
@@ -665,7 +585,13 @@ function App() {
                     <small>
                       {e.drug.category === "Investigational"
                         ? "Investigational"
-                        : routes(e.drug) + " · " + e.drug.category}
+                        : e.drug.selection
+                          ? e.drug.selection.route +
+                            " · " +
+                            e.drug.selection.product[3] +
+                            " · " +
+                            e.drug.selection.product[0]
+                          : routes(e.drug) + " · " + e.drug.category}
                     </small>
                   </span>
                   <span
@@ -675,63 +601,88 @@ function App() {
                 </button>
                 {index === i ? (
                   <>
-                    <div className="row fields">
-                      <div>
-                        <label>Dose</label>
-                        {e.drug.doses.length > 1 ? (
-                          <Select
-                            label="Dose"
-                            value={e.dose}
-                            onChange={(v) =>
-                              assign(
-                                list.map((a) =>
-                                  a === e ? { ...a, dose: +v } : a,
-                                ),
-                              )
-                            }
-                          >
-                            {e.drug.doses.map((v) => (
-                              <option key={v} value={v}>
-                                {v} {e.drug.unit ?? "mg"}
+                    {e.drug.selection ? (
+                      <div className="schedule">
+                        <label>Example timing</label>
+                        <Select
+                          label="Frequency"
+                          value={e.repeat}
+                          onChange={(v) =>
+                            assign(
+                              list.map((a) =>
+                                a === e ? { ...a, repeat: +v } : a,
+                              ),
+                            )
+                          }
+                        >
+                          <option value="0">Once</option>
+                          <option value="24">Daily</option>
+                          <option value="168">Weekly</option>
+                        </Select>
+                      </div>
+                    ) : (
+                      <div className="row fields">
+                        <div>
+                          <label>Dose</label>
+                          {e.drug.doses.length > 1 ? (
+                            <Select
+                              label="Dose"
+                              value={e.dose}
+                              onChange={(v) =>
+                                assign(
+                                  list.map((a) =>
+                                    a === e ? { ...a, dose: +v } : a,
+                                  ),
+                                )
+                              }
+                            >
+                              {e.drug.doses.map((v) => (
+                                <option key={v} value={v}>
+                                  {v} {e.drug.unit ?? "mg"}
+                                </option>
+                              ))}
+                            </Select>
+                          ) : (
+                            <b>
+                              {e.drug.doses.length
+                                ? e.dose + " mg"
+                                : e.drug.half
+                                  ? "Study"
+                                  : "N/A"}
+                            </b>
+                          )}
+                        </div>
+                        <div>
+                          <label>Frequency</label>
+                          {e.drug.interval && e.drug.doses.length ? (
+                            <Select
+                              label="Frequency"
+                              value={e.repeat}
+                              onChange={(v) =>
+                                assign(
+                                  list.map((a) =>
+                                    a === e ? { ...a, repeat: +v } : a,
+                                  ),
+                                )
+                              }
+                            >
+                              <option value={e.drug.interval}>
+                                {e.drug.interval === 168 ? "Weekly" : "Daily"}
                               </option>
-                            ))}
-                          </Select>
-                        ) : (
-                          <b>
-                            {e.drug.doses.length
-                              ? e.dose + " mg"
-                              : e.drug.half
-                                ? "Study"
-                                : "N/A"}
-                          </b>
-                        )}
+                              <option value={0}>Once</option>
+                            </Select>
+                          ) : (
+                            <b>
+                              {e.repeat
+                                ? "Weekly"
+                                : e.drug.half
+                                  ? "Once"
+                                  : "N/A"}
+                            </b>
+                          )}
+                        </div>
                       </div>
-                      <div>
-                        <label>Frequency</label>
-                        {e.drug.interval && e.drug.doses.length ? (
-                          <Select
-                            label="Frequency"
-                            value={e.repeat}
-                            onChange={(v) =>
-                              assign(
-                                list.map((a) =>
-                                  a === e ? { ...a, repeat: +v } : a,
-                                ),
-                              )
-                            }
-                          >
-                            <option value={e.drug.interval}>
-                              {e.drug.interval === 168 ? "Weekly" : "Daily"}
-                            </option>
-                            <option value={0}>Once</option>
-                          </Select>
-                        ) : (
-                          <b>
-                            {e.repeat ? "Weekly" : e.drug.half ? "Once" : "N/A"}
-                          </b>
-                        )}
-                      </div>
-                    </div>
+                    )}
                     <div className="row settings">
                       <button
                         onClick={() => {
@@ -777,7 +728,8 @@ function App() {
               >
                 <Network size={17} />
                 {known
-                  ? known + " documented " + (known === 1 ? "pair" : "pairs")
+                  ? known +
+                    (known === 1 ? " pair to review" : " pairs to review")
                   : "Review unknown pairs"}{" "}
                 <ChevronRight size={16} />
               </button>
@@ -797,7 +749,10 @@ function App() {
         <Body
           key={resetId}
           pause={() => play(false)}
-          drugName={drug.name}
+          drugName={drugKey(drug)}
+          directory={
+            example.selection ? routeView(example.selection) : undefined
+          }
           {...{ profile, mode, sites, focus, level, setMode, select }}
           active={playing && active}
           elapsed={now - item.start}
@@ -817,10 +772,27 @@ function App() {
               />
               {drug.name}
             </div>
-            {drug.half > 0 ? (
+            {example.selection && state.atlas ? (
+              <DirectoryStats
+                e={item}
+                atlas={state.atlas}
+                now={now}
+                span={span}
+                go={seek}
+                open={open}
+              />
+            ) : example.half > 0 ? (
               <>
+                {drug.selection && (
+                  <small className="curveNotice">
+                    Guided match · one {viewItem.dose} {example.unit ?? "mg"}{" "}
+                    unit per example event
+                  </small>
+                )}
                 <div className="levelTitle">
-                  {drug.peak ? "Relative plasma level" : "Illustrative decay"}
+                  {example.peak
+                    ? "Relative plasma level"
+                    : "Illustrative decay"}
                   <button
                     aria-label="How the model works"
                     onClick={() => open("Model and sources")}
@@ -829,7 +801,7 @@ function App() {
                   </button>
                 </div>
                 <Chart
-                  item={item}
+                  item={viewItem}
                   span={span}
                   now={now}
                   setNow={seek}
@@ -838,11 +810,13 @@ function App() {
                 <div className="stats">
                   <div>
                     <small>Half-life</small>
-                    <b>~{hours(drug.half)}</b>
+                    <b>~{hours(example.half)}</b>
                   </div>
                   <div>
-                    <small>{drug.peak ? "Time to peak" : "Status"}</small>
-                    <b>{drug.peak ? "~" + hours(drug.peak) : "In research"}</b>
+                    <small>{example.peak ? "Time to peak" : "Status"}</small>
+                    <b>
+                      {example.peak ? "~" + hours(example.peak) : "In research"}
+                    </b>
                   </div>
                 </div>
               </>
@@ -853,34 +827,62 @@ function App() {
               </p>
             )}
           </section>
-          <section className="sites">
-            <div className="row sectionTitle">
-              <h2>Organ activity</h2>
-            </div>
-            {sites.map((site) => (
+          {!example.selection && (
+            <section className="sites">
+              <div className="row sectionTitle">
+                <h2>Organ activity</h2>
+              </div>
+              {sites.map((site) => (
+                <button
+                  key={site}
+                  className={"row organ " + (focus === site ? "highlight" : "")}
+                  onClick={() => chooseOrgan(site)}
+                >
+                  <span className="organPic">
+                    {thumbs[site] ? (
+                      <img src={thumbs[site]} alt="" />
+                    ) : (
+                      <Activity />
+                    )}
+                  </span>
+                  <span className="grow">
+                    <b>{site}</b>
+                    <small>{example.sites[site]}</small>
+                  </span>
+                  <ChevronRight size={16} />
+                </button>
+              ))}
               <button
-                key={site}
-                className={"row organ " + (focus === site ? "highlight" : "")}
-                onClick={() => chooseOrgan(site)}
+                className="link"
+                onClick={() => open("Model and sources")}
               >
-                <span className="organPic">
-                  {thumbs[site] ? (
-                    <img src={thumbs[site]} alt="" />
-                  ) : (
-                    <Activity />
-                  )}
-                </span>
-                <span className="grow">
-                  <b>{site}</b>
-                  <small>{drug.sites[site]}</small>
-                </span>
-                <ChevronRight size={16} />
+                Model and sources <ArrowUpRight size={16} />
               </button>
-            ))}
-            <button className="link" onClick={() => open("Model and sources")}>
-              Model and sources <ArrowUpRight size={16} />
-            </button>
-          </section>
+            </section>
+          )}
+          {state.atlas && (
+            <section className="sites">
+              <Related
+                key={drugKey(drug)}
+                atlas={state.atlas}
+                drug={drug}
+                browse={(n) => {
+                  add();
+                  initialSearch(n);
+                }}
+                guide={(d) => {
+                  const found = list.findIndex((x) => x.drug === d);
+                  if (found !== -1) {
+                    choose(found);
+                    return;
+                  }
+                  swap(false);
+                  startSolo(false);
+                  prepare(d);
+                }}
+              />
+            </section>
+          )}
         </aside>
       </main>
       <footer>
@@ -957,7 +959,7 @@ function App() {
         </div>
       </footer>
       {dialog && (
-        <Dialog title={dialog} close={() => show("")}>
+        <Dialog key={dialog} title={dialog} close={() => show("")}>
           {dialog === "Edit model profile" && (
             <ProfileEditor
               value={profile}
@@ -971,7 +973,12 @@ function App() {
             />
           )}
           {dialog === "Medication library" && (
-            <Library list={list} add={prepare} />
+            <Library
+              state={state}
+              initialQuery={searchFor}
+              list={list}
+              add={prepare}
+            />
           )}
           {dialog === "Medication settings" && (
             <>
@@ -984,6 +991,28 @@ function App() {
                   </small>
                 </div>
               </div>
+              {changes.drug.selection && state.atlas && (
+                <>
+                  <ProductCard drug={changes.drug} l={state.atlas.library} />
+                  <label>Example timing</label>
+                  <Select
+                    label="Repeat"
+                    value={changes.repeat}
+                    onChange={(v) => edit({ ...changes, repeat: +v })}
+                  >
+                    <option value="0">Once</option>
+                    <option value="24">Daily</option>
+                    <option value="168">Weekly</option>
+                  </Select>
+                  <p>
+                    Track schedule events and check ingredients. These intervals
+                    are for illustration only.{" "}
+                    {tabletModel(changes.drug)
+                      ? "A reference curve is available for matching sample schedules."
+                      : "This product has no matching concentration curve."}
+                  </p>
+                </>
+              )}
               {changes.drug.category === "Investigational" && (
                 <p>
                   Investigational compound. The research illustration uses a
@@ -1066,96 +1095,102 @@ function App() {
             </>
           )}
           {dialog === "Interactions" && (
-            <>
-              <p>
-                Each pair is listed regardless of timing. Evidence notes do not
-                change the chart. This collection is incomplete and cannot
-                determine whether a combination is safe.
-              </p>
-              {!interactions.length && (
-                <p>Add a second medication to compare it with {drug.name}.</p>
-              )}
-              {interactions.map((p) => (
-                <article key={p.first.name + p.second.name}>
-                  <b>
-                    {p.first.name} + {p.second.name}
-                  </b>
-                  <p>
-                    {p.note ??
-                      "Unknown · No interaction data for this combination in Kinetiq. Safety is undetermined."}
-                  </p>
-                  {[p.first.name, p.second.name].sort().join("|") ===
-                    "Acetaminophen|Tirzepatide" && (
-                    <div className="comparison">
-                      <small>Acetaminophen peak in the study</small>
-                      <div>
-                        <span>Baseline</span>
-                        <i style={{ width: "100%" }} />
-                        <b>100%</b>
-                      </div>
-                      <div>
-                        <span>First dose</span>
-                        <i style={{ width: "50%" }} />
-                        <b>50%</b>
-                      </div>
-                      <small>Median time to peak increased by 1 hour.</small>
-                    </div>
-                  )}
-                  {p.source && <Source href={p.source}>Read evidence</Source>}
-                </article>
-              ))}
-              <button className="primary" onClick={add}>
-                Add medication
-              </button>
-            </>
+            <Interactions
+              state={state}
+              results={interactions}
+              drug={drug}
+              add={add}
+            />
           )}
           {dialog === "Model and sources" && (
             <>
-              <h3>{drug.name}</h3>
-              <p>
-                {drug.half === 0
-                  ? "Mechanism only."
-                  : drug.peak
-                    ? "A simplified model estimates absorption and elimination with a representative peak time and half-life. 1× is the estimated peak of one " +
-                      (drug.name === "Semaglutide" ? 1 : drug.doses[0]) +
-                      " " +
-                      (drug.unit ?? "mg") +
-                      " dose. Repeated doses add together."
-                    : "Investigational. An exponential illustration assumes instant input of one arbitrary unit each week. Real absorption is unknown here."}
-              </p>
-              {drug.name === "Acetaminophen" && (
-                <p>
-                  Timing comes from a small study of a 1,000 mg tablet in eight
-                  adult men. The illustrative amounts here assume linear
-                  scaling.
-                </p>
-              )}
-              <p>
-                Curves are independent teaching examples. Organ colors show
-                relevant sites. They cannot quantify tissue exposure, predict
-                outcomes or establish safety.
-              </p>
-              <Source href={drug.source}>Medication evidence</Source>
-              {drug.pdb && (
+              {drug.selection && state.atlas ? (
                 <>
-                  <h3>Receptor structures</h3>
+                  <ProductCard drug={drug} l={state.atlas.library} />
                   <p>
-                    Open the experimental 3D structures in the Protein Data
-                    Bank.
+                    RxTerms, December 2026. Scheduled markers are illustrative.
+                    A label match alone does not establish an interaction or a
+                    kinetic model.
                   </p>
-                  {drug.pdb.map((id, i) => (
-                    <div key={id} className="term">
-                      <Source href={"https://www.rcsb.org/3d-view/" + id}>
-                        {["GLP-1", "GIP", "Glucagon"][i]} receptor · {id}
+                  {example !== drug && (
+                    <>
+                      <h3>{example.name} reference curve</h3>
+                      <p>
+                        This illustrative curve uses one {viewItem.dose}{" "}
+                        {example.unit ?? "mg"} unit per event. The ingredient,
+                        form and amount match a guided example. Specific
+                        manufacturers and individuals can differ. One reference
+                        peak corresponds to {example.doses[0]}{" "}
+                        {example.unit ?? "mg"} in the simplified model. Changing
+                        the schedule can switch to event tracking only.
+                      </p>
+                      <Source href={example.source}>
+                        Reference study or label
                       </Source>
-                    </div>
-                  ))}
+                    </>
+                  )}
+                  <Pharmacology
+                    full
+                    s={drug.selection}
+                    lib={state.atlas.library}
+                  />
+                  <Labels key={drugKey(drug)} selection={drug.selection} />
+                  <div className="term">
+                    <Source href={drug.source}>Search DailyMed by name</Source>
+                  </div>
+                  <Source href="https://lhncbc.nlm.nih.gov/MOR/RxTerms/">
+                    RxTerms data
+                  </Source>
                 </>
-              )}
-              {drug.category === "Investigational" && (
-                <Source href="https://www.fda.gov/drugs/drug-alerts-and-statements/fdas-concerns-unapproved-glp-1-drugs-used-weight-loss">
-                  FDA status
-                </Source>
+              ) : (
+                <>
+                  <h3>{drug.name}</h3>
+                  <p>
+                    {drug.half === 0
+                      ? "Mechanism only."
+                      : drug.peak
+                        ? "A simplified model estimates absorption and elimination with a representative peak time and half-life. 1× is the estimated peak of one " +
+                          (drug.name === "Semaglutide" ? 1 : drug.doses[0]) +
+                          " " +
+                          (drug.unit ?? "mg") +
+                          " dose. Repeated doses add together."
+                        : "Investigational. An exponential illustration assumes instant input of one arbitrary unit each week. Real absorption is unknown here."}
+                  </p>
+                  {drug.name === "Acetaminophen" && (
+                    <p>
+                      Timing comes from a small study of a 1,000 mg tablet in
+                      eight adult men. The illustrative amounts here assume
+                      linear scaling.
+                    </p>
+                  )}
+                  <p>
+                    Curves are independent teaching examples. Organ colors show
+                    relevant sites. They cannot quantify tissue exposure,
+                    predict outcomes or establish safety.
+                  </p>
+                  <Source href={drug.source}>Medication evidence</Source>
+                  {drug.pdb && (
+                    <>
+                      <h3>Receptor structures</h3>
+                      <p>
+                        Open the experimental 3D structures in the Protein Data
+                        Bank.
+                      </p>
+                      {drug.pdb.map((id, i) => (
+                        <div key={id} className="term">
+                          <Source href={"https://www.rcsb.org/3d-view/" + id}>
+                            {["GLP-1", "GIP", "Glucagon"][i]} receptor · {id}
+                          </Source>
+                        </div>
+                      ))}
+                    </>
+                  )}
+                  {drug.category === "Investigational" && (
+                    <Source href="https://www.fda.gov/drugs/drug-alerts-and-statements/fdas-concerns-unapproved-glp-1-drugs-used-weight-loss">
+                      FDA status
+                    </Source>
+                  )}
+                </>
               )}
               <h3>3D anatomy</h3>
               <p>
@@ -1188,8 +1223,11 @@ function App() {
                 the first dose and week four.
               </p>
               <p>
-                The simulator covers selected examples. Use the RxTerms tab to
-                find additional prescribing information.
+                Choose RxTerms to track any of the 9,422 directory entries.
+                Select a product for its schedule and ingredient checks. A
+                matching Guided example can provide a curve and organ effects
+                for selected forms and strengths. The interaction index includes
+                group and indirect matches.
               </p>
               <button
                 className="primary"
