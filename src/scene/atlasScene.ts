@@ -11,6 +11,7 @@ import {
   fragmentShader,
   tissue,
   boneMaterial,
+  ensureAtlasLighting,
 } from "./materials";
 import { createInterior } from "./interior";
 import { fitFemalePose } from "./pose";
@@ -101,10 +102,10 @@ export function createScene(
     Record<Profile["sex"], T.BufferGeometry>
   >();
   const load = async (name: string) => {
-    // Separate the packed atlas from older cached models without visibility data.
-    const { scene: model } = await loader.loadAsync(
-      "/models/" + name + ".glb?v=2",
-    );
+    // Vite gives each model a content-hashed filename. A cache that ignores
+    // query parameters must never pair a new shader with a previous export.
+    const url = new URL(`../models/${name}.glb`, import.meta.url);
+    const { scene: model } = await loader.loadAsync(url.href);
     model.traverse((node) => {
       if (!(node instanceof T.Mesh)) return;
       node.material.dispose();
@@ -119,6 +120,7 @@ export function createScene(
           name === "female" ? "surface" : "skeleton",
         );
       }
+      ensureAtlasLighting(node.geometry);
       if (node.name === "Surface") {
         node.material = shell;
         node.renderOrder = 12;

@@ -1,5 +1,19 @@
 import * as T from "three";
 
+// Older atlas exports have positions only. A missing normal makes every
+// fragment look like a silhouette edge, turning the glass shell opaque.
+export function ensureAtlasLighting(geometry: T.BufferGeometry) {
+  if (!geometry.hasAttribute("normal")) geometry.computeVertexNormals();
+  if (!geometry.hasAttribute("_visibility")) {
+    // Use full visibility in the absence of baked occlusion.
+    const count = geometry.getAttribute("position").count;
+    geometry.setAttribute(
+      "_visibility",
+      new T.BufferAttribute(new Uint8Array(count * 4).fill(255), 4, true),
+    );
+  }
+}
+
 // The atlas stores unobstructed sky per vertex. It is baked on each organ
 // independently so hiding an adjacent layer never leaves a phantom shadow.
 export const vertexShader = `

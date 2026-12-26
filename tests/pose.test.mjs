@@ -4,10 +4,11 @@ import { readFile } from "node:fs/promises";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { fitFemalePose } from "../src/scene/pose.ts";
+import { ensureAtlasLighting } from "../src/scene/materials.ts";
 
 async function model(file) {
   const bytes = await readFile(
-    new URL("../public/models/" + file + ".glb", import.meta.url),
+    new URL("../src/models/" + file + ".glb", import.meta.url),
   );
   const gltf = await new GLTFLoader()
     .setMeshoptDecoder(MeshoptDecoder)
@@ -17,6 +18,26 @@ async function model(file) {
     );
   return gltf.scene;
 }
+
+test("Position-only meshes get usable lighting without replacing packed attributes", async () => {
+  const scene = await model("male");
+  const geometry = scene.getObjectByName("Surface").geometry;
+  const { normal, _visibility, position } = geometry.attributes;
+  ensureAtlasLighting(geometry);
+  assert.equal(geometry.attributes.normal, normal);
+  assert.equal(geometry.attributes._visibility, _visibility);
+
+  geometry.deleteAttribute("normal");
+  geometry.deleteAttribute("_visibility");
+  ensureAtlasLighting(geometry);
+  const { normal: rebuilt, _visibility: sky } = geometry.attributes;
+  assert.equal(rebuilt.count, position.count);
+  assert.equal(sky.count, position.count);
+  assert.ok(rebuilt.array.every(Number.isFinite));
+  assert.ok(rebuilt.array.some((v) => v > 0.9));
+  assert.ok(rebuilt.array.some((v) => v < -0.9));
+  for (let i = 0; i < position.count; i++) assert.equal(sky.getX(i), 1);
+});
 
 test("Shared vessels follow the female limbs without moving the torso or original geometry", async () => {
   const organs = await model("organs");

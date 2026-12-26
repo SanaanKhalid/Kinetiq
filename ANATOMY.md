@@ -1,6 +1,6 @@
 # Building the 3D atlas
 
-The app serves five prebuilt files from [public/models](public/models). The web build does not need Python or access to the original data. A browser fetches the organs and the two files for the selected body together. It fetches the second pair only if the viewer switches models.
+The app bundles five prebuilt files from [src/models](src/models). Vite includes a content hash in each model filename so caches distinguish successive exports even when they ignore query parameters. The web build does not need Python or access to the original data. A browser fetches the organs and the two files for the selected body together. It fetches the second pair only if the viewer switches models.
 
 ## Source and limits
 
@@ -36,10 +36,10 @@ The [packer](scripts/pack_anatomy.mjs) snaps positions to a 1/65536 metre grid, 
 After inspecting the generated files, copy them into the working tree and run the checks with the app dependencies installed.
 
 ```sh
-cp "$work"/packed/*.glb public/models/
+cp "$work"/packed/*.glb src/models/
 npm test
 npm run build
 npm run preview
 ```
 
-Check both profiles in Anatomy, X-ray and Surface, including full-body fit, rotation, switching while loading, and chest and brain close-ups. Compare the same timeline positions with and without reduced motion. Bump the model URL version in [atlasScene.ts](src/scene/atlasScene.ts) when the asset format changes.
+Check both profiles in Anatomy, X-ray and Surface, including full-body fit, rotation, switching while loading, and chest and brain close-ups. Compare the same timeline positions with and without reduced motion. Verify the production build requests the hashed GLBs from `/assets/`. For legacy meshes that only contain positions, the renderer reconstructs normals and assumes full visibility.
