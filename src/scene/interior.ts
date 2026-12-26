@@ -37,31 +37,39 @@ const wallFragment = `
     vec3 V=normalize(v);
     vec3 N=normalize(wallNormal);
     if(dot(N,V)<0.) N=-N;
-    // Warp the vascular pattern through a second, finer layer of tissue.
+    // Vessels sit under the mucosa. Stretch the fine relief along the
+    // passage, and fade it below pixel size to avoid specular shimmer.
     float cloud=noise3(p*1.9);
-    float detail=noise3(p*9.+cloud);
-    float veins=1.-smoothstep(.004,.038,abs(noise3(p*.92+cloud*.4)-.52));
-    float micro=noise3(p*35.+detail);
-    float relief=detail*.038+micro*.01+cloud*.062;
+    float detail=noise3(p*vec3(11.,11.,5.)+cloud);
+    float branches=abs(noise3(p*vec3(1.,1.,.58)+cloud*.42)-.52);
+    float veins=1.-smoothstep(.003,.035,branches);
+    float small=1.-smoothstep(.24,1.2,length(fwidth(p))*26.);
+    float micro=mix(.5,noise3(p*31.+detail),small);
+    float relief=detail*.026+micro*.007+cloud*.052-veins*.003;
     vec3 dx=dFdx(v),dy=dFdy(v);
     vec3 a=cross(dy,N),b=cross(N,dx);
     float det=dot(dx,a);
     N=normalize(N+(dFdx(relief)*a+dFdy(relief)*b)*sign(det)/max(abs(det),.000001));
     vec3 L=normalize(v+vec3(-2.,2.,-4.));
-    float wet=pow(max(0.,dot(N,normalize(L+V))),43.);
-    float diffuse=max(0.,dot(N,L));
-    float ambient=.2+.32*cloud+.22*detail;
-    float glow=exp(-.18*abs(10.-v.z));
-    vec3 c=hue*ambient*(.27+1.24*diffuse+glow)*(1.-veins*.48);
-    c+=wet*vec3(1.,.76,.69)*(.78+micro);
-    c+=vec3(.45,.055,.012)*glow*glow;
-    c*=.39+.79*exp(-.05*d);
-    c=mix(c,hue*vec3(.51,.21,.17),smoothstep(9.,26.,d));
+    vec3 B=normalize(v+vec3(1.4,-.75,-10.));
+    float spec=max(0.,dot(N,normalize(L+V)));
+    float wet=pow(spec,62.)*(.24+micro);
+    float diffuse=clamp(.16+.84*dot(N,L),0.,1.);
+    float rim=pow(max(0.,dot(N,normalize(B+V))),28.);
+    float glow=exp(-.24*abs(10.-v.z));
+    float flecks=.42+.38*cloud+.2*detail;
+    float folds=clamp(1.35-.19*length(p.xy),.3,.94);
+    vec3 c=hue*flecks*(.08+diffuse*1.35+glow)*(.53+folds*.60);
+    c*=mix(vec3(1.),vec3(.53,.33,.56),veins);
+    c+=vec3(.44,.047,.008)*glow*glow*clamp(.45+.55*dot(N,B),0.,1.);
+    c+=vec3(.93,.76,.75)*wet+vec3(.36,.13,.052)*rim*glow;
+    c*=.12+.93*exp(-.042*d);
+    c=mix(c,hue*vec3(.25,.09,.10),smoothstep(11.,28.,d));
     gl_FragColor=vec4(c,1.);
   }`;
 
-// Render at bounded resolution. A depth-dependent lens and highlight halo
-// leave the focal plane crisp while particles drift past the lens.
+// Filter leaky highlights with a mip pyramid. Two soft scales give a
+// continuous halo even on small screens, without a separate bloom chain.
 const lensFragment = `
   uniform sampler2D frame,depth;
   uniform vec2 px;
@@ -70,26 +78,50 @@ const lensFragment = `
   void main(){
     float z=texture2D(depth,st).x;
     float distanceToLens=.12/(1.-z*(1.-.12/60.));
-    float blur=min(9.,abs(1.-subject/distanceToLens)*3.);
-    vec3 sharp=texture2D(frame,st).rgb;
-    vec3 color=sharp;
-    vec3 halo=vec3(0.);
+    float blur=clamp((abs(1.-subject/distanceToLens)-.07)*4.3,.32,10.);
+    float lod=max(0.,log2(blur*.53));
+    vec3 color=textureLod(frame,st,lod).rgb;
     vec2 offset=vec2(1.,0.);
-    for(int i=0;i<12;i++){
+    for(int i=0;i<8;i++){
       offset=mat2(-.737,-.676,.676,-.737)*offset;
-      vec2 r=offset*px*sqrt((float(i)+.5)/12.);
-      color+=texture2D(frame,st+r*blur).rgb;
-      halo+=max(vec3(0.),texture2D(frame,st+r*14.).rgb-.66);
+      vec2 r=offset*px*sqrt((float(i)+.5)/8.);
+      color+=textureLod(frame,st+r*blur,lod).rgb;
     }
-    color=color/13.+halo*.055;
-    float vignette=smoothstep(.15,.73,length(st-.5));
-    color*=1.19-.86*vignette;
+    color/=9.;
+    vec3 halo=textureLod(frame,st,3.3).rgb*.65+textureLod(frame,st,4.6).rgb*.35;
+    color+=max(halo-.32,vec3(0.))*.22;
+    float vignette=smoothstep(.11,.73,length(st-.5));
+    color*=1.09-.88*vignette;
+    // Soft cool shadows keep the gold marker distinct in deep red tissue.
+    color+=vec3(.001,.004,.012)*(1.-smoothstep(.0,.28,color.r));
     // Filmic shoulder on the brightest wet surfaces.
     color=clamp((color*(2.51*color+.03))/(color*(2.43*color+.59)+.14),0.,1.);
     gl_FragColor=vec4(color,1.);
     #include <colorspace_fragment>
   }`;
 
+// Three duplicates the vertices at the join of each rolled surface.
+// Share their normals so a wet highlight can cross the join cleanly.
+function smoothSeam(
+  geometry: T.BufferGeometry,
+  pairs: number,
+  stride: number,
+  offset: number,
+) {
+  geometry.computeVertexNormals();
+  const normals = geometry.attributes.normal;
+  const n = new T.Vector3(),
+    other = new T.Vector3();
+  for (let i = 0; i < pairs; i++) {
+    const left = i * stride,
+      right = left + offset;
+    n.fromBufferAttribute(normals, left)
+      .add(other.fromBufferAttribute(normals, right))
+      .normalize();
+    normals.setXYZ(left, n.x, n.y, n.z);
+    normals.setXYZ(right, n.x, n.y, n.z);
+  }
+}
 function lining(kind: Interior) {
   const gastric = kind === "gastric",
     passage = kind === "passage";
@@ -110,7 +142,7 @@ function lining(kind: Interior) {
         : 4 + 0.15 * ruffle + folds;
     p.setXYZ(i, r * Math.cos(a), r * Math.sin(a), z);
   }
-  geometry.computeVertexNormals();
+  smoothSeam(geometry, 261, 165, 164);
   return new T.Mesh(
     geometry,
     new T.ShaderMaterial({
@@ -137,7 +169,11 @@ function lining(kind: Interior) {
 
 // Skin detail is evaluated in object space so it stays attached to each
 // rolling cell, even when the camera passes through the field.
-function membrane(material: T.MeshPhongMaterial) {
+function membrane(
+  material: T.MeshPhongMaterial,
+  variant: "ERYTHROCYTE" | "VILLUS" | "SPHERE",
+) {
+  material.customProgramCacheKey = () => "membrane-" + variant;
   material.onBeforeCompile = (shader) => {
     shader.vertexShader =
       "varying vec3 localPos;\n" +
@@ -146,6 +182,9 @@ function membrane(material: T.MeshPhongMaterial) {
         "#include <begin_vertex>\n localPos=position;",
       );
     shader.fragmentShader =
+      "#define " +
+      variant +
+      "\n" +
       "varying vec3 localPos;\n" +
       noise +
       "\n" +
@@ -154,20 +193,77 @@ function membrane(material: T.MeshPhongMaterial) {
           "#include <color_fragment>",
           `
       #include <color_fragment>
-      float patches=noise3(localPos*8.);
-      float pores=noise3(localPos*62.+patches);
-      diffuseColor.rgb*=.62+.39*patches+.23*pores;
+      float patches=noise3(localPos*6.);
+      float fine=1.-smoothstep(.28,1.35,length(fwidth(localPos))*31.);
+      float pores=mix(.5,noise3(localPos*39.+patches),fine);
+      diffuseColor.rgb*=.67+.35*patches+.25*pores;
+      #ifdef ERYTHROCYTE
+        // The thin middle of a biconcave disc transmits more light.
+        float thin=1.-smoothstep(.02,.68,dot(localPos.xz,localPos.xz));
+        diffuseColor.rgb+=vec3(.086,.016,.011)*thin;
+      #elif defined(VILLUS)
+        // Draw out the folds on the sides of each villus. The recessed
+        // base receives much less light than its exposed tip.
+        float ridges=noise3(localPos*vec3(18.,2.5,18.)+.7*patches);
+        diffuseColor.rgb*=mix(.22,1.04,smoothstep(-.43,.61,localPos.y))*(.7+.47*ridges);
+      #endif
     `,
         )
         .replace(
           "#include <normal_fragment_maps>",
           `
       #include <normal_fragment_maps>
-      normal=normalize(normal+vec3(.06*(pores-.5),.13*(patches-.5),0.));
+      normal=normalize(normal+vec3(.068*(pores-.5),.098*(patches-.5),0.));
+    `,
+        )
+        .replace(
+          "#include <opaque_fragment>",
+          `
+      vec3 viewDir=normalize(vViewPosition);
+      float fresnel=1.-clamp(dot(normal,viewDir),0.,1.);
+      float sheen=fresnel*fresnel;
+      #ifdef ERYTHROCYTE
+        float side=dot(normal,vec3(-.71,.63,.24));
+        float rim=smoothstep(-.64,.86,side);
+        // A soft wrap around the edge makes the thin cell membrane
+        // look translucent without sorting overlapping transparent cells.
+        outgoingLight=outgoingLight*.76+vec3(.087,.004,.007)*(.25+thin);
+        outgoingLight+=sheen*mix(vec3(.31,.014,.019),vec3(1.2,.26,.092),rim);
+        outgoingLight+=vec3(.30,.10,.12)*pow(max(side,0.),8.);
+      #else
+        outgoingLight+=vec3(.13,.072,.058)*sheen;
+      #endif
+      #include <opaque_fragment>
     `,
         );
   };
   return material;
+}
+
+// Build a tapered, softly curved villus once and instance it along the wall.
+function villusGeometry() {
+  const profile = [
+    [0.285, -0.94],
+    [0.234, -0.61],
+    [0.205, -0.34],
+    [0.182, -0.06],
+    [0.17, 0.15],
+    [0.166, 0.36],
+    [0.164, 0.5],
+    [0.151, 0.58],
+    [0.122, 0.65],
+    [0.067, 0.69],
+    [0, 0.704],
+  ].map(([x, y]) => new T.Vector2(x, y));
+  const geometry = new T.LatheGeometry(profile, 12);
+  const p = geometry.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const y = p.getY(i);
+    p.setX(i, p.getX(i) + 0.07 * Math.sin(4 * y));
+    p.setZ(i, 0.81 * p.getZ(i) + 0.08 * y * y);
+  }
+  smoothSeam(geometry, profile.length, 1, 12 * profile.length);
+  return geometry;
 }
 function sequence() {
   let state = 13579;
@@ -181,6 +277,8 @@ export function createInterior(renderer: T.WebGLRenderer) {
     type: renderer.extensions.has("EXT_color_buffer_float")
       ? T.HalfFloatType
       : T.UnsignedByteType,
+    generateMipmaps: true,
+    minFilter: T.LinearMipmapLinearFilter,
     depthTexture: new T.DepthTexture(1, 1),
   });
   const lens = new T.ShaderMaterial({
@@ -209,16 +307,17 @@ export function createInterior(renderer: T.WebGLRenderer) {
     back,
     new T.HemisphereLight(0xffdcd4, 0xc64545, 0.72),
   );
-  const cellCount = 89;
+  const cellCount = 106;
   const cells = new T.InstancedMesh(
     erythrocyte(),
     membrane(
       new T.MeshPhongMaterial({
-        color: 0xb9221c,
-        specular: 0x6a2225,
-        shininess: 35,
-        emissive: 0x280303,
+        color: 0xa60e20,
+        specular: 0x632433,
+        shininess: 25,
+        emissive: 0x270411,
       }),
+      "ERYTHROCYTE",
     ),
     cellCount,
   );
@@ -250,7 +349,7 @@ export function createInterior(renderer: T.WebGLRenderer) {
         alpha=(.22+.78*k)*smoothstep(0.,.36,-mv.z)*(1.-smoothstep(10.,24.,-mv.z));
         if(gl_VertexID<420) alpha*=amount;
         else alpha*=.43;
-        gl_PointSize=clamp(resolution*(.008+.028*k*k)/max(.2,-mv.z),1.,85.);
+        gl_PointSize=clamp(resolution*(.014+.045*k*k)/max(.2,-mv.z),1.25,85.);
         gl_Position=projectionMatrix*mv;
       }`,
     fragmentShader: `
@@ -259,7 +358,8 @@ export function createInterior(renderer: T.WebGLRenderer) {
       void main(){
         float d=length(gl_PointCoord-.5)*2.;
         vec3 c=mix(vec3(1.,.38,.034),vec3(.08,.78,1.),cool);
-        gl_FragColor=vec4(c+vec3(1.,.82,.45)*(1.-smoothstep(.14,.43,d)),alpha*(1.-smoothstep(.2,1.,d)));
+        float core=1.-smoothstep(.08,.42,d);
+        gl_FragColor=vec4(c*(.63+core*1.24)+vec3(1.,.82,.45)*core,alpha*(1.-smoothstep(.12,1.,d)));
       }`,
     blending: T.AdditiveBlending,
     transparent: true,
@@ -290,7 +390,7 @@ export function createInterior(renderer: T.WebGLRenderer) {
       depot = kind === "depot";
     wall = fluid || depot ? undefined : lining(kind);
     if (wall) chamber.add(wall);
-    const background = fluid ? 0x03172a : depot ? 0x833221 : 0x650f17;
+    const background = fluid ? 0x03172a : depot ? 0x813820 : 0x460719;
     scene.background = new T.Color(background);
     scene.fog = new T.FogExp2(background, fluid ? 0.09 : 0.069);
     cells.visible = kind === "vessel";
@@ -304,17 +404,16 @@ export function createInterior(renderer: T.WebGLRenderer) {
     const rand = sequence();
     if (kind === "villi" || depot || fluid) {
       const cluster = new T.InstancedMesh(
-        kind === "villi"
-          ? new T.CapsuleGeometry(0.21, 1, 7, 12)
-          : new T.SphereGeometry(1, 18, 14),
+        kind === "villi" ? villusGeometry() : new T.SphereGeometry(1, 18, 14),
         membrane(
           new T.MeshPhongMaterial({
-            color: fluid ? 0x4081aa : depot ? 0xffad59 : 0xe57259,
-            specular: fluid ? 0xb8faff : 0x92413c,
+            color: fluid ? 0x4081aa : depot ? 0xe39b53 : 0xe17765,
+            specular: fluid ? 0xb8faff : 0xaa645b,
             shininess: 31,
             transparent: fluid,
             opacity: fluid ? 0.28 : 1,
           }),
+          kind === "villi" ? "VILLUS" : "SPHERE",
         ),
         kind === "villi" ? 1950 : 330,
       );
@@ -331,11 +430,20 @@ export function createInterior(renderer: T.WebGLRenderer) {
           rise(z) + r * Math.sin(a),
           z,
         );
-        dummy.rotation.set(rand() * 0.35, 0, a - Math.PI / 2 + 0.28 * rand());
+        dummy.rotation.set(
+          (rand() - 0.5) * 0.35,
+          0,
+          a + Math.PI / 2 + 0.3 * (rand() - 0.5),
+        );
         const size = rand();
-        if (kind === "villi")
-          dummy.scale.set(0.86 + rand() * 0.65, 1.15 + size * 1.8, 1);
-        else
+        if (kind === "villi") {
+          dummy.rotateY(rand() * Math.PI * 2);
+          dummy.scale.set(
+            0.86 + rand() * 0.63,
+            1.4 + size * 1.46,
+            0.95 + rand() * 0.44,
+          );
+        } else
           dummy.scale.setScalar(
             fluid ? 0.02 + size ** 4 * 0.53 : 0.65 + size * 0.81,
           );
@@ -413,11 +521,11 @@ export function createInterior(renderer: T.WebGLRenderer) {
     }
     source.position.set(x + 1, y - 1.4, front + 1.3);
     source.color.set(fluid ? 0x1bcfff : 0xffb05a);
-    source.intensity = pill ? 3 : next === "vessel" ? 11 : 20;
+    source.intensity = pill ? 3 : next === "vessel" ? 7 : 14;
     key.position.set(x - 1.45, y + 1.8, front + 3);
-    key.intensity = pill ? 24 : 56;
+    key.intensity = pill ? 21 : 45;
     back.position.set(bend(z - 9), rise(z - 9), z - 9);
-    back.color.set(fluid ? 0x22eeff : 0xff743e);
+    back.color.set(fluid ? 0x22eeff : next === "vessel" ? 0xff9956 : 0xff743e);
     lens.uniforms.subject.value = camera.position.distanceTo(
       focus.set(x, y, front),
     );
@@ -443,23 +551,30 @@ export function createInterior(renderer: T.WebGLRenderer) {
       fragments.instanceMatrix.needsUpdate = true;
     }
     if (cells.visible) {
+      // The camera overtakes the cells; two streams move at different
+      // speeds and leave the centre open for the gold suspension. Wrap
+      // cells only behind the lens, where the loop can't pop into view.
       for (let i = 0; i < cellCount; i++) {
-        const a = rand() * Math.PI * 2 + t * 1.4;
-        const r = 0.55 + rand() * 2.6;
-        const depth = z - ((rand() * 27 + t * (8 + rand() * 11)) % 27);
+        const inner = i < 42;
+        const a = i * 2.39996 + rand() * 0.52 + t * (inner ? 0.82 : 0.54);
+        const r = (inner ? 1.3 : 2.56) + 0.16 * Math.sin(i * 4 + t * 2.6);
+        const u = inner ? i / 42 : (i - 42) / (cellCount - 42);
+        const travel =
+          (u * 27 + rand() * 0.25 + 27 - t * (inner ? 6 : 10)) % 27;
+        const depth = z - travel + 1;
         dummy.position.set(
           bend(depth) + r * Math.cos(a),
           rise(depth) + r * Math.sin(a),
           depth,
         );
         dummy.rotation.set(
-          rand() * 4 + t * 3,
+          rand() * 4 + t * (inner ? 2.1 : 3.7),
           rand() * 3 + t,
           rand() * 5 - t * 2,
         );
-        dummy.scale.setScalar(
-          (0.35 + rand() * 0.38) * T.MathUtils.smoothstep(z - depth, 0.6, 3.6),
-        );
+        const size = 0.41 + rand() * 0.16;
+        const squeeze = 1 + 0.045 * Math.sin(7 * i + t * 13);
+        dummy.scale.set(size * squeeze, size, size / squeeze);
         dummy.updateMatrix();
         cells.setMatrixAt(i, dummy.matrix);
       }
@@ -467,7 +582,7 @@ export function createInterior(renderer: T.WebGLRenderer) {
     }
     const scatterRandom = sequence();
     for (let i = 0; i < count; i++) {
-      const a = scatterRandom() * Math.PI * 2 + t * 2;
+      const a = scatterRandom() * Math.PI * 2 + t * (2 + 0.65 * Math.sin(i));
       let r = scatterRandom() * 3.8;
       let depth = z - ((scatterRandom() * 24 + t * 17) % 24);
       if (i < 420) {
@@ -492,7 +607,14 @@ export function createInterior(renderer: T.WebGLRenderer) {
         r =
           next === "villi" && !drug.selection
             ? ((t * 1.2 + scatterRandom()) % 1) * 3.35
-            : scatterRandom() * 1.98;
+            : scatterRandom() * 1.3;
+        if (next === "vessel") {
+          depth =
+            front +
+            (scatterRandom() - 0.5) * 6.4 +
+            0.36 * Math.sin(t * 5 + 1.7 * i);
+          r *= 0.46 + 0.4 * Math.abs(front - depth);
+        }
       }
       particles.setXYZ(
         i,

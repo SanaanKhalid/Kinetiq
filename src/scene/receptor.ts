@@ -5,58 +5,92 @@ import * as T from "three";
 export function bindingScene(compact: boolean) {
   const scene = new T.Scene();
   scene.background = new T.Color(0x021120);
-  scene.fog = new T.FogExp2(0x021120, 0.122);
+  scene.fog = new T.FogExp2(0x021120, 0.14);
   const temp = new T.Object3D();
   const color = new T.Color();
   let seed = 137;
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
-  // Lipids are instanced, with both layers and tails visible at the low angle.
+  // Only the upper leaflet is visible above the opaque membrane core.
+  // The signal travels through the actual lipids, so its highlights follow
+  // the corrugated surface and remain occluded by the receptor.
+  const signal = { value: new T.Vector2() };
+  const capacity = 61 * 58;
   const heads = new T.InstancedMesh(
     new T.SphereGeometry(0.128, compact ? 8 : 10, compact ? 6 : 8),
     new T.MeshPhongMaterial({
-      color: 0x77bace,
-      specular: 0xbcfcff,
-      shininess: 41,
+      color: 0x61829b,
+      specular: 0x8bbfd2,
+      shininess: 29,
     }),
-    7200,
+    capacity,
   );
+  heads.material.onBeforeCompile = (shader) => {
+    shader.uniforms.signal = signal;
+    shader.vertexShader =
+      "uniform vec2 signal; varying float charge;\n" +
+      shader.vertexShader.replace(
+        "#include <begin_vertex>",
+        `
+        #include <begin_vertex>
+        float arrival=length(instanceMatrix[3].xz)-signal.x;
+        charge=signal.y*exp(-arrival*arrival*4.8);
+        transformed.y+=charge*.035;`,
+      );
+    shader.fragmentShader =
+      "varying float charge;\n" +
+      shader.fragmentShader.replace(
+        "#include <opaque_fragment>",
+        `
+        float rim=1.-max(0.,dot(normal,normalize(vViewPosition)));
+        outgoingLight+=vec3(.016,.39,.65)*charge*(.55+rim*rim);
+        outgoingLight+=vec3(.025,.13,.28)*rim*rim;
+        #include <opaque_fragment>`,
+      );
+  };
   const tails = new T.InstancedMesh(
     new T.CylinderGeometry(0.034, 0.022, 0.59, 5),
     new T.MeshPhongMaterial({ color: 0x2d6882, specular: 0x6a98b4 }),
-    14400,
+    capacity * 2,
   );
   let n = 0;
   for (let i = -30; i <= 30; i++)
     for (let j = -29; j < 29; j++) {
-      const x = (i + (j % 2) * 0.5) * 0.279 + 0.055 * (rand() - 0.5),
-        z = j * 0.253 + 0.055 * (rand() - 0.5);
+      const x =
+          (i + (j % 2) * 0.5) * 0.279 +
+          0.055 * (rand() - 0.5) +
+          0.13 * Math.sin(j * 0.37 + i * 0.09),
+        z =
+          j * 0.253 +
+          0.055 * (rand() - 0.5) +
+          0.14 * Math.cos(i * 0.36 - j * 0.097);
       const r = Math.hypot(x, z);
       if (r < 1.08) continue;
       const dy = 0.095 * Math.sin(x * 2 + z) + 0.06 * Math.sin(z * 2 - x * 0.6);
-      for (const side of [-1, 1]) {
-        temp.position.set(
-          x + 0.04 * rand(),
-          dy + side * (0.625 + rand() * 0.063),
-          z + 0.03 * rand(),
-        );
-        temp.rotation.set(0, rand() * 5, 0);
-        temp.scale.setScalar(0.84 + rand() * 0.26);
+      temp.position.set(
+        x + 0.04 * rand(),
+        dy + 0.625 + rand() * 0.063,
+        z + 0.03 * rand(),
+      );
+      temp.rotation.set(0, rand() * 5, 0);
+      temp.scale.setScalar(0.84 + rand() * 0.26);
+      temp.updateMatrix();
+      heads.setMatrixAt(n, temp.matrix);
+      const fade = 1 - T.MathUtils.smoothstep(r, 5.5, 7.1);
+      heads.setColorAt(
+        n,
+        color
+          .setHSL(0.53 + rand() * 0.12, 0.67, 0.35 + rand() * 0.29)
+          .multiplyScalar(fade),
+      );
+      temp.position.y -= 0.36;
+      for (let k = 0; k < 2; k++) {
+        temp.position.x = x + (k - 0.5) * 0.084;
+        temp.rotation.z = (rand() - 0.5) * 0.26;
         temp.updateMatrix();
-        heads.setMatrixAt(n, temp.matrix);
-        heads.setColorAt(
-          n,
-          color.setHSL(0.51 + rand() * 0.12, 0.6, 0.36 + rand() * 0.32),
-        );
-        temp.position.y -= side * 0.36;
-        for (let k = 0; k < 2; k++) {
-          temp.position.x = x + (k - 0.5) * 0.084;
-          temp.rotation.z = (rand() - 0.5) * 0.26;
-          temp.updateMatrix();
-          tails.setMatrixAt(n * 2 + k, temp.matrix);
-        }
-        n++;
+        tails.setMatrixAt(n * 2 + k, temp.matrix);
       }
+      n++;
     }
   heads.count = n;
   tails.count = n * 2;
@@ -83,7 +117,13 @@ export function bindingScene(compact: boolean) {
       specular: 0xffffea,
     });
     const tube = new T.Mesh(
-      new T.TubeGeometry(spline, 160, thickness, 10, false),
+      new T.TubeGeometry(
+        spline,
+        Math.min(160, points.length * 3),
+        thickness,
+        10,
+        false,
+      ),
       material,
     );
     parent.add(tube);
@@ -133,7 +173,7 @@ export function bindingScene(compact: boolean) {
       strand(binding, [start, mid, end], 0.53, 0.065);
     }
     helices.push(...points);
-    strand(binding, points, 0.49 + k * 0.032, 0.081);
+    strand(binding, points, 0.45 + k * 0.029, 0.081);
   }
   // Folded extracellular domain at the back of the binding pocket.
   const crown = Array.from({ length: 96 }, (_, i) => {
@@ -224,10 +264,10 @@ export function bindingScene(compact: boolean) {
     );
   };
   const key = new T.PointLight(0xbceaff, 37, 12),
-    light = new T.PointLight(0xff8e1f, 9, 4),
+    light = new T.PointLight(0xff932d, 9, 4),
     rim = new T.PointLight(0x10d9ff, 23, 10);
   key.position.set(-3, 5, 3);
-  rim.position.set(1, 1, -3);
+  rim.position.set(1.5, 2.7, -2.25);
   scene.add(
     dust,
     key,
@@ -235,19 +275,6 @@ export function bindingScene(compact: boolean) {
     light,
     new T.HemisphereLight(0xbdecff, 0x122478, 0.84),
   );
-  const wave = new T.Mesh(
-    new T.RingGeometry(0.92, 1, 96),
-    new T.MeshBasicMaterial({
-      color: 0x5ffff1,
-      side: T.DoubleSide,
-      blending: T.AdditiveBlending,
-      transparent: true,
-      depthWrite: false,
-    }),
-  );
-  wave.rotation.x = -Math.PI / 2;
-  wave.position.y = 0.86;
-  scene.add(wave);
 
   const target = new T.Vector3();
   function tick(camera: T.PerspectiveCamera, t: number, look: T.Vector2) {
@@ -263,8 +290,7 @@ export function bindingScene(compact: boolean) {
     light.position.y += 0.41;
     light.intensity = 2.6 + Math.sin(pulse * Math.PI) * 6.2;
     binding.scale.setScalar(1 - 0.052 * Math.sin(pulse * Math.PI));
-    wave.scale.setScalar(1 + pulse * 5);
-    wave.material.opacity = 0.52 * Math.sin(pulse * Math.PI);
+    signal.value.set(1 + pulse * 5, Math.sin(pulse * Math.PI));
     dust.rotation.y = t * 0.32;
     const a = -0.76 + 1.46 * t + look.x;
     const d = (6.7 - 2.45 * bind) * (camera.aspect < 0.8 ? 1.23 : 1);
@@ -277,9 +303,12 @@ export function bindingScene(compact: boolean) {
     target.set(0, y, 0);
     camera.lookAt(target);
     camera.rotateY(camera.aspect > 1.1 ? 0.21 : 0);
-    camera.rotateX(camera.aspect <= 1.1 ? -0.28 : -0.08);
+    camera.rotateX(
+      (camera.aspect <= 1.1 ? -0.25 : -0.076) * (0.64 + 0.36 * bind),
+    );
     camera.rotateZ(0.07 * Math.sin(6 * t));
-    return camera.position.distanceTo(target);
+    // Keep both the approaching ligand and its binding pocket sharp.
+    return camera.position.distanceTo(target) - 0.58 * (1 - bind);
   }
   return { scene, tick };
 }

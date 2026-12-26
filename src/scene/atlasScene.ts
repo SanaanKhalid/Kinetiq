@@ -1,13 +1,21 @@
 import * as T from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import type { Profile, Location, Drug } from "../science";
 import type { RouteView } from "../atlas";
 import { peptideName, type Region } from "../delivery";
 import type { Shot } from "../journey";
 import { illustrations, disposeTree } from "./objects";
-import { vertexShader, fragmentShader, tissue, creases } from "./materials";
+import {
+  vertexShader,
+  fragmentShader,
+  tissue,
+  boneMaterial,
+} from "./materials";
 import { createInterior } from "./interior";
 import { fitFemalePose } from "./pose";
+import { visor } from "./visor";
+import { AtlasOrbit, AtlasOutline, chestMotion } from "./motion";
 
 export const modes = ["Anatomy", "X-ray", "Surface"] as const;
 export type Mode = (typeof modes)[number];
@@ -64,13 +72,14 @@ export function createScene(
   const edge = new T.DirectionalLight(0x81dfff, 2.4);
   edge.position.set(2, 1, -3);
   scene.add(light, edge);
-  const loader = new GLTFLoader();
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const parts: Record<string, T.Mesh<T.BufferGeometry, T.ShaderMaterial>> = {};
   const uniforms = {
     strength: { value: 1 },
     tone: { value: new T.Color() },
     age: { value: 0 },
     solid: { value: false },
+    female: { value: false },
     bones: { value: false },
   };
   const shell = new T.ShaderMaterial({
@@ -80,13 +89,9 @@ export function createScene(
     transparent: true,
     depthWrite: false,
   });
-  const skeleton = new T.MeshPhongMaterial({
-    color: 0xbce5ff,
-    emissive: 0x142c45,
-    transparent: true,
-    depthWrite: false,
-    side: T.FrontSide,
-  });
+  const skeleton = boneMaterial();
+  const lenses = { Male: visor(false), Female: visor(true) };
+  anatomy.add(lenses.Male, lenses.Female);
   let interior: ReturnType<typeof createInterior> | undefined;
   let isDead = false;
   const groups: Record<string, T.Group> = {};
@@ -96,7 +101,10 @@ export function createScene(
     Record<Profile["sex"], T.BufferGeometry>
   >();
   const load = async (name: string) => {
-    const { scene: model } = await loader.loadAsync("/models/" + name + ".glb");
+    // Separate the packed atlas from older cached models without visibility data.
+    const { scene: model } = await loader.loadAsync(
+      "/models/" + name + ".glb?v=2",
+    );
     model.traverse((node) => {
       if (!(node instanceof T.Mesh)) return;
       node.material.dispose();
@@ -110,7 +118,7 @@ export function createScene(
           node.geometry,
           name === "female" ? "surface" : "skeleton",
         );
-      } else node.geometry.computeVertexNormals();
+      }
       if (node.name === "Surface") {
         node.material = shell;
         node.renderOrder = 12;
@@ -118,7 +126,6 @@ export function createScene(
         node.material = skeleton;
         node.renderOrder = 2;
       } else {
-        creases(node.geometry);
         if (node.name === "Arteries" || node.name === "Veins") {
           const fitted = node.geometry.clone();
           fitFemalePose(fitted, "vessels");
@@ -140,8 +147,19 @@ export function createScene(
   points.setAttribute("position", new T.BufferAttribute(seeds, 3));
   const sparkle = new T.ShaderMaterial({
     uniforms: { power: { value: 0 }, resolution: { value: 1 } },
-    vertexShader: `uniform float resolution;void main(){gl_PointSize=7.*resolution;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader: `uniform float power;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(1.,.69,.19,(1.-smoothstep(.0,1.,d))*power);}`,
+    vertexShader: `uniform float resolution;
+    void main(){
+      gl_PointSize=(14.+12.*fract(float(gl_VertexID)*.618))*resolution;
+      gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+    }`,
+    fragmentShader: `uniform float power;
+    void main(){
+      vec2 p=gl_PointCoord*2.-1.;
+      float r=dot(p,p);
+      float core=exp(-r*71.);
+      float glow=exp(-r*5.5);
+      gl_FragColor=vec4(vec3(1.,.38,.04)+vec3(.05,.46,.44)*core,(core+.29*glow)*power);
+    }`,
     blending: T.AdditiveBlending,
     depthTest: false,
     depthWrite: false,
@@ -152,27 +170,24 @@ export function createScene(
   flow.renderOrder = 14;
   anatomy.add(flow);
   let options: Options;
-  let yaw = -0.42,
-    pitch = 0,
-    zoom = 1,
-    pan = 0,
-    full = false,
+  const orbit = new AtlasOrbit();
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+  let full = false,
     auto = false;
   let w = 0,
     h = 0,
     frame = 0,
-    dirty = true,
+    ready = false,
     last = 0;
-  const resize = new ResizeObserver(() => {
-    dirty = true;
-  });
+  // Coalesce React updates and high-frequency input. An idle atlas has
+  // neither a pending frame nor a background loop doing layout reads.
+  function redraw() {
+    if (ready && !isDead && !frame) frame = requestAnimationFrame(animate);
+  }
+  const resize = new ResizeObserver(redraw);
   resize.observe(host);
   const head = new T.Vector3();
-  const labels = new Map<string, HTMLElement>();
-  const markers = () =>
-    host
-      .querySelectorAll<HTMLElement>("[data-point]")
-      .forEach((el) => labels.set(el.dataset.point!, el));
+  const outline = new AtlasOutline();
 
   function approach(shot: Shot | null) {
     return shot?.stage.interior === "passage" && shot.progress < 0.25;
@@ -233,10 +248,15 @@ export function createScene(
     uniforms.tone.value.set(profile.tone);
     uniforms.age.value = Math.max(0, (profile.age - 40) / 50);
     uniforms.solid.value = mode === "Surface";
+    uniforms.female.value = profile.sex === "Female";
+    lenses.Male.visible = mode === "Surface" && profile.sex === "Male";
+    lenses.Female.visible = mode === "Surface" && profile.sex === "Female";
     uniforms.bones.value = mode === "X-ray";
     uniforms.strength.value = focus ? 0.22 : 1;
     shell.depthWrite = mode === "Surface";
-    skeleton.opacity = mode === "X-ray" ? 0.91 : focus ? 0.032 : 0.127;
+    skeleton.uniforms.alpha.value =
+      mode === "X-ray" ? 0.96 : focus ? 0.026 : 0.108;
+    skeleton.depthWrite = mode === "X-ray";
     for (const [name, obj] of Object.entries(parts)) {
       const target = focus
         ? name === focus
@@ -247,25 +267,34 @@ export function createScene(
         ? target
           ? 1
           : vessel
-            ? 0.115
-            : 0.046
+            ? 0.061
+            : 0.025
         : name === "Liver"
-          ? 0.81
+          ? 0.92
           : name === "Lungs"
-            ? 0.235
+            ? 0.36
             : name === "Airways"
-              ? 0.36
+              ? 0.38
               : vessel
-                ? 0.75
+                ? 0.86
                 : target
                   ? 1
-                  : 0.91;
+                  : 0.99;
       obj.material.uniforms.opacity.value = opacity;
+      obj.material.uniforms.closeUp.value = !!focus && target;
       obj.material.depthWrite = opacity > 0.5;
       obj.renderOrder =
-        name === "Liver" ? 10 : target ? 9 : vessel ? 7 : opacity > 0.5 ? 5 : 3;
+        target && focus
+          ? 10
+          : name === "Lungs"
+            ? 9
+            : vessel
+              ? 7
+              : opacity > 0.5
+                ? 5
+                : 3;
       obj.material.uniforms.emission.value = vessel
-        ? 0.48
+        ? 0.14
         : target
           ? 0.092 + 0.08 * Math.min(1, options.level)
           : 0.028;
@@ -278,12 +307,12 @@ export function createScene(
     );
     anatomy.scale.set(width, height, width);
     const sweep = T.MathUtils.smoothstep(progress, 0, 1);
-    anatomy.rotation.x = shot ? 0.11 * Math.sin(progress * 4) : pitch;
+    anatomy.rotation.x = shot ? 0.11 * Math.sin(progress * 4) : orbit.pitch;
     anatomy.rotation.y = shot
       ? (focus === "Kidneys" ? Math.PI : targetRoute === "Ear" ? -1.53 : 0) -
         0.64 +
         1.28 * sweep
-      : yaw;
+      : orbit.yaw;
     if (shot) {
       anatomy.rotation.y += look.x;
       anatomy.rotation.x += look.y;
@@ -298,24 +327,29 @@ export function createScene(
         : focus === "Brain" || focus === "Stomach" || focus === "Pancreas"
           ? 0.28
           : 0.415;
+    // Reserve the bottom of the canvas for the mode switch and fade.
+    const margin = Math.min(0.26, (w <= 760 ? 60 : 98) / h);
+    // The female reference poses its forearms farther from the torso.
+    // Leave room for them beside the Follow button on portrait tablets.
+    const armSpan =
+      profile.sex === "Female" ? (wideOverview ? 1.17 : 1.09) : 0.735;
     let view =
-      (focus || marker || targetRoute === "Airways"
+      focus || marker || targetRoute === "Airways"
         ? Math.max(
             (focus ? targetSize : targetRoute === "Airways" ? 0.67 : 0.4) *
               Math.max(width, height),
             (0.37 * width) / ratio,
           ) * (shot ? 1.34 - 0.36 * sweep : 1.13)
         : full
-          ? Math.max(2.07 * height, (1.14 * width) / ratio)
+          ? Math.max((1.86 * height) / (1 - margin), (1.14 * width) / ratio)
           : overview
             ? Math.max(
                 options.preview
                   ? 1.12 * (0.35 + 0.65 * height)
                   : (compact ? 1.13 : 1.038) * height,
-                (0.69 * width) / ratio,
+                (armSpan * width) / ratio,
               )
-            : Math.max(1.28 * height, (0.76 * width) / ratio)) /
-      (shot ? 1 : zoom);
+            : Math.max(1.28 * height, (0.76 * width) / ratio);
     const selecting = options.planning && options.site && !shot;
     const region = shot?.stage.site;
     if (selecting)
@@ -336,12 +370,11 @@ export function createScene(
       view = T.MathUtils.lerp(0.68, 0.088, push) * Math.max(width, height);
       anatomy.rotation.y = -0.63 - 0.73 * push;
     }
-    camera.left = (-view * ratio) / 2;
-    camera.right = -camera.left;
-    camera.top = view / 2;
-    camera.bottom = -view / 2;
-    camera.updateProjectionMatrix();
     head.set(0, full ? 0.86 : overview ? 1.255 : 1.22, 0);
+    // When framing for width, keep the extra space below the torso.
+    if (overview && !full)
+      head.y = T.MathUtils.clamp(1.74 - (0.43 * view) / height, 0.86, 1.255);
+    if (full && !shot) head.y -= (margin * view) / (2 * height);
     if (selecting) head.y = 1.064;
     if (region) {
       const push = T.MathUtils.smootherstep(progress / 0.4, 0, 0.74);
@@ -356,11 +389,19 @@ export function createScene(
     if (marker) head.fromArray(marker);
     if (targetRoute === "Airways") head.set(0, 1.408, 0);
     if (entering) route.getPoint(progress * 1.2, head);
+    // Journey shots are pure functions of their timeline, even after a
+    // resize or a seek. Only manual atlas navigation has a settling time.
+    if (!shot) view = orbit.frame(head, view);
+    camera.left = (-view * ratio) / 2;
+    camera.right = -camera.left;
+    camera.top = view / 2;
+    camera.bottom = -view / 2;
+    camera.updateProjectionMatrix();
     head.multiply(anatomy.scale).applyEuler(anatomy.rotation);
     const offsetY = shot && ratio < 1.05 ? 0.145 * view : 0;
     anatomy.position.set(
       -head.x + (frameX - 0.5) * ratio * view,
-      -head.y + (shot ? 0 : pan) + offsetY,
+      -head.y + (shot ? 0 : orbit.pan) + offsetY,
       0,
     );
     anatomy.updateMatrixWorld();
@@ -388,14 +429,24 @@ export function createScene(
         );
       });
     }
-    labels.clear();
-    markers();
+    // Measure all labels before writing positions to avoid one forced layout
+    // per marker during rotation. Do no projection work during a journey.
+    const labels = Array.from(
+      host.querySelectorAll<HTMLElement>("[data-point]"),
+      (el) => ({
+        el,
+        name: el.dataset.point as keyof typeof anchors,
+        width: el.offsetWidth,
+      }),
+    );
+    if (!labels.length) return;
+    const surface = groups[key]?.getObjectByName("Surface");
+    if (surface instanceof T.Mesh) outline.project(surface, h / view, w, h);
     const edges = [-100, -100];
-    for (const [name, el] of [...labels].sort(
-      ([a], [b]) => anchors[b as Location][1] - anchors[a as Location][1],
+    for (const { name, el, width } of labels.sort(
+      (a, b) => anchors[b.name][1] - anchors[a.name][1],
     )) {
-      const p = new T.Vector3()
-        .fromArray(anchors[name as Location])
+      p.fromArray(anchors[name])
         .applyMatrix4(anatomy.matrixWorld)
         .project(camera);
       const left = (w * (1 + p.x)) / 2,
@@ -414,13 +465,13 @@ export function createScene(
         ? 16
         : side === 1
           ? w < 530
-            ? 46
+            ? 52
             : 84
           : wideOverview
             ? w * 0.26
             : 12;
-      const room = (side === 1 ? w - left : left) - reserve - el.offsetWidth;
-      const len = Math.min(
+      const room = (side === 1 ? w - left : left) - reserve - width;
+      const base = Math.min(
         room,
         wideOverview ? Math.min(h * 0.28, w * 0.153) : w * 0.204,
       );
@@ -428,23 +479,26 @@ export function createScene(
         Math.max(
           20 - top,
           edges[edge] + 36 - top,
-          (name === "Stomach" ? 1 : -1) * Math.min(len * 0.23, 35),
+          (name === "Stomach" ? 1 : -1) * Math.min(base * 0.23, 35),
         ),
       );
-      const x = left + side * len - (side === 1 ? 0 : el.offsetWidth);
+      const clearance = outline.clearance(left, top + dy, side);
+      const len = Math.min(room, Math.max(base, clearance));
+      const x = left + side * len - (side === 1 ? 0 : width);
       el.style.left = x + "px";
       el.style.top = top + dy + "px";
       el.classList.toggle("left", side < 0);
+      el.classList.toggle("overBody", len < clearance);
       const hidden =
         top < 20 ||
         top + dy < 18 ||
         top + dy > h - 51 ||
-        len < 13 ||
+        len < (w < 355 ? 8 : 13) ||
         Math.abs(dy) > 75;
       el.style.visibility = hidden ? "hidden" : "visible";
       if (hidden) continue;
       edges[edge] = top + dy;
-      const start = side === 1 ? 0 : el.offsetWidth;
+      const start = side === 1 ? 0 : width;
       const end = start - side * len;
       const path = el.querySelector("path")!;
       path.setAttribute(
@@ -524,24 +578,35 @@ export function createScene(
   bead.renderOrder = 16;
   anatomy.add(bead);
   const p = new T.Vector3();
+  let chestTime = 0;
   function animate(now: number) {
-    if (isDead) return;
-    frame = requestAnimationFrame(animate);
+    frame = 0;
+    if (isDead || !ready) return;
     if (!options || !host.clientWidth || !host.clientHeight) return;
-    if (!dirty && ((!auto && !options.active) || now - last < 30)) return;
     if (w !== host.clientWidth || h !== host.clientHeight) {
       w = host.clientWidth;
       h = host.clientHeight;
       renderer.setPixelRatio(
-        Math.min(2, window.devicePixelRatio, Math.sqrt(3350000 / (w * h))),
+        Math.min(
+          2.5,
+          Math.max(1.5, window.devicePixelRatio),
+          Math.sqrt(3350000 / (w * h)),
+        ),
       );
       renderer.setSize(w, h, false);
       sparkle.uniforms.resolution.value = renderer.getPixelRatio();
     }
-    if (auto) yaw += Math.min(60, now - last) * 0.00033;
-    last = now;
-    dirty = false;
     const shot = options.shot;
+    const dt = last ? Math.min(64, Math.max(0, now - last)) : 1000 / 60;
+    const spinning = auto && !shot;
+    const moving = orbit.step(
+      dt,
+      reduced.matches || !!shot,
+      spinning,
+      pointers.size > 0,
+    );
+    if (moving || (spinning && !pointers.size) || options.active) redraw();
+    last = frame ? now : 0;
     const entering = approach(shot);
     const dive = shot?.stage.site && shot.progress < 0.4;
     if (shot?.stage.interior && !entering && !dive) {
@@ -559,6 +624,20 @@ export function createScene(
       );
       return;
     }
+    // No extra animation loop. Freeze with the camera, and make a seek to
+    // a given point in a journey reproduce the same posture every time.
+    if (!reduced.matches && !shot && (spinning || options.active || moving))
+      chestTime += dt / 1000;
+    chestMotion(
+      parts.Heart,
+      parts.Lungs,
+      parts.Airways,
+      reduced.matches
+        ? 0
+        : shot
+          ? shot.progress * shot.stage.seconds
+          : chestTime,
+    );
     prepare();
     const kind = shot?.stage.route ?? options.directory;
     const digestive = kind ? kind === "Digestive tract" : options.oral;
@@ -604,7 +683,7 @@ export function createScene(
           p.z += 0.051 * Math.cos(i * 16) * (1 - clock);
         } else if (mesh) {
           const idx = Math.floor(((i * 0.3231) % 1) * mesh.count);
-          p.fromBufferAttribute(mesh, idx);
+          p.fromBufferAttribute(mesh, idx).applyMatrix4(parts[focus!].matrix);
           p.y += 0.007 * Math.sin(clock * 8 + i);
         } else if (kind === "Airways") {
           airway.getPoint(
@@ -622,13 +701,12 @@ export function createScene(
           p.x += 0.003 * Math.sin(i * 32);
           p.y += 0.003 * Math.cos(i * 13);
         } else if (options.sites.length) {
-          const part =
-            parts[options.sites[i % options.sites.length]].geometry.attributes
-              .position;
+          const organ = parts[options.sites[i % options.sites.length]];
+          const part = organ.geometry.attributes.position;
           p.fromBufferAttribute(
             part,
             Math.floor(((i * 0.3231) % 1) * part.count),
-          );
+          ).applyMatrix4(organ.matrix);
           p.y += 0.007 * Math.sin(clock * 8 + i);
         } else {
           const r = 0.32 + 0.025 * Math.sin(clock * 6);
@@ -676,19 +754,30 @@ export function createScene(
     w = 0;
     thumbs(captures);
   }
-  // A user can change body model again while its assets are in flight.
+  // Fetch shared organs and the selected body in parallel. A user can
+  // change body model again while its assets are in flight.
   // Only the currently selected model can mark the scene ready.
+  const organsReady = load("organs").then(() => {
+    if (!isDead) portraits();
+  });
   const loading = new Map<string, Promise<unknown>>();
   const ensureBody = async () => {
     const sex = options.profile.sex.toLowerCase();
     try {
       if (!loading.has(sex)) {
-        loading.set(sex, Promise.all([load(sex), load(sex + "-bones")]));
+        loading.set(
+          sex,
+          Promise.all([organsReady, load(sex), load(sex + "-bones")]),
+        );
       }
-      if (!groups[sex] || !groups[sex + "-bones"]) onLoad("Loading anatomy…");
+      if (!groups[sex] || !groups[sex + "-bones"]) {
+        ready = false;
+        onLoad("Loading anatomy…");
+      }
       await loading.get(sex);
       if (!isDead && sex === options.profile.sex.toLowerCase()) {
-        dirty = true;
+        ready = true;
+        redraw();
         onLoad();
       }
     } catch {
@@ -696,71 +785,51 @@ export function createScene(
         onLoad("Anatomy files could not be loaded. Reload to try again.");
     }
   };
-  load("organs")
-    .then(() => {
-      if (isDead) return;
-      portraits();
-      ensureBody();
-      frame = requestAnimationFrame(animate);
-    })
-    .catch(() => onLoad("The 3D atlas could not load. Reload to try again."));
   function reset() {
-    yaw = -0.42;
-    pitch = pan = 0;
-    zoom = 1;
+    orbit.reset();
     full = false;
-    dirty = true;
+    redraw();
   }
   function magnify(scale: number) {
-    zoom = T.MathUtils.clamp(zoom * scale, 0.55, 3);
-    dirty = true;
+    orbit.magnify(scale);
+    redraw();
   }
-  let startX = 0,
-    startY = 0;
+  const pointers = new Map<number, T.Vector2>();
   canvas.onpointerdown = (e) => {
+    if (pointers.size >= 2 || e.button !== 0) return;
     canvas.setPointerCapture(e.pointerId);
-    startX = e.clientX;
-    startY = e.clientY;
+    pointers.set(e.pointerId, new T.Vector2(e.clientX, e.clientY));
+  };
+  canvas.onlostpointercapture = (e) => {
+    if (pointers.delete(e.pointerId)) redraw();
   };
   canvas.onpointermove = (e) => {
-    if (!canvas.hasPointerCapture(e.pointerId)) return;
-    if (options.shot) {
-      look.x = T.MathUtils.clamp(
-        look.x + (e.clientX - startX) * 0.003,
-        -0.75,
-        0.75,
-      );
-      look.y = T.MathUtils.clamp(
-        look.y + (e.clientY - startY) * 0.002,
-        -0.4,
-        0.4,
-      );
-      startX = e.clientX;
-      startY = e.clientY;
-      dirty = true;
+    const point = pointers.get(e.pointerId);
+    if (!point) return;
+    const dx = e.clientX - point.x;
+    const dy = e.clientY - point.y;
+    if (pointers.size === 2) {
+      const [a, b] = pointers.values();
+      const distance = a.distanceTo(b);
+      point.set(e.clientX, e.clientY);
+      if (!options.shot && !options.preview && distance > 8)
+        magnify(a.distanceTo(b) / distance);
       return;
     }
-    yaw += (e.clientX - startX) * 0.009;
-    if (e.shiftKey || zoom > 1.15)
-      pan = T.MathUtils.clamp(
-        pan - ((e.clientY - startY) * 1.4) / h / zoom,
-        -1.5,
-        1.5,
-      );
-    else
-      pitch = T.MathUtils.clamp(
-        pitch + (e.clientY - startY) * 0.004,
-        -0.65,
-        0.65,
-      );
-    startX = e.clientX;
-    startY = e.clientY;
-    dirty = true;
+    point.set(e.clientX, e.clientY);
+    if (options.shot) {
+      look.x = T.MathUtils.clamp(look.x + dx * 0.003, -0.75, 0.75);
+      look.y = T.MathUtils.clamp(look.y + dy * 0.002, -0.4, 0.4);
+    } else {
+      orbit.drag(dx, dy, h, e.shiftKey);
+    }
+    redraw();
   };
   canvas.onwheel = (e) => {
     if (options.shot || options.preview) return;
     e.preventDefault();
-    magnify(Math.exp(-e.deltaY * 0.001));
+    const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? h : 1;
+    magnify(Math.exp(-e.deltaY * unit * 0.001));
   };
   return {
     update(next: Options) {
@@ -778,13 +847,8 @@ export function createScene(
         interior?.dispose();
         interior = undefined;
       }
-      if (
-        previous &&
-        previous.profile.sex !== next.profile.sex &&
-        groups.organs
-      )
-        ensureBody();
-      dirty = true;
+      if (previous?.profile.sex !== next.profile.sex) ensureBody();
+      redraw();
     },
     magnify,
     reset,
@@ -794,7 +858,7 @@ export function createScene(
     },
     rotate(turn: boolean) {
       auto = turn;
-      dirty = true;
+      redraw();
     },
     dispose() {
       isDead = true;
@@ -804,6 +868,8 @@ export function createScene(
       Object.values(parts).forEach((m) => m.material.dispose());
       shell.dispose();
       skeleton.dispose();
+      disposeTree(lenses.Male);
+      disposeTree(lenses.Female);
       sparkle.dispose();
       points.dispose();
       disposeTree(pulse);

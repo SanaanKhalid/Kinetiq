@@ -17,9 +17,9 @@ See Spitzer and Whitlock, The Visible Human Dataset, The Anatomical Record 253 (
 
 Source adaptations by Human Atlas
 https://github.com/slorksmo/Human-Atlas
-https://github.com/slorksmo/Human-Atlas/blob/main/ATTRIBUTION.md
+https://github.com/slorksmo/Human-Atlas/blob/5bb5713aab18d7fe9380c3339eb09f173491ea06/public/ATTRIBUTION.md
 Human Atlas converted axes and units, reorganized and simplified the meshes, and fitted missing skeletal structures from the male reference to the female model. It also incorporated selected pelvic structures from the HRA v1.5 release.
-Kinetiq extracted a subset, aligned two reference bodies, recombined, simplified, smoothed, recolored and repackaged meshes as GLBs. The two body surfaces and skeletons share one composite organ set. Some skeletal regions are male-derived on both models. Visual proportions and positions are illustrative.
+Kinetiq selected and aligned two reference bodies, refined surfaces, fitted a suit panel, recombined and simplified structures, baked vertex shading and compressed the recolored models as GLBs. The two body surfaces and skeletons share one composite organ set. Some skeletal regions are male-derived on both models. Visual proportions and positions are illustrative.
 These derived anatomy assets remain available under CC BY 4.0
 https://creativecommons.org/licenses/by/4.0/
 

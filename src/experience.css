@@ -584,6 +584,10 @@ body:has(.overlay) {
   text-shadow: 0 1px 7px #000;
   white-space: nowrap;
 }
+.scene [data-point].overBody span {
+  background: #06162dc9;
+  border-radius: 7px;
+}
 [data-point]:after {
   display: none;
 }
@@ -1126,7 +1130,7 @@ body:has(.overlay) {
   .scene [data-point].left {
     font-size: 11px;
   }
-  [data-point] span {
+  .scene [data-point] span {
     padding-inline: 5px;
   }
   .cineBar {
