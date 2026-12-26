@@ -27,12 +27,12 @@ aws agent-toolkit list-installed-skills --agent codex --no-sign-request --query 
 3. We ran the tests, inspected the files and built the production bundle locally. With publication approved, we used the skill's prebuilt deployment workflow, `aws amplifygen3 deploy --prebuilt dist -e production`.
 4. Amplify verified the site returned HTTP 200. We also ran a fresh browser session against the public site to test its assets and controls.
 
-## Deployment record
+## Current deployment in US East (Ohio)
 
-The deployment was made with AWS CLI 2.44.8. The query below leaves out account identifiers and role details. It requires access to the owning account. Anyone can open the [public production site](https://kinetiq-b195v0.amplify.app) without AWS credentials.
+The Mac mini built commit `d91ede9` with Node.js 24 and deployed it using AWS CLI 2.44.8. The query below leaves out account identifiers and role details. It requires access to the owning account. Anyone can open the [public production site](https://kinetiq-dw8h5y.amplify.app) without AWS credentials.
 
 ```sh
-aws amplifygen3 deployment get -e production --id rhqeihcecn --query '{App:AppName,Environment:EnvironmentName,Status:Status,Domain:DomainName,Completed:EndedAt}'
+aws amplifygen3 deployment get --region us-east-2 -e production --id hr4a3ejxu9 --query '{App:AppName,Environment:EnvironmentName,Status:Status,Domain:DomainName,Completed:EndedAt}'
 ```
 
 ```json
@@ -40,7 +40,7 @@ aws amplifygen3 deployment get -e production --id rhqeihcecn --query '{App:AppNa
     "App": "kinetiq",
     "Environment": "production",
     "Status": "SUCCEEDED",
-    "Domain": "https://rhqeihcecn--kinetiq-b195v0.amplify.app",
-    "Completed": "2026-12-26T13:59:25.269000-06:00"
+    "Domain": "https://hr4a3ejxu9--kinetiq-dw8h5y.amplify.app",
+    "Completed": "2026-12-26T14:27:00.783000-06:00"
 }
 ```
