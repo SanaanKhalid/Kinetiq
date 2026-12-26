@@ -8,8 +8,8 @@ Built for the AWS Amplify Your Ideas Competition in **Commercial Potential** (#c
 
 ## Try it
 
-1. Open the [simulator](https://kinetiq-dw8h5y.amplify.app). Select **Follow dose** to start a seven-stage Tylenol example. Drag to look around, choose any chapter, or pause and scrub the journey. Left and right arrows switch chapters. Escape returns to the atlas. With reduced motion enabled, each journey starts paused. Sound is optional.
-2. Use **Change medication** to switch the active example. Try semaglutide to see the injection journey. Turn on **Advanced mode** to move the model clock, inspect the relative curve or compare a single event with four weeks of weekly doses. **Model parameters & export** saves the selected example curve as CSV.
+1. Open the [simulator](https://kinetiq-dw8h5y.amplify.app). Select a medication from ten guided examples or search the full library. Choose **Tylenol** for a seven-stage journey. Enter an adult weight, age and height in metric or US units, or choose **Use sample profile**. Race or ethnicity is optional. Rotate the live preview and select **Start simulation**. Drag to look around, choose any chapter, or pause and scrub the journey. Left and right arrows switch chapters. Escape returns to the atlas. With reduced motion enabled, each journey starts paused. Sound is optional.
+2. Use **Change medication** to switch the active example. Try semaglutide and select **Follow dose** to see the injection journey. The profile icon lets you edit the model in simple mode. Turn on **Advanced mode** to move the model clock, inspect the relative curve or compare a single event with four weeks of weekly doses. **Model parameters & export** saves the selected example curve as CSV.
 3. Open **Drug library**, choose tirzepatide, and select **Start a new scenario with only this medication**. Add acetaminophen. Open **Interactions** to compare study findings at the first dose and week four, then follow the evidence link.
 4. Use **Edit** to change the body, height, weight, age or skin tone. Optional race or ethnicity is self-described independently. These settings change presentation only. Race is never used to infer anatomy or medication response.
 5. To explore a specific product, open **Drug library → RxTerms**. Pick Warfarin (Oral Pill) and a formulation, start a new scenario, then add Ibuprofen (Oral Pill). Compare the label warning with the group and conditional records under **Interactions**. Try adding Advil to see the shared ingredient warning.
@@ -26,6 +26,8 @@ Built for the AWS Amplify Your Ideas Competition in **Commercial Potential** (#c
 **Educational prototype.** Kinetiq has no clinical validation. It cannot determine a safe combination, choose a dose, provide a diagnosis, or predict an individual's health or weight changes. Consult a qualified healthcare professional for medication advice. The examples do not constitute prescribing instructions.
 
 ## Inside the journey
+
+The ten [featured examples](src/setup.ts) are a curated selection of guided journeys, including familiar over-the-counter products and several common prescriptions from [ClinCalc DrugStats](https://clincalc.com/DrugStats/Top300Drugs.aspx). They are educational examples without a clinical recommendation or ranking.
 
 The [chapter planner](src/journey.ts) separates the visual story from the exposure model. Playback pauses the model clock. Chapter duration, particle counts and position are illustrative. Biological processes overlap. The camera sometimes visits a site of action or clearance without attempting to trace the path of an individual molecule.
 

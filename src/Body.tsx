@@ -41,7 +41,8 @@ import {
 import { soundscape } from "./scene/sound";
 export type { Mode };
 
-type Props = Omit<Options, "shot" | "imprint"> & {
+type Props = Omit<Options, "shot" | "imprint" | "preview"> & {
+  setup?: (start: () => void, status: string) => React.ReactNode;
   pause: () => void;
   name: string;
   dose: string;
@@ -134,8 +135,9 @@ export function Body(props: Props) {
       ? Droplets
       : Pill;
   const peptide = directory === "Injection" ? guidedMatch(drug) : undefined;
-  const labels: (Location | "Esophagus")[] =
-    simple && oral && (!directory || directory === "Digestive tract")
+  const labels: (Location | "Esophagus")[] = props.setup
+    ? ["Brain", "Heart", "Liver", "Intestines"]
+    : simple && oral && (!directory || directory === "Digestive tract")
       ? Array.from(
           new Set<Location | "Esophagus">([
             "Brain",
@@ -156,7 +158,8 @@ export function Body(props: Props) {
     seek(null);
     requestAnimationFrame(() => {
       const previous = returnFocus.current;
-      if (previous?.isConnected) previous.focus({ preventScroll: true });
+      if (previous?.isConnected && previous !== document.body)
+        previous.focus({ preventScroll: true });
       else
         host.current?.parentElement
           ?.querySelector<HTMLElement>(".follow,.route")
@@ -275,13 +278,14 @@ export function Body(props: Props) {
     view.current?.update({
       ...props,
       simple: simple && !expanded,
+      preview: !!props.setup,
       mode: touring ? "Anatomy" : mode,
       imprint,
       shot: touring ? shot : null,
     });
   });
   useEffect(() => view.current?.rotate(spin), [spin]);
-  const showDock = (simple && !expanded) || touring;
+  const showDock = !props.setup && ((simple && !expanded) || touring);
   const toggleView = () => expand(!expanded);
   const stageClass =
     "stage" +
@@ -331,6 +335,7 @@ export function Body(props: Props) {
             <button
               key={s}
               data-point={s}
+              disabled={!!props.setup}
               onClick={() => {
                 if (s === "Esophagus") start();
                 else props.select(s);
@@ -347,7 +352,9 @@ export function Body(props: Props) {
           ))
         )}
       </div>
-      {!touring ? (
+      {props.setup ? (
+        props.setup(start, status)
+      ) : !touring ? (
         <>
           {simple && !expanded && (
             <div className="intro">

@@ -65,12 +65,21 @@ import {
   guidedMatch,
   routeView,
   tabletModel,
+  type Term,
 } from "./atlas.ts";
 import { Body, type Mode } from "./Body";
 import "@fontsource-variable/inter/index.css";
 import { journeySources, isCapsule } from "./journey";
 import "./style.css";
 import "./experience.css";
+import {
+  Onboarding,
+  RaceField,
+  SetupProgress,
+  type SetupStep,
+} from "./Onboarding";
+import { profileFields } from "./setup";
+import "./onboarding.css";
 
 const hours = (value: number) =>
   value >= 48 ? +(value / 24).toFixed(1) + " days" : value + " h";
@@ -175,13 +184,7 @@ function ProfileEditor({
           </button>
         ))}
       </div>
-      {(
-        [
-          ["height", "Height", 140, 210, "cm"],
-          ["weight", "Weight", 40, 160, "kg"],
-          ["age", "Age", 18, 90, "years"],
-        ] as const
-      ).map(([key, title, min, max, unit]) => (
+      {profileFields.map(([key, title, min, max, unit]) => (
         <div key={key} className="rangeRow">
           <label>
             {title}
@@ -194,37 +197,13 @@ function ProfileEditor({
             aria-label={title}
             min={min}
             max={max}
+            step={key === "age" ? 1 : 0.1}
             value={draft[key]}
             onChange={(e) => change({ [key]: Number(e.target.value) })}
           />
         </div>
       ))}
-      <label htmlFor="race">
-        Race or ethnicity <small>Optional</small>
-      </label>
-      <input
-        className="race"
-        id="race"
-        list="races"
-        value={draft.race === "Unspecified" ? "" : draft.race}
-        placeholder="Select or describe"
-        maxLength={48}
-        onChange={(e) => change({ race: e.target.value || "Unspecified" })}
-      />
-      <datalist id="races">
-        {[
-          "Asian",
-          "Black",
-          "Hispanic or Latino",
-          "Indigenous",
-          "Middle Eastern or North African",
-          "Pacific Islander",
-          "White",
-          "Multiracial",
-        ].map((r) => (
-          <option key={r}>{r}</option>
-        ))}
-      </datalist>
+      <RaceField value={draft.race} change={(race) => change({ race })} />
       <label>
         Skin tone <small>Surface view</small>
       </label>
@@ -426,6 +405,8 @@ function ticks(span: number, n: number) {
 }
 function App() {
   const state = useAtlas();
+  const [setup, setSetup] = useState<SetupStep | null>("medication");
+  const [selectedTerm, setSelectedTerm] = useState<Term>();
   const [advanced, setAdvanced] = useState(false);
   const [overlay, setOverlay] = useState(false);
   const [audio, setAudio] = useState(false);
@@ -494,6 +475,10 @@ function App() {
     horizon((tabletModel(d)?.drug ?? d).half >= 13 ? 168 : 24);
     show("");
   }
+  function selectExample(d: Drug) {
+    switchMedication(d);
+    setSetup("profile");
+  }
   function prepare(d: Drug) {
     play(false);
     const newEntry = entry(d);
@@ -555,7 +540,8 @@ function App() {
       className={
         "app " +
         (advanced ? "advanced" : "simple") +
-        (overlay ? " overlay" : "")
+        (overlay ? " overlay" : "") +
+        (setup ? " settingUp" : "")
       }
     >
       <header className="top" inert={overlay}>
@@ -563,6 +549,7 @@ function App() {
           <img src="/mark.svg" alt="" />
           Kinetiq
         </div>
+        {setup && <SetupProgress step={setup} />}
         <nav>
           <button
             className="selected"
@@ -594,12 +581,22 @@ function App() {
             onClick={() => {
               play(false);
               select(null);
+              setSetup(null);
               setAdvanced(!advanced);
             }}
           >
             Advanced<span> mode</span>
             <i />
           </button>
+          {!setup && !advanced && (
+            <button
+              aria-label="Edit model profile"
+              title="Edit model profile"
+              onClick={() => open("Edit model profile")}
+            >
+              <UserRound />
+            </button>
+          )}
           <button
             aria-label={audio ? "Mute sound" : "Enable sound"}
             title={audio ? "Mute sound" : "Enable sound"}
@@ -841,6 +838,32 @@ function App() {
         )}
         <Body
           key={resetId}
+          setup={
+            setup
+              ? (start, status) => (
+                  <Onboarding
+                    step={setup}
+                    drug={drug}
+                    select={selectExample}
+                    browse={(query, term) => {
+                      initialSearch(query);
+                      setSelectedTerm(term);
+                      open("Select medication");
+                    }}
+                    library={state.atlas?.library}
+                    images={thumbs}
+                    profile={profile}
+                    update={save}
+                    back={() => setSetup("medication")}
+                    start={() => {
+                      setSetup(null);
+                      start();
+                    }}
+                    status={status}
+                  />
+                )
+              : undefined
+          }
           pause={() => play(false)}
           simple={!advanced}
           name={drug.name}
@@ -1088,10 +1111,18 @@ function App() {
               apply={(p) => {
                 save(p);
                 select(null);
-                if (p.tone !== profile.tone || p.race !== profile.race)
-                  setMode("Surface");
+                if (p.tone !== profile.tone) setMode("Surface");
                 show("");
               }}
+            />
+          )}
+          {dialog === "Select medication" && (
+            <Library
+              state={state}
+              list={[]}
+              add={selectExample}
+              initialQuery={searchFor}
+              initialTerm={selectedTerm}
             />
           )}
           {dialog === "Change medication" && (
@@ -1382,6 +1413,12 @@ function App() {
           )}
           {dialog === "How it works" && (
             <>
+              <h3>Start a simulation</h3>
+              <p>
+                Select a medication and enter an adult profile or use the
+                sample. Start simulation opens its journey. The profile changes
+                the illustration only. It cannot predict a personal response.
+              </p>
               <h3>Explore the body</h3>
               <p>
                 Drag to rotate. Zoom to pan vertically or use Shift and drag.

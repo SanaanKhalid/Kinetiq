@@ -6,11 +6,13 @@ import type { Shot } from "../journey";
 import { illustrations, disposeTree } from "./objects";
 import { vertexShader, fragmentShader, tissue, creases } from "./materials";
 import { createInterior } from "./interior";
+import { fitFemalePose } from "./pose";
 
 export const modes = ["Anatomy", "X-ray", "Surface"] as const;
 export type Mode = (typeof modes)[number];
 export type Options = {
   simple: boolean;
+  preview: boolean;
   drug: Drug;
   imprint: string;
   directory?: RouteView;
@@ -86,6 +88,10 @@ export function createScene(
   let isDead = false;
   const groups: Record<string, T.Group> = {};
   const geometries = new Set<T.BufferGeometry>();
+  const vesselPoses = new Map<
+    string,
+    Record<Profile["sex"], T.BufferGeometry>
+  >();
   const load = async (name: string) => {
     const { scene: model } = await loader.loadAsync("/models/" + name + ".glb");
     model.traverse((node) => {
@@ -96,7 +102,12 @@ export function createScene(
         return;
       }
       geometries.add(node.geometry);
-      node.geometry.computeVertexNormals();
+      if (name === "female" || name === "female-bones") {
+        fitFemalePose(
+          node.geometry,
+          name === "female" ? "surface" : "skeleton",
+        );
+      } else node.geometry.computeVertexNormals();
       if (node.name === "Surface") {
         node.material = shell;
         node.renderOrder = 12;
@@ -105,6 +116,12 @@ export function createScene(
         node.renderOrder = 2;
       } else {
         creases(node.geometry);
+        if (node.name === "Arteries" || node.name === "Veins") {
+          const fitted = node.geometry.clone();
+          fitFemalePose(fitted, "vessels");
+          geometries.add(fitted);
+          vesselPoses.set(node.name, { Male: node.geometry, Female: fitted });
+        }
         node.material = tissue(node.name);
         node.renderOrder = 4;
         parts[node.name] = node;
@@ -163,8 +180,8 @@ export function createScene(
     const targetRoute = shot?.stage.route;
     const overview = options.simple && !shot;
     const compact = overview && w < 740;
-    const frameX =
-      overview && !compact ? 0.563 : shot && w / h > 1.05 ? 0.612 : 0.5;
+    const wideOverview = overview && !compact && !options.preview;
+    const frameX = wideOverview ? 0.563 : shot && w / h > 1.05 ? 0.612 : 0.5;
     const progress = shot?.progress ?? 0;
     const key = profile.sex.toLowerCase();
     for (const [name, group] of Object.entries(groups)) {
@@ -181,8 +198,11 @@ export function createScene(
     shell.depthWrite = mode === "Surface";
     skeleton.opacity = mode === "X-ray" ? 0.91 : focus ? 0.032 : 0.127;
     for (const [name, obj] of Object.entries(parts)) {
-      const target = focus ? name === focus : sites.includes(name as Location);
-      const vessel = name === "Arteries" || name === "Veins";
+      const target = focus
+        ? name === focus
+        : !options.preview && sites.includes(name as Location);
+      const vessel = vesselPoses.get(name);
+      if (vessel) obj.geometry = vessel[profile.sex];
       const opacity = focus
         ? target
           ? 1
@@ -249,7 +269,9 @@ export function createScene(
           ? Math.max(2.07 * height, (1.14 * width) / ratio)
           : overview
             ? Math.max(
-                (compact ? 1.13 : 1.038) * height,
+                options.preview
+                  ? 1.12 * (0.35 + 0.65 * height)
+                  : (compact ? 1.13 : 1.038) * height,
                 (0.69 * width) / ratio,
               )
             : Math.max(1.28 * height, (0.76 * width) / ratio)) /
@@ -304,12 +326,19 @@ export function createScene(
         ? -1
         : 1;
       const edge = side === 1 ? 1 : 0;
-      const reserve =
-        side === 1 ? (w < 530 ? 46 : 84) : overview && !compact ? w * 0.26 : 12;
+      const reserve = options.preview
+        ? 16
+        : side === 1
+          ? w < 530
+            ? 46
+            : 84
+          : wideOverview
+            ? w * 0.26
+            : 12;
       const room = (side === 1 ? w - left : left) - reserve - el.offsetWidth;
       const len = Math.min(
         room,
-        overview && !compact ? Math.min(h * 0.28, w * 0.153) : w * 0.204,
+        wideOverview ? Math.min(h * 0.28, w * 0.153) : w * 0.204,
       );
       const dy = Math.round(
         Math.max(
@@ -447,6 +476,7 @@ export function createScene(
     const kind = shot?.stage.route ?? options.directory;
     const digestive = kind ? kind === "Digestive tract" : options.oral;
     track.visible =
+      !options.preview &&
       options.mode === "Anatomy" &&
       digestive &&
       !options.focus &&
@@ -458,6 +488,7 @@ export function createScene(
       track.visible = true;
     }
     flow.visible =
+      !options.preview &&
       options.mode === "Anatomy" &&
       (options.simple || options.elapsed >= 0 || !!shot);
     if (flow.visible) {
@@ -544,16 +575,23 @@ export function createScene(
     w = 0;
     thumbs(captures);
   }
+  // A user can change body model again while its assets are in flight.
+  // Only the currently selected model can mark the scene ready.
+  const loading = new Map<string, Promise<unknown>>();
   const ensureBody = async () => {
     const sex = options.profile.sex.toLowerCase();
     try {
-      await Promise.all([load(sex), load(sex + "-bones")]);
-      if (!isDead) {
+      if (!loading.has(sex)) {
+        loading.set(sex, Promise.all([load(sex), load(sex + "-bones")]));
+      }
+      if (!groups[sex] || !groups[sex + "-bones"]) onLoad("Loading anatomy…");
+      await loading.get(sex);
+      if (!isDead && sex === options.profile.sex.toLowerCase()) {
         dirty = true;
         onLoad();
       }
     } catch {
-      if (!isDead)
+      if (!isDead && sex === options.profile.sex.toLowerCase())
         onLoad("Anatomy files could not be loaded. Reload to try again.");
     }
   };
@@ -619,7 +657,7 @@ export function createScene(
     dirty = true;
   };
   canvas.onwheel = (e) => {
-    if (options.shot) return;
+    if (options.shot || options.preview) return;
     e.preventDefault();
     magnify(Math.exp(-e.deltaY * 0.001));
   };
@@ -630,7 +668,9 @@ export function createScene(
       if (previous?.shot?.stage !== next.shot?.stage) look.set(0, 0);
       if (
         previous &&
-        (previous.focus !== next.focus || previous.drug !== next.drug)
+        (previous.focus !== next.focus ||
+          previous.drug !== next.drug ||
+          previous.preview !== next.preview)
       )
         reset();
       if (previous?.shot && (!next.shot || previous.drug !== next.drug)) {
@@ -640,7 +680,7 @@ export function createScene(
       if (
         previous &&
         previous.profile.sex !== next.profile.sex &&
-        !groups[next.profile.sex.toLowerCase()]
+        groups.organs
       )
         ensureBody();
       dirty = true;

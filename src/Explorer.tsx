@@ -192,15 +192,17 @@ export function Library({
   list,
   add,
   initialQuery,
+  initialTerm,
 }: {
   state: State;
   list: Entry[];
   add: (d: Drug) => void;
   initialQuery: string;
+  initialTerm?: Term;
 }) {
   const [query, search] = useState(initialQuery);
   const [tab, switchTab] = useState(initialQuery ? "directory" : "guided");
-  const [selected, choose] = useState<Term | null>(null);
+  const [selected, choose] = useState<Term | null>(initialTerm ?? null);
   const [limit, more] = useState(40);
   const lib = state.atlas?.library;
   const q = query.trim().toLowerCase();
