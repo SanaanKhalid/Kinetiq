@@ -1,6 +1,6 @@
 # Kinetiq
 
-[Launch the 3D simulator](https://kinetiq-b195v0.amplify.app) · [Anatomy and data credits](public/credits.txt) · [MIT license](LICENSE) · [Agent Toolkit and deployment record](AMPLIFY.md)
+[Launch the 3D simulator](https://kinetiq-dw8h5y.amplify.app) · [Anatomy and data credits](public/credits.txt) · [MIT license](LICENSE) · [Agent Toolkit and deployment record](AMPLIFY.md)
 
 Kinetiq is a visual way to teach how medicines move through the body. Rotate an anatomical model, isolate an organ, change a sample dose schedule, and inspect the evidence behind a medication pair. All scenario calculations and rendering happen in the browser.
 
@@ -8,7 +8,7 @@ Built for the AWS Amplify Your Ideas Competition in **Commercial Potential** (#c
 
 ## Try it
 
-1. Open the [simulator](https://kinetiq-b195v0.amplify.app). Click **Follow dose** for a schematic journey. Drag the body to rotate, select a labeled organ, and switch between Anatomy, X-ray and Surface. The fit button shows the whole body.
+1. Open the [simulator](https://kinetiq-dw8h5y.amplify.app). Click **Follow dose** for a schematic journey. Drag the body to rotate, select a labeled organ, and switch between Anatomy, X-ray and Surface. The fit button shows the whole body.
 2. Change the initial semaglutide example from one week to four weeks. Move the time slider to see what remains when another dose arrives. Compare a single example with a weekly schedule. You can extend the timeline to 180 or 365 days.
 3. Open **Drug library**, choose tirzepatide, and select **Start a new scenario with only this medication**. Add acetaminophen. Open **Interactions** to compare study findings at the first dose and week four, then follow the evidence link.
 4. Use **Edit** to change the body, height, weight, age or skin tone. Optional race or ethnicity is self-described independently. These settings change presentation only. Race is never used to infer anatomy or medication response.
