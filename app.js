@@ -14,6 +14,16 @@ for(let t=0;t<idx.length;t+=3){
   for(const o of [i,j,k])for(let a=0;a<3;a++)nor[o+a]+=n[a];
 }
 
+let light=document.documentElement.dataset.mode==='light';
+$('theme').setAttribute('aria-pressed',light);
+$('theme').onclick=()=>{
+  light=!light;
+  document.documentElement.dataset.mode=light?'light':'dark';
+  $('theme').setAttribute('aria-pressed',light);
+  try{localStorage.setItem('theme',light?'light':'dark')}catch(e){}
+};
+const ink3=a=>`rgba(${light?'11,11,13':'245,245,247'},${a})`; // text-coloured strokes on the canvas
+
 let prog,U,mesh,solid,wires,wireCount=0;
 if(gl){
   const sh=(type,src)=>{const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
@@ -30,11 +40,21 @@ if(gl){
       gl_Position=vec4(px.x/R.x*2.0-1.0,1.0-px.y/R.y*2.0,-q.z*0.5,1.0);
     }`));
   gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,`
-    precision mediump float;uniform float scan,wire,cut;varying vec3 N;varying float h;
+    precision mediump float;uniform float scan,wire,cut,light;varying vec3 N;varying float h;
     void main(){
       if(h>cut)discard;
       vec3 red=vec3(1.0,0.12,0.24);
       float edge=cut<0.95?smoothstep(0.07,0.0,cut-h):0.0;
+      if(light>0.5){
+        if(wire>0.5){gl_FragColor=vec4(0.0,0.0,0.0,0.13)+vec4(red*edge,edge);return;}
+        vec3 m=normalize(N);
+        float lit=max(dot(m,normalize(vec3(-0.45,0.6,0.65))),0.0),r=pow(1.0-abs(m.z),2.0);
+        vec3 base=vec3(0.66,0.68,0.73)+vec3(0.2)*lit;
+        base=mix(base,mix(vec3(0.2,0.2,0.24),red,smoothstep(0.35,0.95,r)*0.6),r*0.9);
+        base=mix(base,red,smoothstep(0.045,0.0,abs(h-scan))*0.35+edge);
+        float a=clamp(0.34+r*0.5,0.0,0.9);
+        gl_FragColor=vec4(base*a,a);return;
+      }
       if(wire>0.5){gl_FragColor=vec4(vec3(0.11),0.11)+vec4(red*edge,edge);return;}
       vec3 n=normalize(N);
       float key=max(dot(n,normalize(vec3(-0.45,0.6,0.65))),0.0);
@@ -53,7 +73,7 @@ if(gl){
   for(let t=0;t+5<idx.length;t+=6){const [p,q,r,s]=[idx[t],idx[t+1],idx[t+2],idx[t+5]];e.push(p,q,q,r,r,s,s,p)}
   wires=store(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(e));wireCount=e.length;
   solid=store(gl.ELEMENT_ARRAY_BUFFER,idx);
-  U=Object.fromEntries(['ang','S','C','R','scan','wire','cut'].map(n=>[n,gl.getUniformLocation(prog,n)]));
+  U=Object.fromEntries(['ang','S','C','R','scan','wire','cut','light'].map(n=>[n,gl.getUniformLocation(prog,n)]));
   gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
 }
 const flat=gl?null:gc.getContext('2d'); // still picture if 3D is unavailable
@@ -109,7 +129,7 @@ function draw(){
   b.clearRect(0,0,W,H);
   for(const [u,v,w] of dust){
     const px=(u*W+Math.sin(time*.2+w*9)*18),py=((v-time*(.008+w*.012))%1+1)%1*H;
-    b.fillStyle=w>.82?`rgba(255,31,61,${.25+w*.3})`:`rgba(245,245,247,${.08+w*.28})`;
+    b.fillStyle=w>.82?`rgba(255,31,61,${.25+w*.3})`:ink3(.08+w*.28);
     b.fillRect(px,py,1+w*1.4,1+w*1.4);
   }
   // platform rings: solid, each with a small light circling against the body's turn
@@ -123,14 +143,14 @@ function draw(){
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST);gl.enable(gl.BLEND);
     for(const [loc,o] of mesh){gl.bindBuffer(gl.ARRAY_BUFFER,o);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,3,gl.FLOAT,false,0,0)}
-    gl.uniform1f(U.ang,ang);gl.uniform1f(U.S,S);gl.uniform2f(U.C,cx,cy);gl.uniform2f(U.R,W,H);gl.uniform1f(U.cut,cut);
+    gl.uniform1f(U.ang,ang);gl.uniform1f(U.S,S);gl.uniform2f(U.C,cx,cy);gl.uniform2f(U.R,W,H);gl.uniform1f(U.cut,cut);gl.uniform1f(U.light,light?1:0);
     gl.uniform1f(U.scan,booted<1?-9:1.1-((time*.07)%1)*2.2);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,solid);gl.uniform1f(U.wire,0);
     gl.colorMask(false,false,false,false);gl.depthFunc(gl.LESS);gl.drawElements(gl.TRIANGLES,idx.length,gl.UNSIGNED_SHORT,0);
     gl.colorMask(true,true,true,true);gl.depthFunc(gl.LEQUAL);gl.drawElements(gl.TRIANGLES,idx.length,gl.UNSIGNED_SHORT,0);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,wires);gl.uniform1f(U.wire,1);gl.drawElements(gl.LINES,wireCount,gl.UNSIGNED_SHORT,0);
   }else{
-    flat.clearRect(0,0,W,H);flat.fillStyle='rgba(245,245,247,.55)';
+    flat.clearRect(0,0,W,H);flat.fillStyle=ink3(.55);
     for(let i=0;i<nv*3;i+=3)flat.fillRect(cx+pos[i]*S,cy-pos[i+1]*S,1.2,1.2);
   }
 
@@ -150,12 +170,12 @@ function draw(){
         x.fillStyle=g;x.beginPath();x.arc(ox,oy,r,0,6.283);x.fill();
       });
       const trace=(list,style,width)=>{x.strokeStyle=style;x.lineWidth=width;x.beginPath();list.forEach(([u,v],n)=>n?x.lineTo(u,v):x.moveTo(u,v));x.stroke()};
-      trace(pts,'rgba(255,255,255,.2)',1);
+      trace(pts,ink3(.2),1);
       x.shadowColor='#ff1f3d';x.shadowBlur=14;
       trace([...pts.slice(0,i+1),[hx,hy]],'#ff1f3d',2);
       x.fillStyle='#ff1f3d';x.beginPath();x.arc(hx,hy,5,0,6.283);x.fill();x.fill();
       x.shadowBlur=0;x.fillStyle='#fff';x.beginPath();x.arc(hx,hy,2,0,6.283);x.fill();
-      x.strokeStyle='rgba(255,255,255,.85)';x.lineWidth=1;
+      x.strokeStyle=ink3(.85);x.lineWidth=1;
       for(let a=0;a<4;a++){const g=time*1.4+a*1.5708;x.beginPath();x.arc(hx,hy,13,g,g+.8);x.stroke()}
     }
   }

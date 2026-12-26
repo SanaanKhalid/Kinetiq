@@ -16,7 +16,7 @@ Open `index.html` in a browser. There is no build step and nothing to install.
 |---|---|
 | `index.html` | Page structure |
 | `style.css` | Layout and type |
-| `app.js` | 3D rendering, dose path and interactions |
+| `app.js` | 3D rendering, dose path, theme toggle and interactions |
 | `model.js` | Packed 3D body mesh |
 | `inter.ttf` | Typeface |
 | `style-guide.html` | Logo, color, type and motion rules |
