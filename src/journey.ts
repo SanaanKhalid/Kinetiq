@@ -1,0 +1,249 @@
+import {
+  activeNames,
+  guidedMatch,
+  routeText,
+  routeView,
+  type LibraryData,
+  type RouteView,
+} from "./atlas.ts";
+import { inject, type Drug, type Location } from "./science.ts";
+
+export type Interior =
+  "passage" | "gastric" | "villi" | "vessel" | "depot" | "suspension";
+export type Stage = {
+  title: string;
+  caption: string;
+  seconds: number;
+  interior?: Interior;
+  organ?: Location;
+  route?: RouteView;
+};
+export type Shot = { stage: Stage; progress: number };
+export const journeySources = [
+  [
+    "Swallowing and digestion",
+    "https://www.niddk.nih.gov/health-information/digestive-diseases/digestive-system-how-it-works",
+  ],
+  [
+    "Routes of administration",
+    "https://www.msdmanuals.com/home/drugs/administration-and-kinetics-of-drugs/drug-administration",
+  ],
+  [
+    "Drug absorption and first pass",
+    "https://www.msdmanuals.com/professional/clinical-pharmacology/pharmacokinetics/drug-absorption",
+  ],
+  [
+    "Acetaminophen pharmacology",
+    "https://www.ncbi.nlm.nih.gov/books/NBK482369/",
+  ],
+  [
+    "Metabolism and excretion",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC6800176/",
+  ],
+] as const;
+
+// Keep ingredient classifications independent of which tissues the camera
+// visits. Class terms do not justify an organ target or exposure curve.
+function ingredientNote(drug: Drug, library: LibraryData) {
+  const names = activeNames(drug, library);
+  if (names.length > 1) {
+    const list = names.slice(0, 3).join(", ");
+    return (
+      "This listing includes " +
+      list +
+      (names.length > 3 ? " and " + (names.length - 3) + " more" : "") +
+      ". Each can behave differently in the body."
+    );
+  }
+  const ref = library.classes.byProduct[drug.selection!.product[0]]?.[0];
+  const row = ref && library.classes.rows[ref[0]];
+  const mechanism = row?.[4][0];
+  const category = row?.[3][0];
+  const note = mechanism
+    ? "The FDA mechanism term is “" + mechanism + "”."
+    : category
+      ? "Its FDA class is “" + category + "”."
+      : "The timing and extent of its effects depend on the formulation.";
+  return "The listed ingredient is " + names[0] + ". " + note;
+}
+export function journey(drug: Drug, library?: LibraryData): Stage[] {
+  const route = routeStages(drug);
+  if (!drug.selection || !library || route.some((s) => s.organ)) return route;
+  const caption = ingredientNote(drug, library);
+  if (route[0].interior === "suspension") {
+    route[0].caption += " " + caption;
+    route[0].seconds = 13;
+  } else {
+    route.push({
+      title: "Ingredients",
+      interior: "suspension",
+      seconds: 10,
+      caption,
+    });
+  }
+  return route;
+}
+function routeStages(drug: Drug): Stage[] {
+  // Describe a formulation without deriving a dose or tissue exposure from it.
+  if (drug.selection) {
+    const route = routeView(drug.selection);
+    const match = guidedMatch(drug);
+    if (route === "Injection" && match?.category === "Peptide")
+      return routeStages(match);
+    if (route === "Digestive tract") {
+      return [
+        {
+          title: "Swallowing",
+          interior: "passage",
+          caption:
+            "Muscle contractions carry the swallowed contents of this formulation down the esophagus.",
+          seconds: 7,
+        },
+        {
+          title: "Stomach",
+          interior: "gastric",
+          caption:
+            "The stomach mixes its contents and empties into the small intestine. Release depends on the formulation.",
+          seconds: 7,
+        },
+        {
+          title: "Small intestine",
+          interior: "villi",
+          caption:
+            "The intestinal lining is covered with villi. This route view does not predict whether or how much drug is absorbed.",
+          seconds: 7,
+        },
+      ];
+    }
+
+    if (
+      route === "Injection" ||
+      route === "Product specific" ||
+      route === "Pack contents"
+    )
+      return [
+        {
+          title: route,
+          interior: "suspension",
+          caption: routeText[route],
+          seconds: 10,
+        },
+      ];
+    return [{ title: route, route, caption: routeText[route], seconds: 10 }];
+  }
+  const acetaminophen = drug.name === "Acetaminophen";
+  const capsule = isCapsule(drug);
+  const stages: Stage[] = [];
+  if (inject(drug)) {
+    stages.push({
+      title: "Injection",
+      interior: drug.peak ? "depot" : "suspension",
+      seconds: 8,
+      caption: drug.peak
+        ? "This peptide is injected under the skin. It gradually moves from the tissue into circulation. Gold points represent the medicine."
+        : "This example represents an injection. The gold points mark a dose event. Site and uptake are not modeled.",
+    });
+  } else {
+    stages.push(
+      {
+        title: "Swallowing",
+        interior: "passage",
+        seconds: 7,
+        caption:
+          "A wave of muscle contractions pushes the " +
+          (capsule ? "capsule" : "tablet") +
+          " down the esophagus toward the stomach.",
+      },
+      {
+        title: "Stomach",
+        interior: "gastric",
+        seconds: 8,
+        caption: capsule
+          ? "The stomach mixes its contents. This formulation controls when the medicine is released as it moves through the digestive tract."
+          : "The tablet breaks apart in stomach fluid. As the drug dissolves, the stomach gradually empties its contents into the small intestine.",
+      },
+    );
+  }
+  if (drug.peak && !inject(drug)) {
+    stages.push(
+      {
+        title: "Absorption",
+        interior: "villi",
+        seconds: 8,
+        caption: acetaminophen
+          ? "Finger-like projections called villi increase the surface area of the small intestine. Most acetaminophen enters the blood through this lining."
+          : "Finger-like villi give the small intestine more surface area. Dissolved drug can cross the lining into tiny blood vessels.",
+      },
+      {
+        title: "Liver",
+        organ: "Liver",
+        seconds: 8,
+        caption: acetaminophen
+          ? "Blood from the intestine reaches the liver first. Over time, liver enzymes convert most acetaminophen into forms the kidneys can remove."
+          : "The portal vein carries absorbed drug to the liver before it reaches the wider circulation. How much the liver processes varies by drug.",
+      },
+    );
+  }
+  if (drug.peak)
+    stages.push({
+      title: "Bloodstream",
+      interior: "vessel",
+      seconds: 7,
+      caption:
+        "The heart pumps blood around the body. The gold points represent dissolved drug traveling in plasma among red blood cells.",
+    });
+  for (const [organ, caption] of Object.entries(drug.sites) as [
+    Location,
+    string,
+  ][]) {
+    if (acetaminophen && organ !== "Brain") continue;
+    const shown = stages.find((s) => s.organ === organ);
+    if (shown) {
+      shown.caption =
+        "The portal vein carries blood from the intestine to the liver. " +
+        caption;
+      continue;
+    }
+    stages.push({
+      title: organ === "Stomach" && !inject(drug) ? "Stomach effect" : organ,
+      organ,
+      seconds: 7,
+      caption: acetaminophen
+        ? "Acetaminophen acts in the central nervous system to ease pain and reduce fever. Researchers are still studying exactly how it works."
+        : caption,
+    });
+  }
+  if (acetaminophen)
+    stages.push({
+      title: "Kidneys",
+      organ: "Kidneys",
+      seconds: 8,
+      caption:
+        "The kidneys remove breakdown products from the blood. Most of the dose leaves in urine as glucuronide and sulfate conjugates.",
+    });
+  return stages;
+}
+export function oralForm(d: Drug) {
+  if (d.selection) {
+    if (d.selection.route !== "Oral Pill") return "particles";
+    return d.selection.product[2].includes("Capsule") ? "capsule" : "tablet";
+  }
+  return isCapsule(d) ? "capsule" : "tablet";
+}
+export const isCapsule = (d: Drug) =>
+  d.name === "Adderall XR" || d.name === "Omeprazole";
+
+export function locate(stages: Stage[], seconds: number) {
+  let start = 0;
+  for (const [index, stage] of stages.entries()) {
+    if (seconds < start + stage.seconds || index === stages.length - 1) {
+      const progress = Math.min(
+        1,
+        Math.max(0, (seconds - start) / stage.seconds),
+      );
+      return { start, index, stage, progress };
+    }
+    start += stage.seconds;
+  }
+  throw new Error("A journey needs at least one stage");
+}

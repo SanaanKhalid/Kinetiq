@@ -272,7 +272,7 @@ export function Library({
                 <span className="grow">
                   <b>{d.name}</b>
                   <small>
-                    {d.category} ·{" "}
+                    {d.aliases} · {d.category} ·{" "}
                     {d.category === "Investigational"
                       ? "Research only"
                       : d.half

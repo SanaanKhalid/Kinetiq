@@ -8,8 +8,8 @@ Built for the AWS Amplify Your Ideas Competition in **Commercial Potential** (#c
 
 ## Try it
 
-1. Open the [simulator](https://kinetiq-dw8h5y.amplify.app). Click **Follow dose** for a schematic journey. Drag the body to rotate, select a labeled organ, and switch between Anatomy, X-ray and Surface. The fit button shows the whole body.
-2. Change the initial semaglutide example from one week to four weeks. Move the time slider to see what remains when another dose arrives. Compare a single example with a weekly schedule. You can extend the timeline to 180 or 365 days.
+1. Open the [simulator](https://kinetiq-dw8h5y.amplify.app). Select **Follow dose** to start a seven-stage Tylenol example. Drag to look around, choose any chapter, or pause and scrub the journey. Left and right arrows switch chapters. Escape returns to the atlas. With reduced motion enabled, each journey starts paused. Sound is optional.
+2. Use **Change medication** to switch the active example. Try semaglutide to see the injection journey. Turn on **Advanced mode** to move the model clock, inspect the relative curve or compare a single event with four weeks of weekly doses. **Model parameters & export** saves the selected example curve as CSV.
 3. Open **Drug library**, choose tirzepatide, and select **Start a new scenario with only this medication**. Add acetaminophen. Open **Interactions** to compare study findings at the first dose and week four, then follow the evidence link.
 4. Use **Edit** to change the body, height, weight, age or skin tone. Optional race or ethnicity is self-described independently. These settings change presentation only. Race is never used to infer anatomy or medication response.
 5. To explore a specific product, open **Drug library → RxTerms**. Pick Warfarin (Oral Pill) and a formulation, start a new scenario, then add Ibuprofen (Oral Pill). Compare the label warning with the group and conditional records under **Interactions**. Try adding Advil to see the shared ingredient warning.
@@ -24,6 +24,16 @@ Built for the AWS Amplify Your Ideas Competition in **Commercial Potential** (#c
 - Per-entry references include [DailyMed](https://dailymed.nlm.nih.gov/), [PubMed](https://pubmed.ncbi.nlm.nih.gov/), NIH educational resources, and selected receptor structures in the [Protein Data Bank](https://www.rcsb.org/).
 
 **Educational prototype.** Kinetiq has no clinical validation. It cannot determine a safe combination, choose a dose, provide a diagnosis, or predict an individual's health or weight changes. Consult a qualified healthcare professional for medication advice. The examples do not constitute prescribing instructions.
+
+## Inside the journey
+
+The [chapter planner](src/journey.ts) separates the visual story from the exposure model. Playback pauses the model clock. Chapter duration, particle counts and position are illustrative. Biological processes overlap. The camera sometimes visits a site of action or clearance without attempting to trace the path of an individual molecule.
+
+- The opening example follows [swallowing and digestion](https://www.niddk.nih.gov/health-information/digestive-diseases/digestive-system-how-it-works), [intestinal absorption and first pass](https://www.msdmanuals.com/professional/clinical-pharmacology/pharmacokinetics/drug-absorption), and [acetaminophen metabolism and excretion](https://pmc.ncbi.nlm.nih.gov/articles/PMC6800176/). The [mechanism of pain relief](https://www.ncbi.nlm.nih.gov/books/NBK482369/) is still under study.
+- Matching single-ingredient [semaglutide](https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=42bdd912-2393-44c4-b7e0-47672ca28991) and [tirzepatide](https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=7dd5ae1d-2156-44c1-a2d0-4be1bc76420e) injectables can show the guided peptide journey. Their directory timelines still track events. A device concentration never sets a simulated dose.
+- Other directory products without a guided match show a route or general region where known, plus ingredients and available classification terms. A mixed pack or unspecified injection gets an abstract marker. The 3D objects represent general forms and cannot identify an actual product.
+
+[The atlas renderer](src/scene/atlasScene.ts) bakes local crease shading on the indexed anatomy models. [Interior scenes](src/scene/interior.ts) share the WebGL renderer, use procedural tissue shaders and instanced cells, and apply a depth-aware lens pass. The rendering approach draws on [OpenAI’s Astra browser game walkthrough](https://developers.openai.com/blog/building-afterlight-with-astra) and Three.js guidance on [instancing](https://threejs.org/docs/pages/InstancedMesh.html) and [post-processing](https://threejs.org/manual/pages/post-processing.html). [Web Audio](src/scene/sound.ts) generates the optional ambience locally.
 
 ## How the model works
 
@@ -45,7 +55,7 @@ npm run dev
 
 The simulator runs at `http://localhost:5173/`. To work on the [Astro landing page](landing/README.md), start `npm run dev:landing` in a second terminal and open `http://localhost:4321/landing/`. **Enter simulation** opens the simulator.
 
-Build both with `npm run build` and inspect them with `npm run preview`. The preview serves the simulator at `/` and the landing page at `/landing/`. Tests check reference peaks, dose scaling, delayed starts, year-long recurrence against explicit sums, research and mechanism-only behavior, pair symmetry, and unknown coverage.
+Build both with `npm run build` and inspect them with `npm run preview`. The preview serves the simulator at `/` and the landing page at `/landing/`. Tests check reference peaks, dose scaling, delayed starts, year-long recurrence against explicit sums, research and mechanism-only behavior, pair symmetry, unknown coverage, journey boundaries, route coverage for all product options and curve export.
 
 ## AWS Amplify
 

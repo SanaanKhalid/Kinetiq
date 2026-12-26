@@ -124,6 +124,7 @@ export function directoryDrug(
 }
 export function routeView(s: Selection) {
   const group = s.route;
+  if (s.product[2] === "Chewing Gum") return "Mouth";
   if (group === "Pack") {
     // A pack can contain several forms and schedules. Use its printed form only if uniform.
     const names = s.product[1].match(/\([^()]*\)/g);

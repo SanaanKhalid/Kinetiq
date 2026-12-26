@@ -541,9 +541,8 @@ export function pairs(items: Entry[]): Pair[] {
 
 // Illustrative one-compartment response. Solve for absorption from the selected
 // peak time and sum prior doses analytically so a year is as cheap as a day.
-export function makeCurve({ drug, dose, repeat, start }: Entry) {
-  const { peak, half, doses } = drug;
-  if (!half) return () => 0;
+export function modelRates({ peak, half }: Drug) {
+  if (!half) return null;
   const k = Math.LN2 / half;
   let low = k + 1e-9,
     high = 100;
@@ -552,7 +551,13 @@ export function makeCurve({ drug, dose, repeat, start }: Entry) {
     if (Math.log(mid / k) / (mid - k) > peak) low = mid;
     else high = mid;
   }
-  const ka = high;
+  return { elimination: k, absorption: peak ? high : 0 };
+}
+export function makeCurve({ drug, dose, repeat, start }: Entry) {
+  const { peak, doses } = drug;
+  const rates = modelRates(drug);
+  if (!rates) return () => 0;
+  const { elimination: k, absorption: ka } = rates;
   const factor = peak ? Math.exp(-k * peak) - Math.exp(-ka * peak) : 1;
   const reference = drug.name === "Semaglutide" ? 1 : (doses[0] ?? 1);
   return (hour: number) => {
@@ -587,3 +592,39 @@ export const time = (h: number) =>
     ? Number(h.toFixed(1)) + "h"
     : Math.floor(h / 24) + "d " + Math.floor(h % 24) + "h";
 export const initial: Entry = { ...entry(drugs[0]), dose: 1 };
+
+export const openingExample: Entry = {
+  ...entry(drugs.find((d) => d.name === "Acetaminophen")!),
+  dose: 500,
+};
+
+// Match the chart at dosing boundaries and nominal single-dose peaks.
+// Only built-in example data is exported. No profile or free text is used.
+export function curveCSV(item: Entry, span: number) {
+  const { drug, repeat, start, dose } = item;
+  if (!drug.peak || drug.selection) return null;
+  const response = makeCurve(item);
+  const hours = new Set<number>();
+  const step = span <= 24 ? 1 / 60 : span <= 672 ? 0.25 : 1;
+  for (let i = 0; i * step <= span; i++) hours.add(i * step);
+  for (let t = start; t <= span; t += repeat || span + 1) {
+    hours.add(t);
+    if (t + drug.peak <= span) hours.add(t + drug.peak);
+  }
+  const header =
+    "example,example_amount,unit,start_h,repeat_h,time_h,modeled_relative_level";
+  const rows = Array.from(hours)
+    .sort((a, b) => a - b)
+    .map((h) =>
+      [
+        drug.name,
+        dose,
+        drug.unit ?? "mg",
+        start,
+        repeat,
+        +h.toFixed(6),
+        response(h).toPrecision(9),
+      ].join(","),
+    );
+  return [header, ...rows].join("\r\n");
+}
