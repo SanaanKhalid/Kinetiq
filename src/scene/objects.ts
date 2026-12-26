@@ -76,8 +76,10 @@ export function tablet(capsule: boolean, imprint = "") {
     ctx.fillText(imprint, 448, 201);
   }
   const pixels = ctx.getImageData(0, 0, 896, 384);
+  let grain = 52;
   for (let i = 0; i < pixels.data.length; i += 4) {
-    const v = pixels.data[i] + (Math.random() - 0.5) * 26;
+    grain = (Math.imul(grain, 1664525) + 1013904223) >>> 0;
+    const v = pixels.data[i] + (grain / 4294967296 - 0.5) * 26;
     pixels.data[i] = pixels.data[i + 1] = pixels.data[i + 2] = v;
   }
   ctx.putImageData(pixels, 0, 0);

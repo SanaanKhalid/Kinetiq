@@ -315,6 +315,11 @@ export function Body(props: Props) {
       mode: touring ? "Anatomy" : mode,
       imprint,
       shot: touring ? shot : null,
+      upcoming: stages.find(
+        (s, i) =>
+          s.interior &&
+          (touring ? i > shot.index : !props.setup || props.planning),
+      )?.interior,
     });
   });
   useEffect(() => view.current?.rotate(spin), [spin]);

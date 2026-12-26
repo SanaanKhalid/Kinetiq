@@ -14,6 +14,7 @@ import {
   ensureAtlasLighting,
 } from "./materials";
 import { createInterior } from "./interior";
+import { JourneyAssets } from "./journeyAssets";
 import { fitFemalePose } from "./pose";
 import { visor } from "./visor";
 import { AtlasOrbit, AtlasOutline, chestMotion } from "./motion";
@@ -37,6 +38,7 @@ export type Options = {
   oral: boolean;
   elapsed: number;
   shot: Shot | null;
+  upcoming?: Shot["stage"]["interior"];
 };
 const anchors: Record<Location | "Esophagus", number[]> = {
   Brain: [0.026, 1.644, 0.005],
@@ -187,6 +189,7 @@ export function createScene(
     if (ready && !isDead && !frame) frame = requestAnimationFrame(animate);
   }
   const resize = new ResizeObserver(redraw);
+  const assets = new JourneyAssets(redraw);
   resize.observe(host);
   const head = new T.Vector3();
   const outline = new AtlasOutline();
@@ -612,7 +615,7 @@ export function createScene(
     const entering = approach(shot);
     const dive = shot?.stage.site && shot.progress < 0.4;
     if (shot?.stage.interior && !entering && !dive) {
-      interior ??= createInterior(renderer);
+      interior ??= createInterior(renderer, assets);
       interior.render(
         shot.stage.interior,
         shot.stage.interior === "passage"
@@ -837,6 +840,11 @@ export function createScene(
     update(next: Options) {
       const previous = options;
       options = next;
+      const chapter = next.shot?.stage.interior;
+      if (chapter && chapter !== previous?.shot?.stage.interior)
+        void assets.warm(chapter);
+      if (next.upcoming && next.upcoming !== previous?.upcoming)
+        void assets.warm(next.upcoming);
       if (previous?.shot?.stage !== next.shot?.stage) look.set(0, 0);
       if (
         previous &&
@@ -866,6 +874,7 @@ export function createScene(
       isDead = true;
       cancelAnimationFrame(frame);
       resize.disconnect();
+      assets.dispose();
       geometries.forEach((g) => g.dispose());
       Object.values(parts).forEach((m) => m.material.dispose());
       shell.dispose();

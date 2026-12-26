@@ -1,8 +1,9 @@
 import * as T from "three";
+import type { JourneyShapes } from "./journeyAssets";
 
 // An illustrative seven-helix receptor, not a molecular docking model.
 // Coordinate all animation from the chapter clock so scrubbing is reversible.
-export function bindingScene(compact: boolean) {
+export function bindingScene(compact: boolean, shapes: JourneyShapes) {
   const scene = new T.Scene();
   scene.background = new T.Color(0x021120);
   scene.fog = new T.FogExp2(0x021120, 0.14);
@@ -17,7 +18,7 @@ export function bindingScene(compact: boolean) {
   const signal = { value: new T.Vector2() };
   const capacity = 61 * 58;
   const heads = new T.InstancedMesh(
-    new T.SphereGeometry(0.128, compact ? 8 : 10, compact ? 6 : 8),
+    new T.SphereGeometry(0.128, compact ? 6 : 8, compact ? 5 : 6),
     new T.MeshPhongMaterial({
       color: 0x61829b,
       specular: 0x8bbfd2,
@@ -98,8 +99,22 @@ export function bindingScene(compact: boolean) {
 
   const binding = new T.Group(),
     ligand = new T.Group();
+  const helicesMesh = shapes.get("Helices");
+  if (helicesMesh) {
+    binding.add(
+      new T.Mesh(
+        helicesMesh.clone(),
+        new T.MeshPhongMaterial({
+          color: 0x16bccf,
+          specular: 0xa7fdff,
+          shininess: 46,
+          emissive: 0x012938,
+        }),
+      ),
+    );
+  }
   const beads = new T.InstancedMesh(
-    new T.SphereGeometry(1, compact ? 10 : 12, compact ? 7 : 9),
+    new T.SphereGeometry(1, compact ? 8 : 10, compact ? 6 : 7),
     new T.MeshPhongMaterial({ specular: 0xbcf8ff, shininess: 37 }),
     2600,
   );
@@ -109,24 +124,27 @@ export function bindingScene(compact: boolean) {
     points: T.Vector3[],
     hue: number,
     thickness: number,
+    crown = false,
   ) {
-    const spline = new T.CatmullRomCurve3(points);
-    const material = new T.MeshPhongMaterial({
-      color: new T.Color().setHSL(hue, 0.85, 0.56),
-      shininess: 46,
-      specular: 0xffffea,
-    });
-    const tube = new T.Mesh(
-      new T.TubeGeometry(
-        spline,
-        Math.min(160, points.length * 3),
-        thickness,
-        10,
-        false,
-      ),
-      material,
-    );
-    parent.add(tube);
+    if (!helicesMesh || crown) {
+      const spline = new T.CatmullRomCurve3(points);
+      const material = new T.MeshPhongMaterial({
+        color: new T.Color().setHSL(hue, 0.85, 0.56),
+        shininess: 46,
+        specular: 0xffffea,
+      });
+      const tube = new T.Mesh(
+        new T.TubeGeometry(
+          spline,
+          Math.min(160, points.length * 3),
+          thickness,
+          10,
+          false,
+        ),
+        material,
+      );
+      parent.add(tube);
+    }
     for (let i = 0; i < points.length * 3; i++) {
       const point = points[Math.floor(i / 3)];
       temp.position
@@ -139,7 +157,9 @@ export function bindingScene(compact: boolean) {
           ).multiplyScalar(thickness * 3.4),
         );
       temp.rotation.set(rand() * 6, rand() * 6, rand() * 6);
-      temp.scale.setScalar(thickness * (0.48 + 0.82 * rand()));
+      temp.scale.setScalar(
+        thickness * (0.48 + 0.82 * rand()) * (helicesMesh ? 0.78 : 1),
+      );
       temp.updateMatrix();
       beads.setMatrixAt(atoms, temp.matrix);
       beads.setColorAt(
@@ -184,7 +204,7 @@ export function bindingScene(compact: boolean) {
       -0.57 + 0.36 * Math.sin(a * 2.5),
     );
   });
-  strand(binding, crown, 0.51, 0.094);
+  strand(binding, crown, 0.51, 0.094, true);
   beads.count = atoms;
   binding.add(beads);
   scene.add(binding, ligand);
@@ -202,7 +222,8 @@ export function bindingScene(compact: boolean) {
   );
   ligand.add(
     new T.Mesh(
-      new T.TubeGeometry(coil, 185, 0.085, 12, false),
+      shapes.get("Ligand")?.clone() ??
+        new T.TubeGeometry(coil, 185, 0.085, 12, false),
       new T.MeshPhongMaterial({
         color: 0xffad1d,
         emissive: 0x933300,
@@ -293,7 +314,7 @@ export function bindingScene(compact: boolean) {
     signal.value.set(1 + pulse * 5, Math.sin(pulse * Math.PI));
     dust.rotation.y = t * 0.32;
     const a = -0.76 + 1.46 * t + look.x;
-    const d = (6.7 - 2.45 * bind) * (camera.aspect < 0.8 ? 1.23 : 1);
+    const d = (6.1 - 2.46 * bind) * (camera.aspect < 0.8 ? 1.23 : 1);
     const y = 1.44 + (1 - bind) * 1.04;
     camera.position.set(
       Math.sin(a) * d,
