@@ -19,7 +19,9 @@ import {
   SkipBack,
   SkipForward,
   RotateCcw,
-  ArrowLeftRight,
+  SlidersHorizontal,
+  Eye,
+  EyeOff,
   Volume2,
   VolumeX,
   Pill,
@@ -29,8 +31,15 @@ import {
   Droplets,
   Info,
 } from "lucide-react";
-import { guidedMatch, type LibraryData } from "./atlas";
-import type { Location } from "./science";
+import { type LibraryData } from "./atlas";
+import {
+  regions,
+  peptideName,
+  deliveryRoute,
+  routeName,
+  type Region,
+} from "./delivery";
+import type { Location, Entry } from "./science";
 import { journey, locate, oralForm, type Stage } from "./journey";
 import {
   createScene,
@@ -43,6 +52,9 @@ export type { Mode };
 
 type Props = Omit<Options, "shot" | "imprint" | "preview"> & {
   setup?: (start: () => void, status: string) => React.ReactNode;
+  playlist: { list: Entry[]; index: number; choose: (i: number) => void };
+  locate: (s: Region) => void;
+  editJourney: (addNew?: boolean) => void;
   pause: () => void;
   name: string;
   dose: string;
@@ -52,7 +64,6 @@ type Props = Omit<Options, "shot" | "imprint" | "preview"> & {
   thumbs: (data: Record<string, string>) => void;
   images: Record<string, string>;
   library?: LibraryData;
-  change: () => void;
   sources: () => void;
   audio: boolean;
   toggleAudio: () => void;
@@ -67,6 +78,8 @@ function startOf(stages: Stage[], index: number) {
 function preview(stage: Stage, shape: string) {
   if (stage.organ) return stage.organ;
   switch (stage.interior) {
+    case "receptor":
+      return "Particles";
     case "depot":
       return "Injection";
     case "suspension":
@@ -90,6 +103,8 @@ export function Body(props: Props) {
   const [spin, rotate] = useState(false);
   const [tags, toggle] = useState(true);
   const [seconds, seek] = useState<number | null>(null);
+  const [minimal, hideHud] = useState(false);
+  const { index, list, choose } = props.playlist;
   const [running, run] = useState(false);
   const [speed, pace] = useState(1);
   const [status, message] = useState("Loading anatomy…");
@@ -107,8 +122,8 @@ export function Body(props: Props) {
     directory,
   } = props;
   const stages = useMemo(
-    () => journey(drug, props.library),
-    [drug, props.library],
+    () => journey(drug, props.library, props.site),
+    [drug, props.library, props.site],
   );
   const total = startOf(stages, stages.length);
   const touring = seconds !== null;
@@ -134,7 +149,8 @@ export function Body(props: Props) {
     : directory && shape === "Particles"
       ? Droplets
       : Pill;
-  const peptide = directory === "Injection" ? guidedMatch(drug) : undefined;
+  const peptide =
+    peptideName(drug) ?? (props.site ? "Insulin glargine" : undefined);
   const labels: (Location | "Esophagus")[] = props.setup
     ? ["Brain", "Heart", "Liver", "Intestines"]
     : simple && oral && (!directory || directory === "Digestive tract")
@@ -153,7 +169,12 @@ export function Body(props: Props) {
     () => window.matchMedia("(prefers-reduced-motion: reduce)"),
     [],
   ).matches;
+  function switchTrack(i: number) {
+    choose(i);
+    seek(0);
+  }
   function exit() {
+    hideHud(false);
     run(false);
     seek(null);
     requestAnimationFrame(() => {
@@ -182,7 +203,10 @@ export function Body(props: Props) {
     seek(startOf(stages, index));
   }
   function togglePlay() {
-    if (finished) seek(0);
+    if (finished) {
+      if (simple && list.length > 1) choose(0);
+      seek(0);
+    }
     run(finished || !running);
   }
   useEffect(() => {
@@ -199,8 +223,13 @@ export function Body(props: Props) {
     return () => cancelAnimationFrame(id);
   }, [running, speed, total, hidden]);
   useEffect(() => {
-    if (finished) run(false);
-  }, [finished]);
+    if (!finished) return;
+    if (simple && running && index + 1 < list.length) switchTrack(index + 1);
+    else {
+      run(false);
+      hideHud(false);
+    }
+  }, [finished, running, index, list.length, simple]);
   useEffect(() => {
     const update = () => background(document.hidden);
     document.addEventListener("visibilitychange", update);
@@ -216,6 +245,9 @@ export function Body(props: Props) {
       sound.current = null;
     };
   }, [props.audio]);
+  useEffect(() => {
+    if (touring) sound.current?.cue(shot.stage.interior === "receptor");
+  }, [touring, shot.index, index]);
   const blood = shot.stage.interior === "vessel";
   useEffect(() => {
     sound.current?.update(running, blood, hidden || (touring && !running));
@@ -237,6 +269,7 @@ export function Body(props: Props) {
         e.target instanceof HTMLSelectElement
       )
         return;
+      if (e.key.toLowerCase() === "h") hideHud((v) => !v);
       if (e.key === "ArrowRight") skip(1);
       if (e.key === "ArrowLeft") skip(-1);
       if (
@@ -250,7 +283,7 @@ export function Body(props: Props) {
     };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [touring, running, shot.index, finished]);
+  }, [touring, running, shot.index, finished, stages]);
   useEffect(() => {
     if (!touring) return;
     const current = host.current?.parentElement?.querySelector<HTMLElement>(
@@ -261,7 +294,7 @@ export function Body(props: Props) {
       block: "nearest",
       inline: "center",
     });
-  }, [touring, shot.index]);
+  }, [touring, shot.index, index, minimal]);
   useLayoutEffect(() => {
     try {
       view.current = createScene(
@@ -291,10 +324,14 @@ export function Body(props: Props) {
     "stage" +
     (expanded || touring ? " expanded" : "") +
     (touring ? " touring" : "") +
-    (showDock ? " withDock" : "");
+    (showDock ? " withDock" : "") +
+    (minimal && touring ? " cinema" : "");
   const tourFade =
-    shot.stage.interior === "passage"
-      ? Math.min(1, Math.abs(shot.progress - 0.25) * 24)
+    shot.stage.interior === "passage" || shot.stage.site
+      ? Math.min(
+          1,
+          Math.abs(shot.progress - (shot.stage.site ? 0.4 : 0.25)) * 24,
+        )
       : 1;
   const Icon = finished ? RotateCcw : running ? Pause : Play;
   return (
@@ -326,6 +363,20 @@ export function Body(props: Props) {
       >
         {status ? (
           <div className="status">{status}</div>
+        ) : props.planning && props.site ? (
+          regions.map((r) => (
+            <button
+              className="regionPin"
+              key={r}
+              data-region={r}
+              aria-label={"Focus " + r}
+              aria-pressed={props.site === r}
+              onClick={() => props.locate(r)}
+            >
+              <i />
+              <span>{r}</span>
+            </button>
+          ))
         ) : (
           mode === "Anatomy" &&
           tags &&
@@ -417,9 +468,13 @@ export function Body(props: Props) {
                     <Play fill="currentColor" size={18} />
                     Follow dose
                   </button>
-                  <button className="changeMed" onClick={props.change}>
-                    <ArrowLeftRight size={16} />
-                    Change medication
+                  <button
+                    className="changeMed"
+                    onClick={() => props.editJourney()}
+                  >
+                    <SlidersHorizontal size={16} />
+                    Edit journey
+                    {list.length > 1 ? " (" + list.length + ")" : ""}
                   </button>
                 </>
               )}
@@ -529,7 +584,7 @@ export function Body(props: Props) {
             <div className="routeLegend">
               <Route size={14} />
               {peptide
-                ? peptide.name + " · guided journey"
+                ? peptide + " · guided journey"
                 : directory + " · route only"}
             </div>
           )}
@@ -541,7 +596,44 @@ export function Body(props: Props) {
               <X size={18} />
               Exit journey
             </button>
-            <strong>{brand}</strong>
+            {simple && list.length > 1 ? (
+              <select
+                className="trackPicker"
+                aria-label="Follow medication"
+                value={index}
+                onChange={(e) => switchTrack(+e.target.value)}
+              >
+                {list.map((e, i) => (
+                  <option key={i} value={i}>
+                    {i + 1}/{list.length} · {e.drug.name} ·{" "}
+                    {routeName(deliveryRoute(e.drug))}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <strong>{brand}</strong>
+            )}
+            {simple && (
+              <button
+                className="editTour"
+                aria-label="Edit journey"
+                onClick={() => {
+                  exit();
+                  props.editJourney();
+                }}
+              >
+                <SlidersHorizontal />
+                <span>Edit journey</span>
+              </button>
+            )}
+            <button
+              className="cinemaToggle"
+              aria-label={minimal ? "Show controls" : "Hide controls"}
+              title="Toggle controls (H)"
+              onClick={() => hideHud(!minimal)}
+            >
+              {minimal ? <Eye /> : <EyeOff />}
+            </button>
             <button
               aria-label={props.audio ? "Mute sound" : "Enable sound"}
               onClick={props.toggleAudio}
@@ -564,9 +656,21 @@ export function Body(props: Props) {
                     String(stages.length).padStart(2, "0")}
               </div>
               <h1>{shot.stage.title}</h1>
+              {shot.stage.site && (
+                <span className="siteReadout">
+                  {shot.stage.site} ·{" "}
+                  {drug.category === "Investigational"
+                    ? "Research view"
+                    : "Subcutaneous"}
+                </span>
+              )}
               <p>{shot.stage.caption}</p>
             </div>
-            <small>Illustration · time and scale compressed</small>
+            <small>
+              {drug.category === "Investigational"
+                ? "Investigational · illustrative only"
+                : "Illustration · time and scale compressed"}
+            </small>
           </div>
           <div className="transport">
             <button

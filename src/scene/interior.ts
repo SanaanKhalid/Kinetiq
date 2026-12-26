@@ -2,6 +2,8 @@ import * as T from "three";
 import { oralForm, type Interior } from "../journey";
 import type { Drug } from "../science";
 import { disposeTree, erythrocyte, tablet } from "./objects";
+import { bindingScene } from "./receptor";
+import { peptideName } from "../delivery";
 import { noise } from "./materials";
 
 // The close-up world is measured in artistic units. A common centerline
@@ -266,13 +268,24 @@ export function createInterior(renderer: T.WebGLRenderer) {
   const sparks = new T.Points(points, sparkle);
   sparks.frustumCulled = false;
   scene.add(sparks, cells);
+  let binding: ReturnType<typeof bindingScene> | undefined;
   let kind: Interior | undefined;
   let wall: ReturnType<typeof lining> | undefined;
   let pill: T.Object3D | undefined;
+  let currentForm = "";
+  let currentImprint = "";
   function setup(next: Interior, drug: Drug, imprint: string) {
     kind = next;
+    currentForm = oralForm(drug);
+    currentImprint = imprint;
     disposeTree(chamber);
     chamber.clear();
+    pill = undefined;
+    wall = undefined;
+    if (next === "receptor") {
+      binding ??= bindingScene(renderer.domElement.clientWidth <= 760);
+      return;
+    }
     const fluid = kind === "suspension",
       depot = kind === "depot";
     wall = fluid || depot ? undefined : lining(kind);
@@ -281,10 +294,11 @@ export function createInterior(renderer: T.WebGLRenderer) {
     scene.background = new T.Color(background);
     scene.fog = new T.FogExp2(background, fluid ? 0.09 : 0.069);
     cells.visible = kind === "vessel";
-    const form = oralForm(drug);
-    pill = undefined;
-    if ((kind === "passage" || kind === "gastric") && form !== "particles") {
-      pill = tablet(form === "capsule", imprint);
+    if (
+      (kind === "passage" || kind === "gastric") &&
+      currentForm !== "particles"
+    ) {
+      pill = tablet(currentForm === "capsule", imprint);
       chamber.add(pill);
     }
     const rand = sequence();
@@ -341,7 +355,13 @@ export function createInterior(renderer: T.WebGLRenderer) {
     imprint: string,
     look: T.Vector2,
   ) {
-    if (kind !== next) setup(next, drug, imprint);
+    // Two tracks can share a chapter while showing different specimens.
+    const oral = next === "passage" || next === "gastric";
+    if (
+      kind !== next ||
+      (oral && (currentForm !== oralForm(drug) || currentImprint !== imprint))
+    )
+      setup(next, drug, imprint);
     renderer.getDrawingBufferSize(size);
     const scale = Math.min(1, Math.sqrt(2100000 / (size.x * size.y)));
     const w = Math.floor(size.x * scale),
@@ -353,6 +373,14 @@ export function createInterior(renderer: T.WebGLRenderer) {
     camera.aspect = w / h;
     camera.fov = 60 + Math.max(0, 1 - camera.aspect) * 30;
     camera.updateProjectionMatrix();
+    if (next === "receptor" && binding) {
+      lens.uniforms.subject.value = binding.tick(camera, t, look);
+      renderer.setRenderTarget(target);
+      renderer.render(binding.scene, camera);
+      renderer.setRenderTarget(null);
+      renderer.render(screen, camera);
+      return;
+    }
     camera.position.set(bend(z), rise(z) + 0.17 * Math.sin(t * 9), z);
     const front = z - 5;
     const x = bend(front),
@@ -367,7 +395,9 @@ export function createInterior(renderer: T.WebGLRenderer) {
     camera.rotateX(look.y * 0.58);
     if (wall) wall.material.uniforms.t.value = t;
     const breaking =
-      next === "gastric" && !drug.selection && oralForm(drug) === "tablet";
+      next === "gastric" &&
+      (!drug.selection || peptideName(drug) === "Semaglutide") &&
+      oralForm(drug) === "tablet";
     const release = breaking ? T.MathUtils.smoothstep(t, 0.17, 0.91) : 0;
     const tabletY = y + Math.sin(t * 6) * 0.32;
     if (pill) {
@@ -474,6 +504,10 @@ export function createInterior(renderer: T.WebGLRenderer) {
     particles.needsUpdate = true;
     sparkle.uniforms.resolution.value = h;
     sparkle.uniforms.amount.value = pill ? Math.min(1, release * 2) : 1;
+    points.setDrawRange(
+      0,
+      fluid && peptideName(drug) ? Math.round(count * (1 - 0.88 * t)) : count,
+    );
     sparkle.uniforms.cool.value = fluid ? 0.35 : 0;
     renderer.setRenderTarget(target);
     renderer.render(scene, camera);
@@ -483,6 +517,7 @@ export function createInterior(renderer: T.WebGLRenderer) {
   return {
     render,
     dispose() {
+      if (binding) disposeTree(binding.scene);
       target.dispose();
       disposeTree(screen);
       disposeTree(scene);

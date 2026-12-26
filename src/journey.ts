@@ -1,6 +1,5 @@
 import {
   activeNames,
-  guidedMatch,
   routeText,
   routeView,
   type LibraryData,
@@ -8,8 +7,21 @@ import {
 } from "./atlas.ts";
 import { inject, type Drug, type Location } from "./science.ts";
 
+import {
+  insulinPair,
+  peptideName,
+  selectableSite,
+  type Region,
+} from "./delivery.ts";
+
 export type Interior =
-  "passage" | "gastric" | "villi" | "vessel" | "depot" | "suspension";
+  | "receptor"
+  | "passage"
+  | "gastric"
+  | "villi"
+  | "vessel"
+  | "depot"
+  | "suspension";
 export type Stage = {
   title: string;
   caption: string;
@@ -17,6 +29,7 @@ export type Stage = {
   interior?: Interior;
   organ?: Location;
   route?: RouteView;
+  site?: Region;
 };
 export type Shot = { stage: Stage; progress: number };
 export const journeySources = [
@@ -66,9 +79,171 @@ function ingredientNote(drug: Drug, library: LibraryData) {
       : "The timing and extent of its effects depend on the formulation.";
   return "The listed ingredient is " + names[0] + ". " + note;
 }
-export function journey(drug: Drug, library?: LibraryData): Stage[] {
+function peptideStages(
+  name: string,
+  site: Region | undefined,
+  insulin?: string,
+) {
+  const research = name === "Retatrutide";
+  const triple = research
+    ? "GLP-1, GIP and glucagon"
+    : name === "Tirzepatide"
+      ? "GLP-1 and GIP"
+      : "GLP-1";
+  const stages: Stage[] = [];
+  if (site) {
+    stages.push({
+      title: "Injection",
+      site,
+      interior: "depot",
+      seconds: 11,
+      caption: insulin
+        ? "This product combines " +
+          insulin +
+          " with " +
+          name.toLowerCase() +
+          ". Both enter tissue under the skin. Each component has its own time course."
+        : research
+          ? "Retatrutide is investigational. This hypothetical view of tissue beneath the skin illustrates the research route. The selected region only sets the camera."
+          : "The camera dives beneath the skin into fatty tissue. Gold particles represent " +
+            name.toLowerCase() +
+            " gradually leaving this space and entering circulation.",
+    });
+  } else {
+    stages.push(
+      {
+        title: "Swallowing",
+        interior: "passage",
+        seconds: 7,
+        caption:
+          "The esophagus moves the semaglutide tablet toward the stomach. This formulation takes a different path from an injection.",
+      },
+      {
+        title: "Stomach",
+        interior: "gastric",
+        seconds: 9,
+        caption:
+          "As the tablet breaks apart, an ingredient called SNAC helps a small fraction of semaglutide cross the stomach lining. Most absorption happens here.",
+      },
+    );
+  }
+  stages.push({
+    title: "Bloodstream",
+    interior: "vessel",
+    seconds: 8,
+    caption:
+      name === "Semaglutide" || name === "Tirzepatide"
+        ? "Most circulating " +
+          name.toLowerCase() +
+          " binds to albumin, a blood protein. Gold particles trace the medicine through plasma among red blood cells."
+        : "Blood carries the peptide through the body. The glowing markers show circulation without estimating the amount absorbed or the speed of uptake.",
+  });
+  if (name === "Insulin glargine" || insulin) {
+    stages.push({
+      title: "Liver",
+      organ: "Liver",
+      seconds: 7,
+      caption:
+        "Insulin signaling reduces glucose production by the liver. The camera highlights one of several tissues involved.",
+    });
+    if (!insulin) return stages;
+  }
+  stages.push({
+    title: research
+      ? "Three receptors"
+      : name === "Tirzepatide"
+        ? "Two receptors"
+        : "Receptor binding",
+    interior: "receptor",
+    seconds: 11,
+    caption:
+      name +
+      " activates " +
+      triple +
+      " receptors. This simplified view shows a peptide binding to one receptor and triggering a signal across the cell membrane.",
+  });
+  if (research) {
+    stages.push(
+      {
+        title: "Pancreas",
+        organ: "Pancreas",
+        seconds: 7,
+        caption:
+          "Researchers are studying how retatrutide affects insulin release and glucose regulation through several signaling pathways.",
+      },
+      {
+        title: "Liver",
+        organ: "Liver",
+        seconds: 7,
+        caption:
+          "Glucagon receptors in the liver help regulate glucose production. This is one of the pathways researchers are investigating.",
+      },
+      {
+        title: "Brain",
+        organ: "Brain",
+        seconds: 7,
+        caption:
+          "Appetite regulation involves signaling between the gut and brain. This highlights a research question, without predicting an individual effect.",
+      },
+      {
+        title: "Over time",
+        interior: "suspension",
+        seconds: 7,
+        caption:
+          "Early studies report a half-life of about six days. The precise breakdown and elimination routes are still under study. This scene represents declining exposure only.",
+      },
+    );
+  } else {
+    stages.push(
+      {
+        title: "Pancreas",
+        organ: "Pancreas",
+        seconds: 7,
+        caption:
+          "When glucose levels rise, this signaling helps pancreatic beta cells release insulin.",
+      },
+      {
+        title: "Stomach effect",
+        organ: "Stomach",
+        seconds: 7,
+        caption:
+          "Signals can slow the movement of stomach contents into the small intestine. This is an effect on digestion, separate from the route of entry.",
+      },
+    );
+    if (["Semaglutide", "Tirzepatide", "Liraglutide"].includes(name))
+      stages.push({
+        title: "Brain",
+        organ: "Brain",
+        seconds: 7,
+        caption:
+          "Signals involved in appetite and fullness can reduce food intake. This view highlights the brain’s role in that response.",
+      });
+    if (["Semaglutide", "Tirzepatide"].includes(name))
+      stages.push({
+        title: "Breakdown",
+        interior: "suspension",
+        seconds: 7,
+        caption:
+          "Enzymes break down the peptide chain and its fatty side group. Breakdown products leave the body in urine and feces.",
+      });
+  }
+  return stages;
+}
+
+export function journey(
+  drug: Drug,
+  library?: LibraryData,
+  site: Region = "Abdomen",
+): Stage[] {
+  const peptide = peptideName(drug);
+  if (peptide || selectableSite(drug))
+    return peptideStages(
+      peptide ?? "Insulin glargine",
+      inject(drug) ? site : undefined,
+      insulinPair(drug)?.[1],
+    );
   const route = routeStages(drug);
-  if (!drug.selection || !library || route.some((s) => s.organ)) return route;
+  if (!drug.selection || !library) return route;
   const caption = ingredientNote(drug, library);
   if (route[0].interior === "suspension") {
     route[0].caption += " " + caption;
@@ -84,12 +259,8 @@ export function journey(drug: Drug, library?: LibraryData): Stage[] {
   return route;
 }
 function routeStages(drug: Drug): Stage[] {
-  // Describe a formulation without deriving a dose or tissue exposure from it.
   if (drug.selection) {
     const route = routeView(drug.selection);
-    const match = guidedMatch(drug);
-    if (route === "Injection" && match?.category === "Peptide")
-      return routeStages(match);
     if (route === "Digestive tract") {
       return [
         {

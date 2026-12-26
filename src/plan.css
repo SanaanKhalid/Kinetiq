@@ -1,0 +1,495 @@
+.setupProgress li + li:before {
+  width: clamp(24px, 3vw, 55px);
+}
+.exampleTabs,
+.routePills,
+.roster,
+.unitChoice,
+.planner label,
+.trackPicker {
+  display: flex;
+  align-items: center;
+}
+.exampleTabs {
+  gap: 18px;
+}
+.exampleTabs button {
+  color: var(--frost);
+  height: 32px;
+  font-size: 15px;
+  border-bottom: 2px solid transparent;
+}
+.exampleTabs button[aria-pressed="true"] {
+  color: #ecf8ff;
+  border-color: var(--aqua);
+}
+.planning h1 {
+  font-size: clamp(40px, 3.8vw, 66px);
+}
+.planning {
+  --space: clamp(16px, 2.45vh, 28px);
+  padding-block: clamp(18px, 4vh, 50px);
+}
+.planning .setupBack {
+  margin-bottom: 6px;
+}
+.planner .setupLine {
+  margin: var(--space) 0 9px;
+  min-height: 22px;
+}
+.planner .setupLine h2 {
+  font-size: 15px;
+  letter-spacing: -0.025em;
+}
+.planner .setupLine small,
+.planner label small,
+.planner h2 span {
+  color: var(--frost);
+  font-size: 12px;
+}
+.planner h2 span {
+  padding-left: 4px;
+}
+.roster,
+.routePills {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.roster button,
+.routePills button,
+.planSelect,
+.unitChoice input,
+.trackPicker {
+  border: 1px solid #92c8ec36;
+  border-radius: 12px;
+  color: #c7d7eb;
+  background: #0b1d34cc;
+  text-align: left;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.roster button {
+  padding: 8px 13px 8px 9px;
+  min-height: 42px;
+  gap: 9px;
+  max-width: 100%;
+}
+.roster button span {
+  background: #1c3652;
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  font-size: 12px;
+}
+.roster button[aria-pressed="true"] span {
+  background: var(--aqua);
+  color: #05182b;
+}
+.roster button[aria-pressed="true"] {
+  background: #112f41;
+  color: #f2fffe;
+  border-color: #61d6dc80;
+}
+.roster .discard {
+  padding: 10px;
+  color: #b3c3d6;
+}
+.roster .discard:hover {
+  color: #ffb099;
+}
+.roster em {
+  font-style: normal;
+  color: #ffc383;
+}
+.routePills button {
+  flex: 1;
+  white-space: nowrap;
+  min-height: 45px;
+  gap: 6px;
+  padding-inline: 10px;
+}
+.routePills button[aria-pressed="true"] {
+  background: linear-gradient(130deg, #174b53, #102d41);
+  border-color: #62fbde9e;
+  color: #77fdeb;
+  box-shadow:
+    inset 0 1px #86fff72a,
+    0 0 16px #27d8b00b;
+}
+.planSelect {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.planSelect + .planSelect,
+.routePills + .planSelect {
+  margin-top: 10px;
+}
+.planSelect select {
+  appearance: none;
+  width: 100%;
+  background: transparent;
+  border: 0;
+  min-height: 45px;
+  font-size: 14px;
+  border-radius: 12px;
+  padding: 0 38px 0 14px;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.planSelect svg {
+  position: absolute;
+  right: 14px;
+  pointer-events: none;
+  color: var(--frost);
+}
+.planSelect option,
+.trackPicker option {
+  background: #10263d;
+  color: white;
+}
+.unitChoice {
+  margin-top: 16px;
+  justify-content: space-between;
+}
+.unitChoice label {
+  font-size: 14px;
+  font-weight: 550;
+  color: var(--ice);
+  gap: 10px;
+}
+.unitChoice input {
+  width: 98px;
+  padding: 10px 12px;
+  font-size: 16px;
+}
+.planner .caution,
+.reviewPairs,
+.safetyStop {
+  color: #ffcb91;
+}
+.reviewPairs {
+  margin: 12px 0 0;
+  font-size: 13px;
+}
+.safetyStop {
+  background: #281e20;
+  border: 1px solid #976843;
+  margin-top: 25px;
+  padding: 22px;
+  border-radius: 18px;
+}
+.safetyStop h2 {
+  font-size: 23px;
+  margin-top: 13px;
+}
+.safetyStop p {
+  font-size: 15px;
+  color: #ffe8d7;
+}
+.safetyStop a {
+  text-decoration: underline;
+  display: inline;
+}
+.safetyStop > a {
+  display: inline-block;
+  margin-top: 14px;
+}
+.scene button.regionPin {
+  position: absolute;
+  z-index: 2;
+  width: 36px;
+  height: 36px;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: #0a233b8c;
+  color: #deedff;
+  border: 1px solid #9ac8edb8;
+  box-shadow: 0 0 0 5px #0f1e3642;
+}
+.regionPin i {
+  height: 12px;
+  width: 12px;
+  border-radius: 50%;
+  background: #d8f5ff;
+  box-shadow: 0 0 14px #7febfc;
+}
+.regionPin span {
+  position: absolute;
+  left: calc(100% + 29px);
+  background: #07182ce3;
+  border: 1px solid #8dbcd548;
+  border-radius: 10px;
+  padding: 10px 16px;
+  white-space: nowrap;
+  font-size: 14px;
+  box-shadow: 0 4px 12px #0004;
+}
+.regionPin span:before {
+  content: "";
+  position: absolute;
+  width: 30px;
+  height: 1px;
+  left: -30px;
+  top: 50%;
+  background: currentColor;
+  opacity: 0.66;
+}
+.regionPin.toLeft span {
+  left: auto;
+  right: calc(100% + 29px);
+}
+.regionPin.toLeft span:before {
+  left: auto;
+  right: -30px;
+}
+.regionPin[aria-pressed="true"] span,
+.regionPin:hover span {
+  color: #ffdf94;
+  border-color: #ffd782ba;
+  background: #261c14e6;
+}
+.scene .regionPin[aria-pressed="true"] {
+  border-color: #ffe49f;
+  box-shadow:
+    0 0 22px #ff9827c9,
+    inset 0 0 17px #ff931f8a;
+}
+.regionPin[aria-pressed="true"] i {
+  background: #ffedb6;
+  box-shadow: 0 0 11px 3px #fbb824;
+}
+.regionPin[aria-pressed="true"]:after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border: 1px solid #ffcf79;
+  border-radius: 50%;
+  animation: radiate 2s ease-out infinite;
+  pointer-events: none;
+}
+@keyframes radiate {
+  to {
+    scale: 2.5;
+    opacity: 0;
+  }
+}
+.siteReadout {
+  display: inline-block;
+  color: #f7dc98;
+  font-weight: 550;
+  font-size: 14px;
+  margin-bottom: 14px;
+}
+.trackPicker {
+  margin-right: auto;
+  min-width: 0;
+  max-width: 42vw;
+  text-overflow: ellipsis;
+  padding: 11px 12px;
+  color: #ebfdff;
+}
+.cineBar .trackPicker {
+  width: auto;
+  max-width: min(42vw, 330px);
+  appearance: auto;
+  cursor: pointer;
+  color-scheme: dark;
+}
+.cineBar {
+  gap: 12px;
+}
+.cineBar .cinemaToggle {
+  padding: 0 11px;
+}
+.app .stage.cinema {
+  --dock: 0px;
+}
+.cinema .journeyDock,
+.cinema .transport,
+.cinema .narration,
+.cinema .cineBar > :not(.cinemaToggle),
+.cinema:after {
+  display: none;
+}
+.cinema .cineBar {
+  left: auto;
+  opacity: 0.4;
+}
+.cinema .cineBar:hover,
+.cinema .cineBar:focus-within {
+  opacity: 1;
+}
+@media (min-width: 761px) and (max-width: 1030px) {
+  .settingUp .setupProgress {
+    left: 45%;
+    gap: 7px;
+    font-size: 12px;
+  }
+  .setupProgress li + li:before {
+    width: 12px;
+  }
+  .planning .routePills button {
+    font-size: 13px;
+  }
+  .settingUp .scene .regionPin span {
+    font-size: 12px;
+    padding: 8px 12px;
+  }
+}
+@media (min-width: 761px) and (max-height: 790px) {
+  .planning {
+    --space: 13px;
+    padding-block: 16px;
+  }
+  .planning .setupLine {
+    margin-bottom: 6px;
+  }
+  .planning .setupTitle p {
+    margin-top: 6px;
+  }
+  .planning h1 {
+    font-size: 42px;
+  }
+  .planner .setupStart {
+    height: 48px;
+  }
+  .roster button,
+  .planSelect select,
+  .routePills button {
+    min-height: 40px;
+  }
+  .planning .routePills + .planSelect {
+    margin-top: 7px;
+  }
+}
+@media (max-width: 760px) {
+  .settingUp .setupProgress {
+    gap: 8px;
+    font-size: 11.5px;
+  }
+  .setupProgress li + li:before {
+    width: 5vw;
+    margin-right: 0;
+  }
+  .setupProgress li {
+    gap: 6px;
+  }
+  .setupProgress span {
+    width: 20px;
+    height: 20px;
+  }
+  .planning h1 {
+    font-size: clamp(29px, 7vw, 39px);
+  }
+  .planning .setupTitle {
+    width: 63%;
+  }
+  .setupPane.planning {
+    padding-top: 0;
+  }
+  .planningRoute .stage {
+    --hero: clamp(175px, 36vw, 230px);
+  }
+  .planningRoute .stage .scene {
+    mask-image: linear-gradient(black 86%, transparent);
+  }
+  .planningRoute .scene button.regionPin {
+    width: 22px;
+    height: 22px;
+  }
+  .regionPin i {
+    width: 8px;
+    height: 8px;
+  }
+  .regionPin span {
+    display: none;
+  }
+  .roster button,
+  .routePills button {
+    font-size: 13px;
+  }
+  .routePills button {
+    min-height: 42px;
+    padding-inline: 8px;
+  }
+  .planner .setupLine {
+    margin-top: 14px;
+  }
+  .planner .setupLine:first-child {
+    margin-top: 0;
+  }
+  .planner .setupLine h2,
+  .exampleTabs button {
+    font-size: 14px;
+  }
+  .planSelect select {
+    font-size: 14px;
+  }
+  .unitChoice label {
+    display: block;
+  }
+  .cineBar {
+    gap: 6px;
+  }
+  .cineBar .editTour span {
+    display: none;
+  }
+  .stage .cineBar button {
+    height: 37px;
+    padding-inline: 9px;
+    gap: 5px;
+  }
+  .stage .cineBar button svg {
+    width: 16px;
+  }
+  .trackPicker {
+    padding: 10px 4px;
+    font-size: 12px;
+  }
+  .siteReadout {
+    font-size: 12px;
+    margin-bottom: 6px;
+  }
+  .narration:has(.siteReadout) p {
+    font-size: 13px;
+  }
+}
+@media (max-width: 475px) {
+  .planner .setupLine h2 span[title] {
+    display: block;
+    padding-left: 0;
+    margin-top: 4px;
+  }
+  .cineBar:has(.trackPicker) button:first-child {
+    font-size: 0;
+    gap: 0;
+  }
+  .cineBar strong {
+    font-size: 13px;
+  }
+  .setupProgress li + li:before {
+    width: 3vw;
+  }
+  .routePills.regions button {
+    padding-inline: 6px;
+  }
+}
+@media (max-width: 366px) {
+  .settingUp .setupProgress {
+    gap: 5px;
+    font-size: 11px;
+  }
+  .setupProgress li + li:before,
+  .regions button svg {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .regionPin[aria-pressed="true"]:after {
+    animation: none;
+  }
+}

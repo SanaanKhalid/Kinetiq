@@ -421,7 +421,13 @@ export default drugs;
 export const inject = (drug: Drug) =>
   drug.selection?.route === "Injectable" ||
   [peptide, "Investigational"].includes(drug.category);
-export type Entry = { drug: Drug; dose: number; repeat: number; start: number };
+export type Entry = {
+  drug: Drug;
+  dose: number;
+  repeat: number;
+  start: number;
+  site?: import("./delivery.ts").Region;
+};
 export function entry(drug: Drug): Entry {
   return { drug, dose: drug.doses[0] ?? 1, repeat: drug.interval, start: 0 };
 }

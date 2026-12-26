@@ -15,6 +15,7 @@ import {
   Clock3,
   TriangleAlert,
 } from "lucide-react";
+import { regionOf } from "./delivery";
 import drugs, { label, time, type Drug, type Entry } from "./science.ts";
 import {
   activeNames,
@@ -540,7 +541,13 @@ export function DirectoryStats({
           <Route size={16} />
           {s.route} · {s.product[2]}
         </b>
-        <p>{routeText[routeView(s)]}</p>
+        <p>
+          {regionOf(e)
+            ? "Subcutaneous journey · " +
+              regionOf(e) +
+              " view. Site-specific uptake is not estimated."
+            : routeText[routeView(s)]}
+        </p>
         <small>Event timing only. No concentration estimate.</small>
       </div>
       <div className="pills">

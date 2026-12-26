@@ -14,7 +14,15 @@ import {
   X,
 } from "lucide-react";
 import { defaultProfile, inject, type Drug, type Profile } from "./science";
-import { searchTerms, simpleName, type LibraryData, type Term } from "./atlas";
+import { peptideExamples, suggestedTerms, routeName } from "./delivery";
+import {
+  directoryDrug,
+  drugKey,
+  searchTerms,
+  simpleName,
+  type LibraryData,
+  type Term,
+} from "./atlas";
 import { oralForm } from "./journey";
 import {
   backgrounds,
@@ -27,18 +35,20 @@ import {
   type Input,
 } from "./setup";
 
-export type SetupStep = "medication" | "profile";
+import { JourneyPlan, type Plan } from "./JourneyPlan";
+
+export type SetupStep = "medication" | "route" | "profile";
 
 export function SetupProgress({ step }: { step: SetupStep }) {
-  const picked = step === "profile";
+  const active = ["medication", "route", "profile"].indexOf(step);
   return (
     <ol className="setupProgress" aria-label="Simulation setup">
-      <li aria-current={!picked ? "step" : undefined}>
-        <span>{picked ? <Check size={14} /> : 1}</span> Medication
-      </li>
-      <li aria-current={picked ? "step" : undefined}>
-        <span>2</span> Body profile
-      </li>
+      {["Medication", "Route", "Body profile"].map((label, i) => (
+        <li key={label} aria-current={active === i ? "step" : undefined}>
+          <span>{active > i ? <Check size={14} /> : i + 1}</span>
+          {label}
+        </li>
+      ))}
     </ol>
   );
 }
@@ -101,6 +111,9 @@ function Specimen({
 
 type Props = {
   step: SetupStep;
+  plan: Plan;
+  adding: boolean;
+  existing: boolean;
   drug: Drug;
   select: (drug: Drug) => void;
   browse: (query: string, term?: Term) => void;
@@ -115,6 +128,9 @@ type Props = {
 
 export function Onboarding({
   step,
+  plan,
+  adding,
+  existing,
   drug,
   select,
   browse,
@@ -128,18 +144,47 @@ export function Onboarding({
 }: Props) {
   const [query, search] = useState("");
   const [us, setUS] = useState(false);
-  const [input, edit] = useState(emptyInput);
+  const [input, edit] = useState(() =>
+    existing ? displayMeasurements(profile, false) : emptyInput,
+  );
+  const [peptides, showPeptides] = useState(false);
+  const [counts, setCounts] = useState<Record<string, string>>({});
   const heading = useRef<HTMLHeadingElement>(null);
   const choosing = step === "medication";
   const q = query.trim();
-  const examples = findExamples(q);
+  const planning = step === "route";
+  const glpOnly = /^glp[- ]?1s?$/i.test(q);
+  const examples = useMemo(
+    () =>
+      (!q && peptides) || glpOnly
+        ? peptideExamples(library, glpOnly)
+        : findExamples(q),
+    [q, peptides, glpOnly, library],
+  );
+  const used = (d: Drug) =>
+    plan.list.some(
+      (m, i) => (adding || i !== plan.index) && drugKey(m.drug) === drugKey(d),
+    );
   const terms = useMemo(
-    () => (choosing && q && library ? searchTerms(library, q) : []),
+    () =>
+      choosing && q && library ? suggestedTerms(searchTerms(library, q)) : [],
     [choosing, library, q],
   );
+  function selectTerm(term: Term) {
+    const products = [...term[3]].sort((a, b) =>
+      a[3].localeCompare(b[3], "en", { numeric: true }),
+    );
+    const product =
+      products.find((p) => p[0] === q) ??
+      products.find((p) => !used(directoryDrug(term, p)));
+    if (product && !used(directoryDrug(term, product)))
+      select(directoryDrug(term, product));
+    else browse(q, term);
+  }
   const limits = inputLimits(us, input.feet);
   const [name, alias] = exampleName(drug);
   useLayoutEffect(() => {
+    if (choosing) search("");
     heading.current?.focus({ preventScroll: true });
     window.scrollTo(0, 0);
   }, [step]);
@@ -192,28 +237,43 @@ export function Onboarding({
 
   return (
     <>
-      <div className="setupPane">
+      <div className={"setupPane" + (planning ? " planning" : "")}>
         <div className="setupTitle">
-          {!choosing && (
+          {(!choosing || adding) && (
             <button className="setupBack" onClick={back}>
-              <ArrowLeft size={15} /> Change medication
+              <ArrowLeft size={15} />{" "}
+              {planning ? "Change medication" : "Back to journey"}
             </button>
           )}
           <h1 ref={heading} tabIndex={-1}>
-            {choosing ? "Select medication" : "Build your model"}
+            {choosing
+              ? adding
+                ? "Add medication"
+                : "Select medication"
+              : planning
+                ? "Plan your journey"
+                : "Build your model"}
           </h1>
           {choosing ? (
             <p>Choose a medication to follow through the body.</p>
+          ) : planning ? (
+            <p>
+              {plan.list.length > 1
+                ? "Each journey plays in order. Select a medication to edit its route."
+                : "Choose how the medication enters the body."}
+            </p>
           ) : (
             <div className="setupChosen">
               <Specimen drug={drug} images={images} />
               <b>{name}</b>
               <span>
-                {drug.selection
-                  ? [alias, drug.selection.product[3]]
-                      .filter(Boolean)
-                      .join(" · ")
-                  : alias}
+                {plan.list.length > 1
+                  ? "+ " + (plan.list.length - 1) + " more · Plays in order"
+                  : drug.selection
+                    ? [alias, drug.selection.product[3]]
+                        .filter(Boolean)
+                        .join(" · ")
+                    : alias}
               </span>
             </div>
           )}
@@ -225,8 +285,10 @@ export function Onboarding({
               role="search"
               onSubmit={(e) => {
                 e.preventDefault();
-                if (q && examples.length) select(examples[0]);
-                else browse(q, terms.length === 1 ? terms[0] : undefined);
+                if (q && examples.length && !used(examples[0]))
+                  select(examples[0]);
+                else if (terms.length === 1) selectTerm(terms[0]);
+                else browse(q);
               }}
             >
               <Search size={20} />
@@ -249,7 +311,24 @@ export function Onboarding({
               )}
             </form>
             <div className="setupLine">
-              <h2>{q ? "Search results" : "Featured medications"}</h2>
+              {q ? (
+                <h2>Search results</h2>
+              ) : (
+                <div className="exampleTabs">
+                  <button
+                    aria-pressed={!peptides}
+                    onClick={() => showPeptides(false)}
+                  >
+                    Featured
+                  </button>
+                  <button
+                    aria-pressed={peptides}
+                    onClick={() => showPeptides(true)}
+                  >
+                    Peptides
+                  </button>
+                </div>
+              )}
               <button onClick={() => browse(q)}>
                 Full library <ArrowRight size={15} />
               </button>
@@ -257,25 +336,38 @@ export function Onboarding({
             <div className="setupResults">
               {examples.map((d) => {
                 const [title, subtitle] = exampleName(d);
+                const ingredients = d.selection?.ids
+                  .map((id) => library?.ingredients[id])
+                  .join(" + ");
                 return (
-                  <button key={d.name} onClick={() => select(d)}>
+                  <button
+                    disabled={used(d)}
+                    key={d.name}
+                    onClick={() => select(d)}
+                  >
                     <Specimen drug={d} images={images} />
                     <span>
                       <b>{title}</b>
-                      <small>{subtitle}</small>
+                      <small>
+                        {d.category === "Investigational"
+                          ? "Research only"
+                          : ingredients === title.toLowerCase()
+                            ? "GLP-1 · Injection"
+                            : ingredients || subtitle}
+                      </small>
                     </span>
                     <ChevronRight size={16} />
                   </button>
                 );
               })}
               {terms.slice(0, Math.max(2, 10 - examples.length)).map((t) => (
-                <button key={t[0]} onClick={() => browse(q, t)}>
+                <button key={t[0]} onClick={() => selectTerm(t)}>
                   <Layers size={20} />
                   <span>
                     <b>{simpleName(t[0])}</b>
                     <small>
-                      {t[2]} · {t[3].length}{" "}
-                      {t[3].length === 1 ? "form" : "forms"}
+                      {routeName(t[2])} · {t[3].length}{" "}
+                      {t[3].length === 1 ? "product" : "products"}
                     </small>
                   </span>
                   <ChevronRight size={16} />
@@ -294,6 +386,13 @@ export function Onboarding({
               predict your response.
             </p>
           </>
+        ) : planning ? (
+          <JourneyPlan
+            plan={plan}
+            library={library}
+            counts={counts}
+            setCounts={setCounts}
+          />
         ) : (
           <form
             className="setupProfile"

@@ -22,6 +22,12 @@ The [RxTerms December 2026 release](https://lhncbc.nlm.nih.gov/MOR/RxTerms/) sup
 
 We also link active ingredients to [FDA pharmacologic class indexing documents](https://dailymed.nlm.nih.gov/dailymed/spl-resources-all-indexing-files.cfm) via the versioned label and class mappings. A label may cover a kit with several different medicines. To exclude unrelated components, each indexed substance must match an ingredient of the selected product by name, ignoring letter case. This excludes some aliases and salts. The **Model and sources** dialog lists document IDs, versions, and an example linked label for each match. Class, mechanism and physiologic effect terms describe substances. Their presence alone supplies no basis for a concentration curve, organ exposure or an interaction warning.
 
+## How does the app choose a route?
+
+The [route picker](src/delivery.ts) groups products with the same complete set of RxNorm ingredients. A matching set alone cannot establish clinical equivalence. Simple search groups same-name results and favors a common form when supported. Explicit product selections win. In the absence of a supported majority, the guided example or a listed form provides the starting view. All matching forms remain available.
+
+For 151 single ingredients with several listed routes, [the generated defaults](src/routeDefaults.ts) use AHRQ's [2024 MEPS prescribed medicines file HC-254A](https://meps.ahrq.gov/data_stats/download_data_files_detail.jsp?cboPufNumber=HC-254A). The [generator](scripts/route_defaults.py) matches generic names exactly ignoring case, requires at least 30 positive-weight events and maps recognizable dosage forms to RxTerms groups. A group must account for over half of weighted events, including ambiguous forms in the denominator. See the [MEPS codebook](https://meps.ahrq.gov/mepsweb/data_stats/download_data_files_codebook.jsp?PUFId=H254A&prfricon=yes&sortBy=Description) for RXDRGNAM, RXFORM and PERWT24F. This descriptive US survey heuristic does not rank injection sites, brands, strengths or nonprescription purchases. Only the ingredient-to-route mapping ships with the app.
+
 ## What does a pair mean?
 
 The index covers **21,304 distinct unordered ingredient pairs** involving 1,072 ingredient identifiers. At least one indexed ingredient appears in 5,575 directory entries. This does not mean all combinations of those entries are covered. The app compares ingredients across all selected products, including previous and future ones. Shared ingredients are displayed separately.
@@ -52,8 +58,10 @@ mkdir -p ../kinetiq-source
     curl -fSLO "https://dailymed-data.nlm.nih.gov/public-release-files/$file.zip"
   done
   curl -fSLO https://www.dmp.no/globalassets/documents/om-oss/distribusjon-av-legemiddeldata/fest/festfiler/fest251.zip
+  curl -fSLO https://meps.ahrq.gov/data_files/pufs/h254a/h254adat.zip
 )
 python3 -B scripts/prepare_directory.py ../kinetiq-source
+python3 -B scripts/route_defaults.py ../kinetiq-source/h254adat.zip
 python3 -B scripts/build_atlas.py ../kinetiq-source
 node --experimental-strip-types scripts/coverage.mjs
 npm test

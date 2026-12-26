@@ -51,7 +51,8 @@ test("The clock lands on exact boundaries, supports rewinding and stays at the f
     assert.equal(locate(stages, t).progress, 1);
     assert.equal(locate(stages, t + 1).index, stages.length - 1);
     assert.equal(locate(stages, -1).progress, 0);
-    if (!drug.peak) assert.ok(!stages.some((s) => s.interior === "vessel"));
+    if (!drug.peak && drug.category !== "Investigational")
+      assert.ok(!stages.some((s) => s.interior === "vessel"));
   }
 });
 test("Guided peptide scenes bypass swallowing, including matching directory injectables", () => {
@@ -66,7 +67,15 @@ test("Guided peptide scenes bypass swallowing, including matching directory inje
     assert.ok(scenes.some((s) => s.organ === "Pancreas"));
     assert.ok(!scenes.some((s) => s.interior === "passage"));
   }
-  assert.equal(journey(guide("Retatrutide"))[0].interior, "suspension");
+  const research = journey(guide("Retatrutide"), library, "Thigh");
+  assert.equal(research[0].site, "Thigh");
+  assert.match(research[0].caption, /investigational/i);
+  assert.deepEqual(
+    research.map((s) => s.interior ?? s.organ),
+    ["depot", "vessel", "receptor", "Pancreas", "Liver", "Brain", "suspension"],
+  );
+  assert.match(research.at(-1).caption, /under study/);
+  assert.deepEqual(guide("Retatrutide").doses, []);
 });
 test("All product options have a finite journey and unsupported routes do not inherit organs", () => {
   let total = 0;
@@ -81,10 +90,27 @@ test("All product options have a finite journey and unsupported routes do not in
         assert.equal([s.route, s.interior, s.organ].filter(Boolean).length, 1);
         assert.ok(s.caption && !s.caption.includes("undefined"));
         if (s.interior === "passage") assert.equal(route, "Digestive tract");
-        if (s.organ || s.interior === "depot" || s.interior === "vessel") {
-          assert.equal(route, "Injection");
-          assert.ok(["1991302", "2601723"].includes(term[1][0]));
-          assert.equal(term[1].length, 1);
+        if (s.organ || ["depot", "receptor", "vessel"].includes(s.interior)) {
+          const ingredients = [...term[1]].sort().join("|");
+          if (route === "Digestive tract") {
+            assert.equal(ingredients, "1991302");
+            assert.equal(term[2], "Oral Pill");
+            assert.notEqual(s.interior, "depot");
+          } else {
+            assert.equal(route, "Injection");
+            assert.ok(
+              [
+                "1991302",
+                "2601723",
+                "60548",
+                "475968",
+                "1551291",
+                "274783",
+                "1440051|274783",
+                "1670007|475968",
+              ].includes(ingredients),
+            );
+          }
         }
       }
       total++;

@@ -1,0 +1,313 @@
+import { useMemo, useState } from "react";
+import {
+  ArrowRight,
+  Check,
+  ChevronDown,
+  MapPin,
+  Network,
+  Plus,
+  ShieldAlert,
+  Trash2,
+  TriangleAlert,
+} from "lucide-react";
+import { drugKey, tabletModel, type LibraryData } from "./atlas";
+import {
+  commonRoute,
+  deliveryRoute,
+  regionOf,
+  regions,
+  routeName,
+  variants,
+  type Region,
+} from "./delivery";
+import { journey } from "./journey";
+import { exampleName } from "./setup";
+import type { Drug, Entry } from "./science";
+
+export type Plan = {
+  index: number;
+  list: Entry[];
+  choose: (i: number) => void;
+  change: (d: Drug) => void;
+  locate: (site: Region) => void;
+  remove: () => void;
+  add: () => void;
+  checks: () => void;
+  known: number;
+  libraryFailed: boolean;
+  next: () => void;
+};
+function subtitle(d: Drug) {
+  if (!d.selection) return exampleName(d)[1] + " · Guided";
+  const [, description] = d.selection.product;
+  return d.name + " · " + description.replace(/\s*\[[^\]]+\]$/, "");
+}
+
+export function JourneyPlan({
+  plan,
+  library,
+  counts,
+  setCounts,
+}: {
+  plan: Plan;
+  library?: LibraryData;
+  counts: Record<string, string>;
+  setCounts: (counts: Record<string, string>) => void;
+}) {
+  const { index, list, change } = plan;
+  const item = list[index],
+    drug = item.drug,
+    key = drugKey(drug);
+  const site = regionOf(item);
+  const route = deliveryRoute(drug);
+  const routes = useMemo(() => variants(drug, library), [drug, library]);
+  const choices = routes.get(route)!;
+  const chapters = useMemo(
+    () => journey(tabletModel(drug)?.drug ?? drug, library, site),
+    [drug, library, site],
+  );
+  const isResearch = drug.category === "Investigational";
+  const [stopped, stop] = useState(false);
+  const used = (d: Drug) =>
+    list.some((m, i) => i !== index && drugKey(m.drug) === drugKey(d));
+  const units = list
+    .filter(({ drug }) => deliveryRoute(drug) === "Oral Pill")
+    .map(({ drug }) => Number(counts[drugKey(drug)] ?? 1));
+  const invalid = units.some((n) => !Number.isInteger(n) || n < 1);
+  const outside = units.some((n) => n > 1);
+  const chooseRoute = (r: string) => {
+    if (r === route) return;
+    const available = routes.get(r)?.filter((d) => !used(d)) ?? [];
+    const candidate =
+      available.find((d) => d.name === drug.name) ?? available[0];
+    if (candidate) change(candidate);
+  };
+  if (stopped && outside)
+    return (
+      <div className="safetyStop" role="alert">
+        <ShieldAlert size={34} />
+        <h2>Simulation stopped</h2>
+        <p>
+          {list
+            .map(
+              ({ drug }) =>
+                exampleName(drug)[0] +
+                (deliveryRoute(drug) === "Oral Pill"
+                  ? " × " + (counts[drugKey(drug)] ?? 1)
+                  : ""),
+            )
+            .join(" + ")}
+        </p>
+        <p>
+          This scenario exceeds the single-unit model. Kinetiq can’t predict
+          overdose, survival or a safe amount.
+        </p>
+        <p>
+          If someone may have taken too much, contact a poison center
+          immediately. In the US, call{" "}
+          <a href="tel:18002221222">1-800-222-1222</a>. For trouble breathing,
+          seizures, collapse or inability to wake, call emergency services now.
+        </p>
+        <a
+          href="https://www.poison.org/first-aid-for-poisonings"
+          target="_blank"
+          rel="noreferrer"
+        >
+          Poison Control guidance
+        </a>
+        <button
+          className="setupStart"
+          onClick={() => {
+            setCounts({});
+            stop(false);
+          }}
+        >
+          Reset quantities
+        </button>
+      </div>
+    );
+  const options = Array.from(routes.keys());
+  return (
+    <div className="planner">
+      <div className="setupLine">
+        <h2>
+          Medications <span>{list.length}</span>
+        </h2>
+        <button onClick={plan.add}>
+          <Plus size={16} />
+          Add medication
+        </button>
+      </div>
+      <div className="roster">
+        {list.map(({ drug: d }, i) => (
+          <button
+            key={drugKey(d)}
+            aria-pressed={i === index}
+            onClick={() => plan.choose(i)}
+          >
+            <span>{i + 1}</span>
+            {exampleName(d)[0]}
+            {list.some((other, j) => i !== j && other.drug.name === d.name) &&
+              " · " + routeName(deliveryRoute(d))}
+            {counts[drugKey(d)] && counts[drugKey(d)] !== "1" && (
+              <em>×{counts[drugKey(d)]}</em>
+            )}
+          </button>
+        ))}
+        {list.length > 1 && (
+          <button
+            className="discard"
+            aria-label={"Remove " + drug.name}
+            onClick={plan.remove}
+          >
+            <Trash2 size={16} />
+          </button>
+        )}
+      </div>
+      {list.length > 1 && (
+        <button className="reviewPairs" onClick={plan.checks}>
+          <Network size={16} />
+          {plan.known
+            ? plan.known +
+              (plan.known === 1 ? " pair to review" : " pairs to review")
+            : "Check interactions"}
+          <ArrowRight size={14} />
+        </button>
+      )}
+      <div className="setupLine">
+        <h2>
+          Route{" "}
+          {commonRoute(drug) === route && options.length > 1 && (
+            <span title="Most common mapped form in the 2024 US prescription survey">
+              US survey · most common
+            </span>
+          )}
+        </h2>
+        <small>
+          {chapters.length} {chapters.length === 1 ? "scene" : "scenes"} ·{" "}
+          {chapters.reduce((n, s) => n + s.seconds, 0)} sec
+        </small>
+      </div>
+      {options.length <= 4 ? (
+        <div className="routePills">
+          {options.map((r) => (
+            <button
+              key={r}
+              aria-pressed={route === r}
+              disabled={routes.get(r)!.every(used)}
+              onClick={() => chooseRoute(r)}
+            >
+              {route === r && <Check size={15} />}
+              {routeName(r)}
+            </button>
+          ))}
+        </div>
+      ) : (
+        <div className="planSelect">
+          <select
+            aria-label="Route"
+            value={route}
+            onChange={(e) => chooseRoute(e.target.value)}
+          >
+            {options.map((r) => (
+              <option key={r} value={r} disabled={routes.get(r)!.every(used)}>
+                {routeName(r)}
+              </option>
+            ))}
+          </select>
+          <ChevronDown size={16} />
+        </div>
+      )}
+      {!library && (
+        <p role="status">
+          {plan.libraryFailed
+            ? "Other products and routes are unavailable. Open the full library to retry."
+            : "Loading other products and routes…"}
+        </p>
+      )}
+      {choices.length === 1 && drug.selection && (
+        <p>{drug.selection.product[1]}</p>
+      )}
+      {choices.length > 1 && (
+        <div className="planSelect">
+          <select
+            aria-label="Product and form"
+            value={key}
+            onChange={(e) =>
+              change(choices.find((d) => drugKey(d) === e.target.value)!)
+            }
+          >
+            {choices.map((d) => (
+              <option value={drugKey(d)} key={drugKey(d)} disabled={used(d)}>
+                {subtitle(d)}
+              </option>
+            ))}
+          </select>
+          <ChevronDown size={16} />
+        </div>
+      )}
+      {site && (
+        <>
+          <div className="setupLine">
+            <h2>{isResearch ? "Research view" : "Injection region"}</h2>
+            <small>Camera location</small>
+          </div>
+          <div className="routePills regions">
+            {regions.map((r) => (
+              <button
+                key={r}
+                aria-pressed={r === site}
+                onClick={() => plan.locate(r)}
+              >
+                <MapPin size={15} />
+                {r}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      {route === "Oral Pill" && (
+        <div className="unitChoice">
+          <label htmlFor="units">
+            Units in scenario<small>One unit per journey</small>
+          </label>
+          <input
+            type="number"
+            id="units"
+            min={1}
+            step={1}
+            inputMode="numeric"
+            value={counts[key] ?? "1"}
+            onChange={(e) => setCounts({ ...counts, [key]: e.target.value })}
+          />
+        </div>
+      )}
+      <p className={"setupNote" + (outside || isResearch ? " caution" : "")}>
+        {outside || isResearch ? (
+          <TriangleAlert size={17} />
+        ) : (
+          <MapPin size={16} />
+        )}
+        {invalid
+          ? "Enter a positive whole number for each medication."
+          : outside
+            ? "This scenario is outside the model. Review it before continuing."
+            : isResearch
+              ? "Retatrutide is investigational. This hypothetical scene shows no dose or injection technique."
+              : site
+                ? "The region sets the opening shot. The simulation does not predict differences in absorption by site."
+                : route === "Injectable"
+                  ? "This product has no verified region in the simulator. The scene uses a general injection marker."
+                  : "Explore forms with the same ingredients. Products and strengths may differ. The simulation is for education only."}
+      </p>
+      <button
+        className="setupStart"
+        disabled={invalid}
+        onClick={outside ? () => stop(true) : plan.next}
+      >
+        {outside ? "Review scenario" : "Continue to profile"}{" "}
+        <ArrowRight size={17} />
+      </button>
+    </div>
+  );
+}

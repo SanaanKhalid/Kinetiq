@@ -61,6 +61,24 @@ export function soundscape() {
         0.32,
       );
     },
+    cue(binding: boolean) {
+      // A short, pitched swell marks a change of scale.
+      const t = context.currentTime;
+      for (const hz of binding ? [392, 587, 784] : [196, 294]) {
+        const tone = context.createOscillator(),
+          level = context.createGain();
+        tone.frequency
+          .setValueAtTime(hz * 0.95, t)
+          .exponentialRampToValueAtTime(hz, t + 0.21);
+        level.gain
+          .setValueAtTime(0, t)
+          .linearRampToValueAtTime(0.038, t + 0.06)
+          .exponentialRampToValueAtTime(0.0001, t + 1.12);
+        tone.connect(level).connect(output);
+        tone.start(t);
+        tone.stop(t + 1.14);
+      }
+    },
     close() {
       window.clearInterval(beat);
       output.gain.setTargetAtTime(0, context.currentTime, 0.016);

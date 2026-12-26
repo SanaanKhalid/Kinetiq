@@ -80,6 +80,8 @@ import {
 } from "./Onboarding";
 import { profileFields } from "./setup";
 import "./onboarding.css";
+import { deliverySources, modelEntry, regionOf, type Region } from "./delivery";
+import "./plan.css";
 
 const hours = (value: number) =>
   value >= 48 ? +(value / 24).toFixed(1) + " days" : value + " h";
@@ -406,6 +408,8 @@ function ticks(span: number, n: number) {
 function App() {
   const state = useAtlas();
   const [setup, setSetup] = useState<SetupStep | null>("medication");
+  const [adding, setAdding] = useState(false);
+  const [configured, configure] = useState(false);
   const [selectedTerm, setSelectedTerm] = useState<Term>();
   const [advanced, setAdvanced] = useState(false);
   const [overlay, setOverlay] = useState(false);
@@ -467,17 +471,36 @@ function App() {
     select(null);
     setMode("Anatomy");
   }
-  function switchMedication(d: Drug) {
-    const value = d === initial.drug ? initial : entry(d);
+  function switchMedication(d: Drug, preserveSite = false) {
+    const value = modelEntry(d);
+    if (preserveSite && item.site) value.site = item.site;
     assign(list.map((e, i) => (i === index ? value : e)));
     choose(index);
     seek(0);
-    horizon((tabletModel(d)?.drug ?? d).half >= 13 ? 168 : 24);
+    const duration = (tabletModel(d)?.drug ?? d).half >= 13 ? 168 : 24;
+    horizon(list.length > 1 ? Math.max(span, duration) : duration);
     show("");
   }
   function selectExample(d: Drug) {
-    switchMedication(d);
-    setSetup("profile");
+    if (adding) {
+      assign([...list, modelEntry(d)]);
+      choose(list.length);
+      seek(0);
+      if ((tabletModel(d)?.drug ?? d).half >= 13) horizon(Math.max(168, span));
+      setAdding(false);
+      show("");
+    } else switchMedication(d);
+    setSetup("route");
+  }
+  function editJourney(addNew = false) {
+    play(false);
+    choose(index);
+    setAdding(addNew);
+    setSetup(addNew ? "medication" : "route");
+    show("");
+  }
+  function locate(site: Region) {
+    assign(list.map((e, i) => (i === index ? { ...e, site } : e)));
   }
   function prepare(d: Drug) {
     play(false);
@@ -541,7 +564,8 @@ function App() {
         "app " +
         (advanced ? "advanced" : "simple") +
         (overlay ? " overlay" : "") +
-        (setup ? " settingUp" : "")
+        (setup ? " settingUp" : "") +
+        (setup === "route" ? " planningRoute" : "")
       }
     >
       <header className="top" inert={overlay}>
@@ -582,6 +606,8 @@ function App() {
               play(false);
               select(null);
               setSetup(null);
+              configure(true);
+              setAdding(false);
               setAdvanced(!advanced);
             }}
           >
@@ -843,6 +869,27 @@ function App() {
               ? (start, status) => (
                   <Onboarding
                     step={setup}
+                    existing={configured}
+                    adding={adding}
+                    plan={{
+                      list,
+                      index,
+                      known,
+                      libraryFailed: state.failed,
+                      choose,
+                      locate,
+                      change: (d) => switchMedication(d, true),
+                      add: () => editJourney(true),
+                      checks: () => open("Interactions"),
+                      remove: () => {
+                        assign(list.filter((_, i) => i !== index));
+                        choose(Math.max(0, index - 1));
+                      },
+                      next: () => {
+                        choose(0);
+                        setSetup("profile");
+                      },
+                    }}
                     drug={drug}
                     select={selectExample}
                     browse={(query, term) => {
@@ -854,8 +901,12 @@ function App() {
                     images={thumbs}
                     profile={profile}
                     update={save}
-                    back={() => setSetup("medication")}
+                    back={() => {
+                      setAdding(false);
+                      setSetup(setup === "route" ? "medication" : "route");
+                    }}
                     start={() => {
+                      configure(true);
                       setSetup(null);
                       start();
                     }}
@@ -864,6 +915,11 @@ function App() {
                 )
               : undefined
           }
+          site={regionOf(item)}
+          planning={setup === "route"}
+          locate={locate}
+          playlist={{ list, index, choose }}
+          editJourney={editJourney}
           pause={() => play(false)}
           simple={!advanced}
           name={drug.name}
@@ -882,7 +938,6 @@ function App() {
           }
           library={state.atlas?.library}
           images={thumbs}
-          change={() => open("Change medication")}
           sources={() => open("Model and sources")}
           overlay={setOverlay}
           {...{ audio, toggleAudio }}
@@ -1119,7 +1174,7 @@ function App() {
           {dialog === "Select medication" && (
             <Library
               state={state}
-              list={[]}
+              list={adding ? list : list.filter((_, i) => i !== index)}
               add={selectExample}
               initialQuery={searchFor}
               initialTerm={selectedTerm}
@@ -1150,7 +1205,7 @@ function App() {
               <Library
                 state={state}
                 list={list}
-                add={switchMedication}
+                add={selectExample}
                 initialQuery=""
               />
             </>
@@ -1282,10 +1337,7 @@ function App() {
               state={state}
               results={interactions}
               drug={drug}
-              add={() => {
-                setAdvanced(true);
-                add();
-              }}
+              add={advanced ? add : () => editJourney(true)}
             />
           )}
           {dialog === "Model and sources" && (
@@ -1403,6 +1455,17 @@ function App() {
                     <Source href={url}>{title}</Source>
                   </div>
                 ))}
+              <h3>Delivery and peptide journeys</h3>
+              <p>
+                Region markers are illustrative. The receptor is a schematic,
+                not a structural model. A medication’s route can change its
+                journey without providing an exposure curve.
+              </p>
+              {deliverySources.map(([title, url]) => (
+                <div className="term" key={url}>
+                  <Source href={url}>{title}</Source>
+                </div>
+              ))}
               <h3>3D anatomy</h3>
               <p>
                 Adapted from BodyParts3D and the Human Reference Atlas via Human
@@ -1415,9 +1478,11 @@ function App() {
             <>
               <h3>Start a simulation</h3>
               <p>
-                Select a medication and enter an adult profile or use the
-                sample. Start simulation opens its journey. The profile changes
-                the illustration only. It cannot predict a personal response.
+                Select a medication, choose a route and, where available, tap a
+                region on the body. Add medication queues another journey. Check
+                interactions to review pairs. Enter an adult profile or use the
+                sample and choose Start simulation. The profile changes the
+                illustration only. It cannot predict a personal response.
               </p>
               <h3>Explore the body</h3>
               <p>
@@ -1429,9 +1494,12 @@ function App() {
               <p>
                 Choose Follow dose to travel with a medication. Select any stage
                 to jump to it, or drag the scene to look around. Use the arrows
-                to change stages and Escape to leave. Gold particles mark the
-                route. Journey time is independent of the model clock. If
-                reduced motion is enabled, press Play to begin.
+                to change stages, H to hide or show controls and Escape to
+                leave. Switch medications at the top or let the journeys play in
+                order. Each plays separately. The simulation cannot predict
+                combined effects. Gold particles mark the route. Journey time is
+                independent of the model clock. If reduced motion is enabled,
+                press Play to begin.
               </p>
               <h3>Advanced mode</h3>
               <p>

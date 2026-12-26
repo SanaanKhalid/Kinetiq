@@ -2,6 +2,7 @@ import * as T from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import type { Profile, Location, Drug } from "../science";
 import type { RouteView } from "../atlas";
+import { peptideName, type Region } from "../delivery";
 import type { Shot } from "../journey";
 import { illustrations, disposeTree } from "./objects";
 import { vertexShader, fragmentShader, tissue, creases } from "./materials";
@@ -13,6 +14,8 @@ export type Mode = (typeof modes)[number];
 export type Options = {
   simple: boolean;
   preview: boolean;
+  site?: Region;
+  planning: boolean;
   drug: Drug;
   imprint: string;
   directory?: RouteView;
@@ -174,6 +177,43 @@ export function createScene(
   function approach(shot: Shot | null) {
     return shot?.stage.interior === "passage" && shot.progress < 0.25;
   }
+  const siteAnchor = (region: Region): [number, number, number] => {
+    const female = options.profile.sex === "Female";
+    switch (region) {
+      case "Upper arm":
+        return female ? [0.256, 1.264, -0.015] : [0.225, 1.264, -0.024];
+      case "Abdomen":
+        return [-0.067, 1.052, female ? 0.105 : 0.088];
+      case "Thigh":
+        return [female ? 0.132 : 0.105, 0.657, 0.067];
+    }
+  };
+  const pulse = new T.Mesh(
+    new T.PlaneGeometry(1, 1),
+    new T.ShaderMaterial({
+      transparent: true,
+      depthTest: false,
+      depthWrite: false,
+      blending: T.AdditiveBlending,
+      uniforms: { phase: { value: 0 } },
+      vertexShader: `varying vec2 xy;
+      void main(){xy=uv-.5;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+      fragmentShader: `varying vec2 xy;
+      uniform float phase;
+      void main(){
+        float d=length(xy), a=atan(xy.y,xy.x);
+        float sweep=fract(phase*3.);
+        float wave=exp(-abs(d-.14-.27*sweep)*120.)*(1.-sweep);
+        float tick=smoothstep(.84,.94,cos(36.*a-3.*phase));
+        float ring=exp(-abs(d-.145)*280.)+tick*exp(-abs(d-.19)*63.);
+        float glow=exp(-d*d*48.)+.86*exp(-d*d*1400.);
+        vec3 c=vec3(1.,.43,.068)*glow+vec3(1.,.9,.54)*ring+vec3(.09,.78,1.)*wave;
+        gl_FragColor=vec4(c,(1.-smoothstep(.33,.5,d))*(1.-smoothstep(.78,1.,phase))*smoothstep(.01,.19,max(c.r,c.b)));
+      }`,
+    }),
+  );
+  pulse.renderOrder = 20;
+  scene.add(pulse);
   function prepare() {
     const { mode, profile, sites, shot } = options;
     const focus = shot ? shot.stage.organ : options.focus;
@@ -276,7 +316,21 @@ export function createScene(
               )
             : Math.max(1.28 * height, (0.76 * width) / ratio)) /
       (shot ? 1 : zoom);
+    const selecting = options.planning && options.site && !shot;
+    const region = shot?.stage.site;
+    if (selecting)
+      view = Math.max(
+        1.51 * height,
+        ((profile.sex === "Female" ? 1.13 : 0.92) * width) / ratio,
+      );
     const entering = approach(shot);
+    if (region) {
+      const t = progress / 0.4;
+      const push = T.MathUtils.smootherstep(t, 0.08, 1);
+      view = T.MathUtils.lerp(1.48, 0.074, push) * Math.max(width, height);
+      anatomy.rotation.y =
+        -0.47 + (region === "Upper arm" ? -0.98 : 0.42) * push + look.x;
+    }
     if (entering) {
       const push = T.MathUtils.smootherstep(progress * 4, 0, 1);
       view = T.MathUtils.lerp(0.68, 0.088, push) * Math.max(width, height);
@@ -288,6 +342,13 @@ export function createScene(
     camera.bottom = -view / 2;
     camera.updateProjectionMatrix();
     head.set(0, full ? 0.86 : overview ? 1.255 : 1.22, 0);
+    if (selecting) head.y = 1.064;
+    if (region) {
+      const push = T.MathUtils.smootherstep(progress / 0.4, 0, 0.74);
+      head
+        .set(0, 1.045, 0)
+        .lerp(p.fromArray(siteAnchor(region)), 0.25 + 0.75 * push);
+    }
     if (focus) head.fromArray(anchors[focus]);
     if (focus === "Arteries") head.set(0, 1.1, 0);
     if (focus === "Kidneys" || focus === "Liver" || focus === "Intestines")
@@ -304,6 +365,29 @@ export function createScene(
     );
     anatomy.updateMatrixWorld();
     camera.updateMatrixWorld();
+    pulse.visible = !!region;
+    if (region) {
+      pulse.position
+        .fromArray(siteAnchor(region))
+        .applyMatrix4(anatomy.matrixWorld);
+      pulse.material.uniforms.phase.value = progress / 0.4;
+      pulse.scale.setScalar(0.35 * Math.max(width, height));
+    }
+    if (selecting) {
+      host.querySelectorAll<HTMLElement>("[data-region]").forEach((el) => {
+        const center = p
+          .fromArray(siteAnchor(el.dataset.region as Region))
+          .applyMatrix4(anatomy.matrixWorld)
+          .project(camera);
+        el.style.left = ((1 + center.x) * w) / 2 + "px";
+        el.style.top = ((1 - center.y) * h) / 2 + "px";
+        const space = (w * (1 - Math.abs(center.x))) / 2;
+        el.classList.toggle(
+          "toLeft",
+          space > 172 ? center.x < 0 : center.x > 0,
+        );
+      });
+    }
     labels.clear();
     markers();
     const edges = [-100, -100];
@@ -459,13 +543,16 @@ export function createScene(
     dirty = false;
     const shot = options.shot;
     const entering = approach(shot);
-    if (shot?.stage.interior && !entering) {
+    const dive = shot?.stage.site && shot.progress < 0.4;
+    if (shot?.stage.interior && !entering && !dive) {
       interior ??= createInterior(renderer);
       interior.render(
         shot.stage.interior,
         shot.stage.interior === "passage"
           ? (shot.progress - 0.25) / 0.75
-          : shot.progress,
+          : shot.stage.site
+            ? (shot.progress - 0.4) / 0.6
+            : shot.progress,
         options.drug,
         options.imprint,
         look,
@@ -476,12 +563,19 @@ export function createScene(
     const kind = shot?.stage.route ?? options.directory;
     const digestive = kind ? kind === "Digestive tract" : options.oral;
     track.visible =
-      !options.preview &&
+      (!options.preview || options.planning) &&
       options.mode === "Anatomy" &&
       digestive &&
       !options.focus &&
       !shot &&
       (options.simple || options.elapsed >= 0);
+    const gastricOnly =
+      options.oral && peptideName(options.drug) === "Semaglutide";
+    if (track.visible || entering)
+      for (const line of track.children) {
+        const geo = (line as T.Mesh).geometry;
+        geo.setDrawRange(0, gastricOnly ? 86 * 8 * 6 : Infinity);
+      }
     bead.visible = entering;
     if (entering) {
       route.getPoint(shot!.progress * 1.2, bead.position);
@@ -501,6 +595,13 @@ export function createScene(
           route.getPoint(Math.max(0, shot!.progress * 1.2 - a * 0.09), p);
           p.x += 0.005 * Math.sin(i * 7);
           p.y += 0.004 * Math.cos(i * 5);
+        } else if (shot?.stage.site) {
+          p.fromArray(siteAnchor(shot.stage.site));
+          const spread = 0.009 + 0.065 * clock;
+          const angle = i * 2.4 + clock * 7;
+          p.x += Math.cos(angle) * Math.sqrt(a) * spread;
+          p.y += Math.sin(angle) * Math.sqrt(a) * spread;
+          p.z += 0.051 * Math.cos(i * 16) * (1 - clock);
         } else if (mesh) {
           const idx = Math.floor(((i * 0.3231) % 1) * mesh.count);
           p.fromBufferAttribute(mesh, idx);
@@ -517,7 +618,7 @@ export function createScene(
           p.x += Math.cos(i * 1.7 + clock * 3) * radius;
           p.y += Math.sin(i * 1.7 + clock * 3) * radius;
         } else if (digestive) {
-          route.getPoint(a, p);
+          route.getPoint(gastricOnly ? a * 0.72 : a, p);
           p.x += 0.003 * Math.sin(i * 32);
           p.y += 0.003 * Math.cos(i * 13);
         } else if (options.sites.length) {
@@ -673,7 +774,7 @@ export function createScene(
           previous.preview !== next.preview)
       )
         reset();
-      if (previous?.shot && (!next.shot || previous.drug !== next.drug)) {
+      if (previous?.shot && !next.shot) {
         interior?.dispose();
         interior = undefined;
       }
@@ -705,6 +806,7 @@ export function createScene(
       skeleton.dispose();
       sparkle.dispose();
       points.dispose();
+      disposeTree(pulse);
       disposeTree(bead);
       disposeTree(track);
       interior?.dispose();
