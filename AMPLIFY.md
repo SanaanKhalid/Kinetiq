@@ -27,12 +27,22 @@ aws agent-toolkit list-installed-skills --agent codex --no-sign-request --query 
 3. We ran the tests, inspected the files and built the production bundle locally. With publication approved, we used the skill's prebuilt deployment workflow, `aws amplifygen3 deploy --prebuilt dist -e production`.
 4. Amplify verified the site returned HTTP 200. We also ran a fresh browser session against the public site to test its assets and controls.
 
-## Current deployment in US East (Ohio)
+## Automatic deployments in US East (Ohio)
 
-The Mac mini built commit `d91ede9` with Node.js 24 and deployed it using AWS CLI 2.44.8. The query below leaves out account identifiers and role details. It requires access to the owning account. Anyone can open the [public production site](https://kinetiq-dw8h5y.amplify.app) without AWS credentials.
+Amplify Gen 3 connects directly to [SanaanKhalid/Kinetiq](https://github.com/SanaanKhalid/Kinetiq). Pushes to `main` trigger the production build. Amplify runs `npm ci` and `npm run build`, then publishes `dist` to the [simulator](https://kinetiq-dw8h5y.amplify.app) and [landing page](https://kinetiq-dw8h5y.amplify.app/landing/). Other branches and pull requests do not trigger deployments. The [preview environment](https://preview-ooo2--kinetiq-dw8h5y.amplify.app) accepts manual builds.
+
+To check the active production deployment, run the following from the repository with credentials for the owning account.
 
 ```sh
-aws amplifygen3 deployment get --region us-east-2 -e production --id hr4a3ejxu9 --query '{App:AppName,Environment:EnvironmentName,Status:Status,Domain:DomainName,Completed:EndedAt}'
+aws amplifygen3 deployment get --region us-east-2 -e production
+```
+
+## Last manual production deployment
+
+The Mac mini built the immersive simulator at commit `9d7d704` with Node.js 24 and deployed it using AWS CLI 2.44.8 before automatic deployments were enabled.
+
+```sh
+aws amplifygen3 deployment get --region us-east-2 -e production --id cb29r0kvzl
 ```
 
 ```json
@@ -40,7 +50,7 @@ aws amplifygen3 deployment get --region us-east-2 -e production --id hr4a3ejxu9 
     "App": "kinetiq",
     "Environment": "production",
     "Status": "SUCCEEDED",
-    "Domain": "https://hr4a3ejxu9--kinetiq-dw8h5y.amplify.app",
-    "Completed": "2026-12-26T14:27:00.783000-06:00"
+    "Domain": "https://cb29r0kvzl--kinetiq-dw8h5y.amplify.app",
+    "Completed": "2026-12-26T16:01:59.475000-06:00"
 }
 ```
