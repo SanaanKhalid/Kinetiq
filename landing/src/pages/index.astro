@@ -1,9 +1,15 @@
 ---
 import "../style.css";
 
-const simulatorUrl = import.meta.env.DEV
-  ? (import.meta.env.PUBLIC_SIMULATOR_URL || "http://localhost:5173/")
-  : "/";
+const simulatorUrl = import.meta.env.PUBLIC_SIMULATOR_URL
+  || (import.meta.env.DEV ? "http://localhost:5173/" : "");
+if (!simulatorUrl) {
+  throw new Error("Set PUBLIC_SIMULATOR_URL to the deployed simulator URL before building the landing page.");
+}
+const simulatorAddress = new URL(simulatorUrl);
+if (simulatorAddress.protocol !== "https:" && !(import.meta.env.DEV && simulatorAddress.protocol === "http:")) {
+  throw new Error("PUBLIC_SIMULATOR_URL must use HTTPS in production.");
+}
 const description = "From dose to destination. Explore how medicines move through the body in Kinetiq’s interactive 3D simulator.";
 ---
 

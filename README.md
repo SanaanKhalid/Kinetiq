@@ -1,6 +1,6 @@
 # Kinetiq
 
-[Launch the 3D simulator](https://kinetiq-b195v0.amplify.app) · [Anatomy and data credits](public/credits.txt) · [MIT license](LICENSE) · [Agent Toolkit and deployment record](AMPLIFY.md)
+[Visit Kinetiq](https://kinetiq-b195v0.amplify.app) · [Anatomy and data credits](public/credits.txt) · [MIT license](LICENSE) · [Agent Toolkit and deployment record](AMPLIFY.md)
 
 Kinetiq is a visual way to teach how medicines move through the body. Rotate an anatomical model, isolate an organ, change a sample dose schedule, and inspect the evidence behind a medication pair. All scenario calculations and rendering happen in the browser.
 
@@ -43,24 +43,26 @@ npm test
 npm run dev
 ```
 
-The simulator runs at `http://localhost:5173/`. To work on the [Astro landing page](landing/README.md), start `npm run dev:landing` in a second terminal and open `http://localhost:4321/landing/`. **Enter simulation** opens the simulator.
+The simulator runs at `http://localhost:5173/`. To work on the [Astro landing page](landing/README.md), start `bun run dev:landing` in a second terminal and open `http://localhost:4321/`. **Enter simulation** opens the simulator.
 
-Build both with `npm run build` and inspect them with `npm run preview`. The preview serves the simulator at `/` and the landing page at `/landing/`. Tests check reference peaks, dose scaling, delayed starts, year-long recurrence against explicit sums, research and mechanism-only behavior, pair symmetry, and unknown coverage.
+Set `PUBLIC_SIMULATOR_URL` to the deployed simulator’s HTTPS address, then build both with `bun run build`. Preview the simulator with `bun run preview` and the landing page with `bun run preview:landing`. Each site is served at `/` on its own hostname. Tests check reference peaks, dose scaling, delayed starts, year-long recurrence against explicit sums, research and mechanism-only behavior, pair symmetry, and unknown coverage.
 
 ## AWS Amplify
 
 We installed the Amplify v3 skill for Codex with the AWS Agent Toolkit. We used the skill to initialize [amplify.jsonc](amplify.jsonc) as a frontend-only Gen 3 project and deploy the compiled Vite directory. There is no database, authentication service, paid API, or runtime credential. The [Basic hosting plan](https://aws.amazon.com/amplify/pricing/) costs $0 within its allowances. A resource can pause at its limit.
 
-The combined build writes the simulator to `dist/` first, then adds the static Astro page in `dist/landing/`. Deploy the whole `dist/` directory so the two share a domain.
+The simulator builds to `dist/app/` and the Astro landing page builds to `dist/landing/`. The main [Amplify configuration](amplify.jsonc) publishes the landing page. The [simulator configuration](amplify.app.jsonc) targets a separate app named `kinetiq-app`. Amplify assigns the simulator its own generated hostname. Use the hostname returned by AWS as `PUBLIC_SIMULATOR_URL` when building the landing page.
 
 To make your own deployment, install the latest AWS CLI v2, authenticate to your AWS account, and replace the app name in `amplify.jsonc` with a new name. Confirm it is unused before creating it. The commands below deploy an isolated preview.
 
 ```sh
 aws agent-toolkit add-skill --skill-name aws-amplify --agent codex
 aws amplifygen3 create
-npm run build
-aws amplifygen3 deploy --prebuilt dist
+bun run build:app
+aws amplifygen3 deploy --config amplify.app.jsonc --prebuilt dist/app --env preview
 ```
+
+After deploying the simulator to production, build the landing page with its production URL in `PUBLIC_SIMULATOR_URL`, then deploy `dist/landing` with the main `amplify.jsonc`. For deployments built by Amplify, also set `PUBLIC_SIMULATOR_URL` in the main app’s environment variables. Keep the previous deployment active until the destination simulator is reachable.
 
 ## Attribution
 

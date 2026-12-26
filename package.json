@@ -6,8 +6,11 @@
   "scripts": {
     "dev": "vite",
     "dev:landing": "astro dev --root landing",
-    "build": "tsc --noEmit && vite build && astro build --root landing",
-    "preview": "vite preview",
+    "build": "tsc --noEmit && vite build --outDir dist/app && astro build --root landing",
+    "build:app": "tsc --noEmit && vite build --outDir dist/app",
+    "build:landing": "astro build --root landing",
+    "preview": "vite preview --outDir dist/app",
+    "preview:landing": "astro preview --root landing",
     "test": "node --experimental-strip-types --test tests/*.test.mjs"
   },
   "dependencies": {

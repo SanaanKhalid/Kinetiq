@@ -1,0 +1,12 @@
+{
+  "name": "kinetiq-app",
+  "env": {
+    "production": {},
+    "preview": {}
+  },
+  "deploy": {
+    "install": "npm ci",
+    "build": "npm run build:app",
+    "output_directory": "dist/app"
+  }
+}
