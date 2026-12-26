@@ -40,11 +40,15 @@ npm test
 npm run dev
 ```
 
-Build the production site with `npm run build` and inspect it with `npm run preview`. Tests check reference peaks, dose scaling, delayed starts, year-long recurrence against explicit sums, research and mechanism-only behavior, pair symmetry, and unknown coverage.
+The simulator runs at `http://localhost:5173/`. To work on the [Astro landing page](landing/README.md), start `npm run dev:landing` in a second terminal and open `http://localhost:4321/landing/`. **Enter simulation** opens the simulator.
+
+Build both with `npm run build` and inspect them with `npm run preview`. The preview serves the simulator at `/` and the landing page at `/landing/`. Tests check reference peaks, dose scaling, delayed starts, year-long recurrence against explicit sums, research and mechanism-only behavior, pair symmetry, and unknown coverage.
 
 ## AWS Amplify
 
 We installed the Amplify v3 skill for Codex with the AWS Agent Toolkit. We used the skill to initialize [amplify.jsonc](amplify.jsonc) as a frontend-only Gen 3 project and deploy the compiled Vite directory. There is no database, authentication service, paid API, or runtime credential. The [Basic hosting plan](https://aws.amazon.com/amplify/pricing/) costs $0 within its allowances. A resource can pause at its limit.
+
+The combined build writes the simulator to `dist/` first, then adds the static Astro page in `dist/landing/`. Deploy the whole `dist/` directory so the two share a domain.
 
 To make your own deployment, install the latest AWS CLI v2, authenticate to your AWS account, and replace the app name in `amplify.jsonc` with a new name. Confirm it is unused before creating it. The commands below deploy an isolated preview.
 
@@ -56,5 +60,7 @@ aws amplifygen3 deploy --prebuilt dist
 ```
 
 ## Attribution
+
+[Adeen’s landing page](https://github.com/adeenr/kinetiq) retains its own [MIT license](landing/LICENSE). Its [credits](landing/README.md#licenses-and-credits) cover the MakeHuman mesh and Inter font.
 
 Original Kinetiq code is MIT licensed. The adapted 3D assets retain [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). They derive from BodyParts3D © The Database Center for Life Science and the HuBMAP Human Reference Atlas by Kristen Browne and Heidi Schlehlein, via [Human Atlas](https://github.com/slorksmo/Human-Atlas). See [credits and third-party notices](public/credits.txt) for modifications, data provenance and other licenses.

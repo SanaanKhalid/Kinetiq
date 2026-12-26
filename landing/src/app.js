@@ -1,3 +1,5 @@
+import { MESH } from "./model.js";
+
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const $=id=>document.getElementById(id);
 const back=$('back'),gc=$('c'),front=$('front'),b=back.getContext('2d'),x=front.getContext('2d'),gl=gc.getContext('webgl',{alpha:true,antialias:true});
@@ -98,7 +100,10 @@ curve.push(stops[stops.length-1].p);
 
 // ---------- state ----------
 const BOOT=still?0:2.2,SPEED=.45,TRAVEL=(stops.length-1)/SPEED,CYCLE=TRAVEL+1;
-let W,H,time=still?BOOT+9:0,prev=null,turn=0,paused=still,zoom=0,entering=false;
+let W,H,time=still?BOOT+9:0,prev=null,turn=0,zoom=0;
+let entryStarted = null;
+const enter = $('enter');
+const main = document.querySelector('main');
 const dust=Array.from({length:70},()=>[Math.random(),Math.random(),Math.random()]);
 
 function size(){
@@ -183,25 +188,39 @@ function draw(){
 
 function tick(ms){
   const dt=prev===null?0:Math.min((ms-prev)/1000,.05);prev=ms;
-  if(!paused){time+=dt;turn+=dt*.32}
-  if(entering){
-    zoom=Math.min(zoom+dt/(still?.01:1.3),1);
-    $('veil').style.opacity=Math.max((zoom-.55)/.45,0);
-    document.querySelector('main').style.opacity=1-Math.min(zoom*3,1);
-    if(zoom===1){entering=false;$('sim').classList.add('on');$('leave').focus()}
+  if(!still){time+=dt;turn+=dt*.32}
+  if (entryStarted !== null) {
+    zoom = Math.min(Math.max(ms - entryStarted, 0) / 1300, 1);
+    $('veil').style.opacity = Math.max((zoom - 0.55) / 0.45, 0);
+    main.style.opacity = 1 - Math.min(zoom * 3, 1);
+    if (zoom === 1) {
+      entryStarted = null;
+      location.assign(enter.href);
+    }
   }
   draw();requestAnimationFrame(tick);
 }
 
-// ---------- controls ----------
-addEventListener('keydown',e=>{
-  if(e.key==='Escape'&&$('sim').classList.contains('on'))leave();
+enter.addEventListener('click', event => {
+  if (still || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  entryStarted ??= performance.now();
 });
-function enter(){entering=true}
-function leave(){
-  zoom=0;$('sim').classList.remove('on');$('veil').style.opacity=0;document.querySelector('main').style.opacity=1;$('enter').focus();
+
+function resetEntry() {
+  entryStarted = null;
+  zoom = 0;
+  $('veil').style.opacity = '';
+  main.style.opacity = '';
+  enter.style.translate = '';
 }
-$('enter').onclick=enter;$('leave').onclick=leave;
+
+addEventListener('pageshow', event => {
+  if (event.persisted) resetEntry();
+});
+addEventListener('keydown', event => {
+  if (event.key === 'Escape' && entryStarted !== null) resetEntry();
+});
 
 // sliding underline
 const links=[...document.querySelectorAll('nav a')];
@@ -214,7 +233,10 @@ function route(){
   links.forEach(a=>a.hash==='#'+id?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   ink(current());
 }
-addEventListener('hashchange',route);
+addEventListener('hashchange', () => {
+  resetEntry();
+  route();
+});
 
 // title decodes on load
 function decode(el){
@@ -225,15 +247,15 @@ function decode(el){
   },45);
 }
 
-// magnetic buttons
-if(!still)addEventListener('pointermove',e=>{
-  if(e.pointerType!=='mouse')return;
-  for(const btn of [$('enter'),$('leave')]){
-    if(!btn.offsetParent&&btn.id==='enter')continue;
-    const r=btn.getBoundingClientRect(),now=getComputedStyle(btn).translate.split(' ').map(v=>parseFloat(v)||0);
-    const dx=e.clientX-(r.left-now[0]+r.width/2),dy=e.clientY-(r.top-(now[1]||0)+r.height/2);
-    btn.style.translate=Math.abs(dx)<r.width/2+80&&Math.abs(dy)<r.height/2+80?`${dx*.35}px ${dy*.45}px`:'0px 0px';
-  }
+if (!still) addEventListener('pointermove', event => {
+  if (event.pointerType !== 'mouse' || !enter.offsetParent) return;
+  const rect = enter.getBoundingClientRect();
+  const [x = 0, y = 0] = getComputedStyle(enter).translate.split(' ').map(value => parseFloat(value) || 0);
+  const dx = event.clientX - (rect.left - x + rect.width / 2);
+  const dy = event.clientY - (rect.top - y + rect.height / 2);
+  enter.style.translate = Math.abs(dx) < rect.width / 2 + 80 && Math.abs(dy) < rect.height / 2 + 80
+    ? `${dx * 0.35}px ${dy * 0.45}px`
+    : '0px 0px';
 });
 
 addEventListener('resize',()=>{size();route()});
@@ -241,4 +263,3 @@ size();route();
 document.fonts.ready.then(()=>ink(current()));
 if(!still)decode(document.querySelector('#home h1'));
 requestAnimationFrame(tick);
-

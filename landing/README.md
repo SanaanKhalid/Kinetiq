@@ -2,24 +2,28 @@
 
 **From dose to destination.**
 
-Landing page for Kinetiq, a concept for a 3D simulator that shows how medicines travel through the body. The simulator itself is not built yet.
+This Astro page introduces the [Kinetiq simulator](../README.md). It keeps the original WebGL animation, theme switch and keyboard navigation. **Enter simulation** links directly to the simulator. Visitors who prefer reduced motion skip the zoom transition.
 
-![Kinetiq preview](social-preview.png)
+![Kinetiq preview](public/social-preview.png)
 
 ## Run it
 
-Open `index.html` in a browser. There is no build step and nothing to install.
+Use Node.js 24 and [install dependencies at the repository root](../README.md#run-locally). Run all commands from that directory.
+
+- Start the simulator with `npm run dev` and Astro with `npm run dev:landing` in a second terminal. Open `http://localhost:4321/landing/`.
+- If Vite uses a different address, set `PUBLIC_SIMULATOR_URL` when starting Astro. The default development address is `http://localhost:5173/`.
+- For a production preview, run `npm run build` followed by `npm run preview`. Visit `/landing/` on the preview server and select **Enter simulation** to open `/`.
 
 ## Files
 
 | File | What it holds |
 |---|---|
-| `index.html` | Page structure |
-| `style.css` | Layout and type |
-| `app.js` | 3D rendering, dose path, theme toggle and interactions |
-| `model.js` | Packed 3D body mesh |
-| `inter.ttf` | Typeface |
-| `style-guide.html` | Logo, color, type and motion rules |
+| `src/pages/index.astro` | Page structure and simulator link |
+| `src/style.css` | Layout and type |
+| `src/app.js` | 3D rendering, dose path, theme toggle and interactions |
+| `src/model.js` | Packed 3D body mesh |
+| `public/inter.ttf` | Typeface and [license](public/Inter-OFL.txt) |
+| `public/style-guide.html` | Logo, color, type and motion rules |
 
 ## Licenses and credits
 

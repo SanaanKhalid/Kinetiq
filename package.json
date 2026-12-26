@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "dev:landing": "astro dev --root landing",
+    "build": "tsc --noEmit && vite build && astro build --root landing",
     "preview": "vite preview",
     "test": "node --experimental-strip-types --test tests/*.test.mjs"
   },
@@ -20,6 +21,7 @@
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "@types/three": "^0.180.0",
+    "astro": "^7.5.3",
     "typescript": "^5.9.3",
     "vite": "^7.3.0"
   }
