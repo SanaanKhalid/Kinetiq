@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kinetiq</title>
+<meta name="claude:search" content="Landing page for Kinetiq, a 3D drug simulator concept. A rotating holographic human body shows a glowing dose travelling from the mouth toward the brain. Black, white and red minimal design with a light and dark toggle, Home, Research and About views and an Enter Simulation button.">
+<meta name="description" content="From dose to destination.">
+<meta property="og:title" content="Kinetiq">
+<meta property="og:description" content="From dose to destination.">
+<meta name="theme-color" content="#050506">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' fill='%23050506'/%3E%3Cpath d='M14 8h20l6 6v20l-6 6H14l-6-6V14z' fill='none' stroke='%23f5f5f7' stroke-width='4'/%3E%3Cpath d='M22 30h6l4-7 5 17 3-8h6' fill='none' stroke='%23ff1f3d' stroke-width='4'/%3E%3C/svg%3E">
+<script>try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.mode='light'}catch(e){}</script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="back" aria-hidden="true"></canvas>
+<canvas id="c" aria-hidden="true"></canvas>
+<canvas id="front" aria-hidden="true"></canvas>
+<header>
+  <a href="#home" aria-label="Kinetiq home"><svg class="logo" style="color:var(--white)" viewBox="0 0 48 48" fill="none" stroke-width="3.5"><path d="M14 8h20l6 6v20l-6 6H14l-6-6V14z" stroke="currentColor"/><path d="M21 30h6l4-7 5 16 3-8h7" stroke="#ff1f3d"/></svg></a>
+  <nav aria-label="Main">
+    <a href="#home">Home</a>
+    <a href="#research">Research</a>
+    <a href="#about">About</a>
+    <span id="ink" aria-hidden="true"></span>
+  </nav>
+  <button class="theme" id="theme" aria-label="Light mode" aria-pressed="false">
+    <svg class="sun" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3 3l1.5 1.5M11.5 11.5L13 13M13 3l-1.5 1.5M4.5 11.5L3 13"/></svg>
+    <svg class="moon" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 9.5A6 6 0 0 1 6.500 2.500a6 6 0 1 0 7 7z"/></svg>
+  </button>
+</header>
+<main>
+  <section id="home">
+    <h1 aria-label="Kinetiq">Kinetiq</h1>
+    <p class="tagline">From dose to destination.</p>
+    <button class="cta" id="enter">Enter simulation<span aria-hidden="true">&#8594;</span><i aria-hidden="true"></i></button>
+    <div class="sr">Animation: a rotating holographic human body. A dose travels from the mouth to the stomach, small intestine, liver, heart and brain.</div>
+  </section>
+  <section id="research"><h1>Research</h1><p>Coming soon.</p></section>
+  <section id="about"><h1>About</h1><p>Coming soon.</p></section>
+</main>
+<div id="veil"></div>
+<div id="sim" role="dialog" aria-label="Simulator"><h2>Simulator coming soon</h2><button class="cta" id="leave">Back<i aria-hidden="true"></i></button></div>
+<script src="model.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
