@@ -1,6 +1,6 @@
-# Building the 3D atlas
+# Building the reference anatomy
 
-The app bundles five prebuilt files from [src/models](src/models). Vite includes a content hash in each model filename so caches distinguish successive exports even when they ignore query parameters. The web build does not need Python or access to the original data. A browser fetches the organs and the two files for the selected body together. It fetches the second pair only if the viewer switches models.
+The [Blender atlas](HUMAN.md) uses the five files in [src/models](src/models) as reference inputs. These files also serve as a fallback if an overview download fails. Vite gives each web model a content hash. The web build does not need Blender, Python or access to the original studies. The following steps are for rebuilding the reference inputs themselves.
 
 ## Source and limits
 
@@ -42,4 +42,4 @@ npm run build
 npm run preview
 ```
 
-Check both profiles in Anatomy, X-ray and Surface, including full-body fit, rotation, switching while loading, and chest and brain close-ups. Compare the same timeline positions with and without reduced motion. Verify the production build requests the hashed GLBs from `/assets/`. For legacy meshes that only contain positions, the renderer reconstructs normals and assumes full visibility.
+Regenerate the [Blender scenes and runtime models](HUMAN.md) to propagate changes in the references. Check both profiles in Anatomy, X-ray and Surface, including full-body fit, rotation, switching while loading, and chest and brain close-ups. Compare the same timeline positions with and without reduced motion. Verify the production build requests the hashed GLBs from `/assets/`. For legacy meshes that only contain positions, the renderer reconstructs normals and assumes full visibility.

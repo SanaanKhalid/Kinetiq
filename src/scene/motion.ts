@@ -1,5 +1,6 @@
 import { MathUtils, Matrix4, Vector3, type Mesh } from "three";
 
+const heartBase = new Vector3(0.017, 1.335, 0.023);
 const home = -0.42;
 const turn = 2 * Math.PI;
 
@@ -19,11 +20,15 @@ export function chestMotion(
   const breath = 0.5 - 0.5 * Math.cos((seconds * Math.PI) / 2.2);
 
   heart.scale.set(1 - 0.078 * beat, 1 - 0.055 * beat, 1 - 0.065 * beat);
-  heart.position.set(
-    0.017 * (1 - heart.scale.x),
-    1.335 * (1 - heart.scale.y),
-    0.023 * (1 - heart.scale.z),
-  );
+  // A small twist follows the initial squeeze. Keep the entire mesh,
+  // including the coronary branches, on the same anchored transform.
+  heart.rotation.set(0.026 * beat, 0.061 * beat, 0.014 * beat);
+  heart.position
+    .copy(heartBase)
+    .multiply(heart.scale)
+    .applyQuaternion(heart.quaternion)
+    .negate()
+    .add(heartBase);
   lungs.scale.set(1 + 0.014 * breath, 1 + 0.024 * breath, 1 + 0.02 * breath);
   lungs.position.y = 1.43 * (1 - lungs.scale.y);
   airways.scale.copy(lungs.scale);
@@ -48,6 +53,10 @@ export class AtlasOrbit {
   private fromPivot = new Vector3();
   private fromSpan = 0;
   private progress = 1;
+
+  get transition() {
+    return MathUtils.smootherstep(this.progress, 0, 1);
+  }
 
   reset() {
     // Turning back to the nearest equivalent angle avoids unwinding laps.
@@ -105,7 +114,7 @@ export class AtlasOrbit {
   // Interpolate in body coordinates so the pivot stays attached when the
   // model turns. A logarithmic field of view gives a steady rate of zoom.
   frame(center: Vector3, span: number) {
-    const t = MathUtils.smootherstep(this.progress, 0, 1);
+    const t = this.transition;
     this.pivot.lerpVectors(this.fromPivot, center, t);
     this.span = t === 1 ? span : this.fromSpan * (span / this.fromSpan) ** t;
     center.copy(this.pivot);

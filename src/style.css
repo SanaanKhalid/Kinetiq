@@ -418,7 +418,7 @@ select,
   font-size: 24px;
   font-style: normal;
 }
-.chart svg {
+.chartPlot svg {
   display: block;
   overflow: visible;
   width: 100%;
@@ -705,7 +705,7 @@ article a {
   .stats {
     margin-top: 13px;
   }
-  .chart svg {
+  .chartPlot svg {
     height: 10vh;
   }
   .asideNote {
@@ -788,7 +788,7 @@ article a {
   .asideNote {
     margin-top: 12px;
   }
-  .chart svg {
+  .chartPlot svg {
     height: 100px;
   }
   footer {
@@ -890,7 +890,7 @@ article a {
   .rightPanel {
     padding-bottom: 10px;
   }
-  .chart svg {
+  .chartPlot svg {
     height: 118px;
   }
   footer {

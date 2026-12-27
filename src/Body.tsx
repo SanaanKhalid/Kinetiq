@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   Box,
+  ChevronDown,
+  ScanHeart,
   ScanLine,
   UserRound,
   Maximize,
@@ -48,9 +50,13 @@ import {
   type Options,
 } from "./scene/atlasScene";
 import { soundscape } from "./scene/sound";
+import { systems, type AtlasPart } from "./scene/anatomy";
 export type { Mode };
 
-type Props = Omit<Options, "shot" | "imprint" | "preview"> & {
+type Props = Omit<
+  Options,
+  "shot" | "imprint" | "preview" | "nextOrgan" | "upcoming" | "movingOrgan"
+> & {
   setup?: (start: () => void, status: string) => React.ReactNode;
   playlist: { list: Entry[]; index: number; choose: (i: number) => void };
   locate: (s: Region) => void;
@@ -60,7 +66,6 @@ type Props = Omit<Options, "shot" | "imprint" | "preview"> & {
   dose: string;
   form: string;
   setMode: (m: Mode) => void;
-  select: (s: Location | null) => void;
   thumbs: (data: Record<string, string>) => void;
   images: Record<string, string>;
   library?: LibraryData;
@@ -102,6 +107,7 @@ export function Body(props: Props) {
   const returnFocus = useRef<HTMLElement | null>(null);
   const [spin, rotate] = useState(false);
   const [tags, toggle] = useState(true);
+  const [motion, setMotion] = useState<boolean | undefined>();
   const [seconds, seek] = useState<number | null>(null);
   const [minimal, hideHud] = useState(false);
   const { index, list, choose } = props.playlist;
@@ -129,6 +135,10 @@ export function Body(props: Props) {
   const touring = seconds !== null;
   const shot = locate(stages, seconds ?? 0);
   const finished = seconds === total;
+  const focusCaption = focus
+    ? ((drug.sites as Partial<Record<AtlasPart, string>>)[focus] ??
+      stages.find((s) => s.organ === focus)?.caption)
+    : undefined;
   const imprint =
     drug.name === "Acetaminophen" && dose === "500 mg" ? "500" : "";
   const shape = !oral
@@ -169,6 +179,9 @@ export function Body(props: Props) {
     () => window.matchMedia("(prefers-reduced-motion: reduce)"),
     [],
   ).matches;
+  const hasMotion =
+    focus === "Heart" || focus === "Lungs" || focus === "Airways";
+  const animateOrgan = motion ?? !reduced;
   function switchTrack(i: number) {
     choose(i);
     seek(0);
@@ -312,9 +325,12 @@ export function Body(props: Props) {
       ...props,
       simple: simple && !expanded,
       preview: !!props.setup,
+      movingOrgan:
+        !props.setup && !touring && !hidden && hasMotion && animateOrgan,
       mode: touring ? "Anatomy" : mode,
       imprint,
       shot: touring ? shot : null,
+      nextOrgan: touring ? stages[shot.index + 1]?.organ : undefined,
       upcoming: stages.find(
         (s, i) =>
           s.interior &&
@@ -392,10 +408,7 @@ export function Body(props: Props) {
               key={s}
               data-point={s}
               disabled={!!props.setup}
-              onClick={() => {
-                if (s === "Esophagus") start();
-                else props.select(s);
-              }}
+              onClick={() => props.select(s)}
             >
               <svg width="1" height="1" aria-hidden="true">
                 <path />
@@ -416,13 +429,13 @@ export function Body(props: Props) {
             <div className="intro">
               {focus ? (
                 <>
-                  <div className="eyebrow">{brand}</div>
-                  <h1>{focus}</h1>
+                  <div className="eyebrow">
+                    {focusCaption ? brand : "Anatomy atlas"}
+                  </div>
+                  <h1 className={focus.length > 8 ? "medium" : ""}>{focus}</h1>
                   <p>
-                    {drug.sites[focus] ??
-                      stages.find((s) => preview(s, shape) === focus)
-                        ?.caption ??
-                      "Explore the location of this organ in the body."}
+                    {focusCaption ??
+                      "Drag to rotate the model. Zoom in to explore finer details."}
                   </p>
                   <button className="follow" onClick={() => props.select(null)}>
                     Back to body
@@ -485,6 +498,52 @@ export function Body(props: Props) {
               )}
             </div>
           )}
+          <div className={"organPicker" + (focus ? " focused" : "")}>
+            {hasMotion && (
+              <button
+                type="button"
+                className="organMotion"
+                title={
+                  animateOrgan ? "Pause organ motion" : "Play organ motion"
+                }
+                aria-label={
+                  animateOrgan ? "Pause organ motion" : "Play organ motion"
+                }
+                onClick={() => setMotion(!animateOrgan)}
+              >
+                {animateOrgan ? (
+                  <Pause size={14} fill="currentColor" />
+                ) : (
+                  <Play size={14} fill="currentColor" />
+                )}
+              </button>
+            )}
+            <label>
+              <ScanHeart aria-hidden="true" size={17} />
+              <span>{focus ?? "Explore organs"}</span>
+              <ChevronDown aria-hidden="true" size={14} />
+              <select
+                aria-label="Explore organs"
+                value={focus ?? ""}
+                onChange={(event) => {
+                  const part = event.target.value as AtlasPart | "";
+                  props.setMode("Anatomy");
+                  props.select(part || null);
+                }}
+              >
+                <option value="">Whole body</option>
+                {Object.entries(systems).map(([system, names]) => (
+                  <optgroup label={system} key={system}>
+                    {names.map((name) => (
+                      <option key={name} value={name}>
+                        {name}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
+              </select>
+            </label>
+          </div>
           <div className="modebar">
             {modes.map((m, i) => {
               const ModeIcon = [Box, ScanLine, UserRound][i];
@@ -581,7 +640,10 @@ export function Body(props: Props) {
                 For education only <Info size={13} />
               </button>
               <div className="moveHint">
-                <Rotate3D size={18} /> Drag to rotate
+                <Rotate3D size={18} />{" "}
+                {mode === "Anatomy" && !focus
+                  ? "Tap an organ or drag to rotate"
+                  : "Drag to rotate"}
               </div>
             </>
           )}

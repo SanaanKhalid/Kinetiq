@@ -7,24 +7,41 @@ export function ensureAtlasLighting(geometry: T.BufferGeometry) {
   if (!geometry.hasAttribute("_visibility")) {
     // Use full visibility in the absence of baked occlusion.
     const count = geometry.getAttribute("position").count;
+    const visibility = new Uint8Array(count * 4);
+    for (let i = 0; i < visibility.length; i += 4) visibility[i] = 255;
     geometry.setAttribute(
       "_visibility",
-      new T.BufferAttribute(new Uint8Array(count * 4).fill(255), 4, true),
+      new T.BufferAttribute(visibility, 4, true),
     );
   }
 }
 
 // The atlas stores unobstructed sky per vertex. It is baked on each organ
 // independently so hiding an adjacent layer never leaves a phantom shadow.
+// Blender exports set W to 1 and also supply convexity and vessel type.
 export const vertexShader = `
  attribute vec4 _visibility;
  varying vec3 n, pos;
- varying float sky;
+ varying float sky,relief,branchKind;
+ #ifdef VESSEL
+   uniform float emission;
+ #endif
  void main(){
   n=normalMatrix*normal;
   pos=position;
   sky=_visibility.x;
+  relief=_visibility.w>.5 ? 2.*_visibility.y-1. : 0.;
+  branchKind=_visibility.w>.5 ? _visibility.z : 0.;
   gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+  #ifdef VESSEL
+    // Isolated vessels can project to less than a pixel across. A small
+    // screen-space stroke keeps their silhouette legible at body scale.
+    if(emission>.25){
+      vec2 size=vec2(projectionMatrix[0][0],projectionMatrix[1][1]);
+      vec2 stroke=n.xy*inversesqrt(max(dot(n,n),1.e-8));
+      gl_Position.xy+=stroke*size*(.00124/max(size.x,size.y));
+    }
+  #endif
  }`;
 // Small, smoothly interpolated variation in tissue and specular response.
 export const noise = `
@@ -45,9 +62,10 @@ export const noise = `
 // so the patterns stay fixed to the surface while orbiting or resizing.
 const studio = `
   varying vec3 n,pos;
-  varying float sky;
+  varying float sky,relief,branchKind;
   const vec3 key=vec3(-.509,.72,.473);
   const vec3 softbox=vec3(-.384,.477,.79);
+  const vec3 ribbon=vec3(.763,.194,.616);
   const vec3 kicker=vec3(.858,.456,-.23);
   float power(float v,float expn){return pow(clamp(v,0.,1.),expn);}
   vec3 normalView(){return n*inversesqrt(max(dot(n,n),1.e-8));}
@@ -61,48 +79,132 @@ const studio = `
 
 export const fragmentShader = `
  ${studio}
+ ${noise}
  uniform vec3 tone;
  uniform float age,strength;
  uniform bool solid,bones,female;
 
- // A single long-sleeved, woven suit follows both body poses. Use a
- // floating-point pixel width for the piping at every camera distance.
- float seam(float dist,float width){
-   float aa=max(.0001,fwidth(dist));
-   return 1.-smoothstep(width-aa,width+aa,abs(dist));
+ // The bodysuit and visor share the metallic edge of the atlas blue.
+ // All distances below are in the reference pose, before profile fitting.
+ float seam(float d,float width){
+   float aa=max(.0001,fwidth(d)*.84);
+   return (1.-smoothstep(width-aa,width+aa,abs(d)))*min(1.,1.45*width/aa);
  }
- vec3 suit(vec3 N, float rim,float diffuse){
+ float stroke(vec2 p,vec2 a,vec2 b){
+   vec2 v=b-a;
+   return length(p-a-v*clamp(dot(p-a,v)/dot(v,v),0.,1.));
+ }
+ // Embroidered Kinetiq pulse using the same proportions as mark.svg.
+ float emblem(vec2 p) {
+   vec2 a=abs(p)-vec2(16.);
+   float d=max(max(a.x,a.y),.7071*(a.x+a.y+7.));
+   float outline=abs(d);
+   if(p.x>-5. && p.y>1.)outline=24.;
+   float wave=min(stroke(p,vec2(-10,4),vec2(-3,4)),stroke(p,vec2(-3,4),vec2(2,-7)));
+   wave=min(wave,stroke(p,vec2(2,-7),vec2(8,15)));
+   wave=min(wave,stroke(p,vec2(8,15),vec2(13,4)));
+   wave=min(wave,stroke(p,vec2(13,4),vec2(19,4)));
+   return seam(min(wave,outline),1.87);
+ }
+ vec3 suit(vec3 N,float rim,float diffuse){
    vec3 p=pos;
    float side=abs(p.x);
-   float collar=p.y-1.462+.027*smoothstep(.015,.089,p.z)+.15*side;
-   // A cross-section midway between hip and wrist on each reference.
+   float arc=sqrt(p.x*p.x+.00034);
+   float collar=p.y-1.482+.022*smoothstep(.014,.09,p.z)+.17*arc;
    float cuff=female ? p.y-.946-.64*(side-.365) : p.y-.889-.22*(side-.255);
    float sleeve=mix(female?.265:.19,female?.18:.157,smoothstep(.91,1.12,p.y));
    float arm=smoothstep(sleeve-.008,sleeve+.008,side)*smoothstep(.68,.71,p.y);
-   float edge=side-(.075+.031*smoothstep(1.,1.29,p.y)+.047*smoothstep(1.28,1.43,p.y));
-   float panels=smoothstep(-.002,.002,edge)*(1.-arm);
-   vec3 fabric=mix(vec3(.006,.016,.047),vec3(.019,.074,.139),panels);
-   float weave=dot(sin(p*2550.),vec3(.5,.35,.15));
-   fabric*=1.+.115*weave*(1.-smoothstep(.0002,.00092,length(fwidth(p))));
-   float yoke=p.y-1.299-.31*side;
-   fabric*=.85+.23*smoothstep(-.04,-.023,yoke);
-   fabric*=1.-.54*seam(yoke-.005,.004)*smoothstep(.05,.095,side);
-   float accent=seam(yoke,.00145)*smoothstep(.04,.095,side);
-   accent+=seam(edge,.00085)*(1.-arm)*smoothstep(.85,1.04,p.y)*(1.-smoothstep(-.025,0.,yoke));
-   accent+=seam(collar+.012,.002)+arm*seam(cuff-.011,.0023);
-   accent+=.55*seam(cuff-.022,.0011)*arm;
-   accent+=.65*seam(p.y-.129-.11*side,.002);
-   vec3 col=fabric*(.49+1.52*diffuse)+.032*power(dot(N,softbox),16.)+vec3(.032,.17,.32)*rim;
-   col+=vec3(.048,.56,.65)*accent*(.4+diffuse);
+   float head=smoothstep(1.395,1.525,p.y);
    float exposed=max(smoothstep(-.001,.001,collar),arm*(1.-smoothstep(-.001,.001,cuff)));
-   vec3 skin=tone*vec3(1.,.94,.91)*(.32+.98*diffuse)+.036*power(dot(N,softbox),26.);
-   skin+=vec3(.14,.22,.28)*rim;
-   // Soft, sculpted cap over the scalp instead of a clipped hair plane.
-   float line=p.y-1.61-.059*tanh((p.z+.005)*19.)+.13*side;
-   float cap=smoothstep(-.003,.003,line)*smoothstep(1.49,1.53,p.y);
-   vec3 scalp=mix(vec3(.023,.021,.026),vec3(.19,.21,.22),age);
-   skin=mix(skin,scalp*(.55+diffuse)+vec3(.08,.143,.18)*rim,cap);
-   return mix(col,skin,exposed)*(.37+.63*sky);
+   float pixel=length(fwidth(p));
+   float cloth=1.-smoothstep(.001,.0038,pixel);
+   float nap=1.-smoothstep(.00035,.0012,pixel);
+   float fine=noise3(p*769.);
+   float warp=noise3(p*126.);
+   float light=power(dot(N,softbox),24.);
+   float edge=power(dot(N,kicker),3.);
+   float strip=power(dot(N,ribbon),32.);
+   float shadow=clamp(.77+relief*.45+.28*sky,.46,1.14);
+   // Swept chest yoke, stretch panels and raised shoulder insets.
+   float waist=smoothstep(.94,1.24,p.y);
+   float yoke=p.y-1.277-.415*arc;
+   float edgeY=p.y-1.241-.424*arc;
+   float core=side-(.073+.047*waist+.055*smoothstep(1.24,1.42,p.y));
+   float inset=core-.022+.017*cos(14.*p.y);
+   float panel=smoothstep(-.002,.002,core)*(1.-arm);
+   float shoulder=smoothstep(1.15,1.30,p.y)*smoothstep(.118,.164,side);
+   float stripe=side-.171+.072*cos((p.y-1.43)*6.)-.06;
+   float front=smoothstep(.02,.068,p.z);
+   float middle=smoothstep(.8,.96,p.y);
+   float neck=1.-smoothstep(.016,.036,-collar);
+   float gauntlet=arm*(1.-smoothstep(.135,.161,cuff+.03*cos(p.z*42.)));
+   vec3 fabric=mix(vec3(.005,.011,.024),vec3(.013,.044,.078),panel);
+   fabric=mix(fabric,vec3(.021,.047,.089),smoothstep(-.003,.001,yoke));
+   fabric=mix(fabric,vec3(.006,.015,.027),neck);
+   fabric=mix(fabric,vec3(.017,.049,.099),max(gauntlet,shoulder));
+   float knurl=.45*sin(1470.*(side+.4*p.z)+1451.*p.y)*sin(p.y*1370.-963.*(side-.3*p.z));
+   float stretch=.5*cos((p.y+arc*.25)*671.)+.5;
+   fabric*=1.+.27*(fine-.5)*nap+.17*(warp-.5)+.48*knurl*cloth+.17*stretch*panel*cloth;
+   // A groove and a thin reflected edge suggest seam depth even on the
+   // lower-detail mesh. Keep the center clear around the chest emblem.
+   float stop=smoothstep(.03,.065,side);
+   float flank=(1.-arm)*(1.-smoothstep(-.033,-.016,yoke))*middle;
+   float track=seam(yoke,.0058)*stop+seam(edgeY,.0028)*stop;
+   track+=flank*(seam(core,.005)+seam(inset,.0025));
+   track+=seam(collar+.016,.0056)+seam(cuff-.019,.0065)*arm;
+   track+=seam(cuff-.04,.003)*gauntlet;
+   track+=seam(cuff-.14+.03*cos(p.z*42.),.006)*arm;
+   track+=seam(stripe,.005)*shoulder;
+   float trim=seam(yoke+.006,.001)*stop+flank*seam(core-.005,.0012);
+   trim+=seam(edgeY-.003,.001)*stop+seam(cuff-.044,.0015)*gauntlet;
+   vec3 col=fabric*(.2+1.62*diffuse+.18*shadow);
+   col+=vec3(.06,.109,.153)*(.33+.67*diffuse)*power(dot(N,softbox),10.);
+   col+=vec3(.054,.19,.31)*rim+vec3(.054,.22,.31)*edge;
+   col+=vec3(.09,.23,.26)*strip*(.36+gauntlet+shoulder);
+   col+=vec3(.04,.093,.103)*trim;
+   col*=1.-.68*clamp(track,0.,1.);
+   float accent=seam(yoke,.00168)*stop+.72*seam(collar+.016,.00186);
+   accent+=flank*seam(core,.00105)*smoothstep(.9,1.065,p.y);
+   accent+=seam(cuff-.019,.0025)*arm+.58*seam(cuff-.04,.00113)*gauntlet;
+   accent+=.65*seam(p.y-.129-.11*side,.002);
+   // Centered crest and luminous embroidery.
+   vec2 badge=vec2(p.x,1.365-p.y)*840.;
+   float mark=emblem(badge)*front*middle;
+   float glow=exp(-dot(badge,badge)*.00151)*front*middle;
+   col+=vec3(.002,.049,.055)*glow;
+   col+=vec3(.13,.96,.9)*mark+vec3(.036,.61,.67)*accent*(.41+.63*diffuse);
+   col*=.31+.69*sky;
+   // Diffuse wrap lighting, a warm bounce at the jaw, and the shadow
+   // beneath the edge of the immersive lens.
+   float mask=smoothstep(.014,.073,p.z);
+   float bridge=1.-smoothstep(.004,.023,side);
+   float visor=p.y-1.573-.012*bridge;
+   float castShadow=smoothstep(-.024,.002,visor)*(1.-smoothstep(.038,.055,visor))*head;
+   float jaw=smoothstep(1.44,1.53,p.y);
+   float cheek=exp(-pow(abs(side-.042)*33.,2.)-pow(abs(p.y-1.555)*39.,2.))*mask;
+   vec3 skin=tone*(vec3(.17,.109,.103)+vec3(1.31,1.15,1.03)*diffuse);
+   skin*=mix(vec3(1.),vec3(1.08,.93,.88),cheek);
+   skin+=tone*vec3(.17,.067,.042)*max(0.,-N.y);
+   float lips=p.y-(female?1.539:1.536)+.00092*cos(132.*p.x);
+   float mouth=(1.-smoothstep(.012,.027,side))*mask*head;
+   skin=mix(skin,skin*vec3(1.04,.67,.72),mouth*seam(lips,.0046));
+   skin*=1.-.37*mouth*seam(lips,.00085);
+   skin*=1.+.085*(warp-.5)+.16*(fine-.5)*nap;
+   skin+=vec3(.16,.23,.28)*rim+vec3(.18,.31,.4)*edge+vec3(.12,.19,.18)*strip;
+   skin+=vec3(.09,.071,.052)*light;
+   skin*=1.-.42*castShadow;
+   skin*=1.-.22*head*(1.-jaw);
+   // Short brushed hair follows the hairline down behind each temple.
+   float line=p.y-1.604-.056*tanh((p.z+.005)*19.)+.155*side;
+   line+=.003*sin(p.x*71.+p.z*38.)+.003*(warp-.5)+.002*(fine-.5)*nap;
+   float cap=smoothstep(-.005,.002,line)*smoothstep(1.49,1.53,p.y);
+   float fibers=noise3(p*vec3(1060.,209.,554.)+warp*1.71);
+   vec3 scalp=mix(vec3(.016,.013,.016),vec3(.17,.18,.186),age);
+   scalp*=.42+1.2*diffuse;
+   scalp+=vec3(.09,.145,.213)*(rim+edge+.5*strip+.18*light);
+   scalp*=.75+.67*(fibers-.5)*cloth+.32*warp;
+   skin=mix(skin,scalp,cap);
+   return mix(col,skin*(.34+.66*sky),exposed)*shadow;
  }
  void main(){
    vec3 N=normalView();
@@ -111,18 +213,27 @@ export const fragmentShader = `
    float edge=power(dot(N,kicker),3.);
    float spot=power(dot(N,softbox),28.);
    if(solid){
-     gl_FragColor=vec4(finish(suit(N,rim,diffuse)+edge*vec3(.104,.22,.27)),1.);
+     gl_FragColor=vec4(finish(suit(N,rim,diffuse)),1.);
    }else{
      float glint=power(dot(N,vec3(-.82,.17,.54)),48.);
-     float face=smoothstep(1.44,1.535,pos.y)*(1.-smoothstep(1.57,1.655,pos.y));
+     float face=smoothstep(1.436,1.526,pos.y)*(1.-smoothstep(1.555,1.623,pos.y));
      float fresnel=power(1.-abs(N.z),4.);
      float groove=1.-sky;
-     // Broad blue transmission and narrow cyan glints outline the shell.
-     vec3 c=vec3(.002,.033,.127)+vec3(.018,.19,.35)*diffuse+vec3(.03,.22,.36)*spot;
-     c+=vec3(.10,.81,1.45)*(rim+.62*edge)+vec3(.46,.93,1.)*(glint*.68+fresnel);
-     c+=vec3(.10,.24,.29)*face*diffuse;
-     float alpha=.041+.094*diffuse+.14*spot+.58*rim+.38*fresnel+.38*glint+.34*edge+face*.28;
-     gl_FragColor=vec4(finish(c*(1.-.52*groove)),min(1.,alpha)*strength*(bones?.42:1.));
+     float outer=smoothstep(.139,.185,abs(pos.x));
+     float reflection=power(dot(N,ribbon),36.);
+     // Blue transmission, reflected studio strips and a cyan Fresnel edge.
+     // Clear the sternum over the heart, with denser glass at the hands.
+     vec3 c=vec3(.001,.037,.127)+vec3(.013,.163,.37)*diffuse+vec3(.07,.31,.46)*spot;
+     c+=vec3(.017,.23,.32)*reflection;
+     c+=vec3(.02,.72,1.56)*(rim+.56*edge)+vec3(.42,.95,1.15)*(glint*.69+fresnel);
+     c+=vec3(.044,.235,.34)*face*diffuse;
+     c+=vec3(.16,.31,.38)*max(0.,relief);
+     float alpha=.034+.095*diffuse+.141*spot+.68*rim+.36*fresnel+.39*glint+.35*edge+.13*reflection+face*.35;
+     float chest=smoothstep(1.09,1.22,pos.y)*(1.-smoothstep(1.35,1.46,pos.y));
+     alpha*=1.-.61*chest*(1.-outer);
+     alpha+=outer*(.033+.095*diffuse)+.18*max(0.,relief);
+     alpha*=strength*(bones?.39:1.);
+     gl_FragColor=vec4(finish(c*(1.-.62*groove)),min(.94,alpha));
    }
    #include <colorspace_fragment>
  }`;
@@ -135,51 +246,72 @@ export function boneMaterial() {
     depthWrite: false,
     fragmentShader: `
     ${studio}
+    ${noise}
     uniform float alpha;
     void main(){
       vec3 N=normalView();
       float rim=power(1.-abs(N.z),2.);
-      float visibility=.19+.81*sky;
-      vec3 c=vec3(.10,.27,.51)+vec3(.6,.75,.83)*wrap(N);
-      c+=vec3(.17,.54,.77)*(rim+.65*power(dot(N,kicker),3.));
-      c+=vec3(.24,.28,.36)*power(dot(N,softbox),16.);
+      float visibility=.115+.885*sky;
+      float arch=power(dot(N,kicker),3.);
+      float glint=power(dot(N,softbox),18.);
+      // Preserve the blue cast of the radiograph with an ivory key light
+      // and a sliver of reflected light along the edge of each joint.
+      vec3 c=vec3(.036,.105,.27)+vec3(.31,.61,.92)*wrap(N);
+      if(alpha>.5){
+        float pixel=length(fwidth(pos));
+        float mottling=noise3(pos*97.);
+        float pores=mix(.5,noise3(pos*526.),1.-smoothstep(.0006,.002,pixel));
+        float keyLight=wrap(N);
+        vec3 ivory=mix(vec3(.72,.8,.91),vec3(1.06,.98,.87),mottling);
+        c=vec3(.023,.047,.11)+ivory*keyLight*(.19+.85*keyLight);
+        c+=vec3(.033,.15,.31)*max(0.,-N.y);
+        c*=(.74+.27*mottling+.28*pores)*(.91+.2*relief);
+      }
+      c+=vec3(.085,.32,.58)*(rim+.98*arch)+vec3(.16,.26,.39)*glint;
+      c+=vec3(.32,.76,.99)*power(dot(N,ribbon),19.);
       gl_FragColor=vec4(finish(c*visibility),alpha);
       #include <colorspace_fragment>
     }`,
   });
 }
 
-const colors: Record<string, number> = {
-  Brain: 0xf89a86,
-  Heart: 0xc92236,
-  Stomach: 0xfc8270,
-  Intestines: 0xe37558,
-  Pancreas: 0xffbe57,
-  Arteries: 0xf62934,
-  Veins: 0x1674fa,
-  Liver: 0xa32034,
-  Kidneys: 0xbf3544,
-  Lungs: 0x427ca2,
-  Airways: 0xa5d5e5,
-  Esophagus: 0xf28a76,
-  Spleen: 0x802443,
-  Gallbladder: 0x60a687,
-};
+// A shared shader keeps the atlas to two tissue programs. Organ-specific
+// controls describe the surface, independent of the dose or patient data.
+//                     tint, pattern, gloss, vascular markings, grain scale
+const tissuePalette: Record<string, [number, number, number, number, number]> =
+  {
+    Brain: [0xf4a794, 1, 0.47, 0.76, 1.02],
+    Heart: [0xdd293b, 2, 0.82, 0.76, 1.08],
+    Stomach: [0xf47f68, 3, 0.79, 0.86, 1.1],
+    Intestines: [0xe57558, 3, 0.66, 0.56, 1.17],
+    Pancreas: [0xe8ab60, 4, 0.52, 0.26, 1.29],
+    Arteries: [0xff3346, 0, 0.84, 0, 1.0],
+    Veins: [0x2b80fa, 0, 0.84, 0, 1.0],
+    Liver: [0xab2834, 5, 0.94, 0.39, 0.77],
+    Kidneys: [0xbf3340, 5, 0.91, 0.67, 1.09],
+    Lungs: [0x6295b9, 6, 0.39, 0.47, 0.81],
+    Airways: [0xc9deda, 7, 0.58, 0.28, 1.0],
+    Esophagus: [0xeb836f, 2, 0.72, 0.41, 1.15],
+    Spleen: [0x92345b, 5, 0.87, 0.49, 1.11],
+    Gallbladder: [0x78ab6e, 3, 0.92, 0.64, 1.64],
+  };
 
 export function tissue(name: string) {
+  const [tint, pattern, gloss, vascularity, scale] = tissuePalette[name];
   const vessel = name === "Arteries" || name === "Veins";
   return new T.ShaderMaterial({
     transparent: true,
     defines: vessel ? { VESSEL: 1 } : {},
     uniforms: {
-      albedo: { value: new T.Color(colors[name]) },
+      albedo: { value: new T.Color(tint) },
       opacity: { value: 1 },
       emission: { value: 0.06 },
       glass: { value: name === "Lungs" ? 1 : 0 },
       closeUp: { value: false },
-      roughness: {
-        value: name === "Brain" ? 0.68 : name === "Liver" ? 0.28 : 0.5,
-      },
+      pattern: { value: pattern },
+      gloss: { value: gloss },
+      vascularity: { value: vascularity },
+      scale: { value: scale },
     },
     vertexShader,
     fragmentShader: `
@@ -187,53 +319,136 @@ export function tissue(name: string) {
     uniform vec3 albedo;
     uniform mat4 modelViewMatrix;
     uniform bool closeUp;
-    uniform float opacity,emission,glass,roughness;
+    uniform int pattern;
+    uniform float opacity,emission,glass,gloss,vascularity,scale;
     ${noise}
-    // Perturb the view normal by the surface gradient of a band-limited
-    // height field. No UV seams, no texture downloads or lookup tables.
+    // The exported surface is in metres. Perturb its normal using the
+    // gradient of the tissue height field in the same space as the lights.
     vec3 grain(vec3 N, float height,vec3 viewPosition){
       vec3 dx=dFdx(viewPosition),dy=dFdy(viewPosition);
       vec3 a=cross(dy,N),b=cross(N,dx);
       float det=dot(dx,a);
       vec3 slope=a*dFdx(height)+b*dFdy(height);
-      return normalize(N-sign(det)*slope/max(abs(det),1.e-9));
+      return normalize(N-sign(det)*slope/max(abs(det),1.e-11));
+    }
+    // Thin translucent capillary markings. Fade at grazing angles and
+    // small projected sizes to keep the surface stable under rotation.
+    float branch(float d,float width){
+      float aa=max(.0001,fwidth(d));
+      return (1.-smoothstep(width-aa,width+aa,abs(d)))*min(1.,2.*width/aa);
+    }
+    vec3 vesselLight(vec3 N,vec3 pigment,float strength){
+      float rim=power(1.-abs(N.z),2.25);
+      float direct=wrap(N);
+      vec3 c=pigment*(.12+strength+direct*(.39+.99*direct));
+      c+=vec3(.28,.56,.98)*power(dot(N,kicker),4.)*.56;
+      c+=vec3(.84,.92,1.)*power(dot(N,softbox),43.)*.58;
+      c+=vec3(.12,.32,.72)*power(dot(N,ribbon),24.);
+      c+=mix(pigment,vec3(.75,.88,1.),.28)*rim*.44;
+      return c*(.39+.61*sky);
     }
     void main(){
       vec3 N=normalView();
-      float f=power(1.-abs(N.z),2.65);
-      float edge=power(dot(N,kicker),2.9);
+      vec3 c;
+      float alpha=opacity;
       #ifdef VESSEL
-        float shine=power(dot(N,softbox),16.);
-        vec3 c=albedo*(.18+emission+.95*wrap(N)+.42*edge);
-        c+=vec3(.58,.67,.83)*shine*.44+vec3(.075,.17,.26)*f;
-        c*=.32+.68*sky;
-        gl_FragColor=vec4(finish(c),opacity);
+        c=vesselLight(N,albedo,emission);
+        // Keep the foreground organ clear in the full atlas where the
+        // intercostal vessels, lungs and bronchi overlap.
+        float chest=smoothstep(1.12,1.23,pos.y)*(1.-smoothstep(1.35,1.44,pos.y));
+        if(opacity<.98)alpha*=1.-.21*chest*(1.-smoothstep(.11,.16,abs(pos.x)));
       #else
-        float mottle=noise3(pos*112.);
-        float micro=noise3(pos*675.);
-        float pore=.5;
+        float ridge=max(0.,relief);
+        float recess=max(0.,-relief);
+        vec3 q=pos*scale;
+        // Warm scatter through the thin edge, dark red in deep folds.
+        float cloud=noise3(q*69.);
+        float fleck=.5;
+        float pores=.5;
+        vec3 pigment=albedo;
+        float capillary=0.;
         if(closeUp){
-          float fade=1.-smoothstep(.00045,.0017,length(fwidth(pos)));
-          pore=mix(.5,noise3(pos*1740.),fade);
-          N=grain(N,.00026*mottle+.00019*micro+.000072*pore,(modelViewMatrix*vec4(pos,1.)).xyz);
+          float px=length(fwidth(q));
+          float aa=1.-smoothstep(.00034,.00122,px);
+          float fine=1.-smoothstep(.00014,.00066,px);
+          fleck=mix(.5,noise3(q*526.+cloud),aa);
+          pores=mix(.5,noise3(q*1690.),fine);
+          float height=.00034*cloud+.00018*fleck+.000082*pores;
+          float bed=noise3(q*33.+vec3(1.9,3.14,2.8));
+          float flow=noise3(q*39.+vec3(cloud*.44+.083*fleck))-.505;
+          float tributary=noise3(q*84.+vec3(.62*cloud+.12*fleck))-.52;
+          float taper=smoothstep(.33,.74,bed);
+          float veins=branch(flow,.003+.008*taper)*taper;
+          float web=branch(tributary,.018)*(1.-smoothstep(.015,.165,abs(flow)))*aa;
+          capillary=vascularity*(.49*veins+.35*web);
+          height+=.00014*capillary;
+          if(pattern==1){
+            // Softer folds with a warm cast in the sulci.
+            pigment*=mix(vec3(.85,.44,.47),vec3(1.12,1.08,.99),sky);
+            height*=.74;
+          }else if(pattern==2 || pattern==3){
+            // Twisting, longitudinal fibres on muscle and fine crisscross
+            // bands on the serosa of the digestive tract.
+            float fibre=noise3(vec3(q.x*722.,q.y*86.,q.z*535.)+1.7*cloud+2.2*bed);
+            float streak=(fibre-.5)*aa;
+            pigment*=1.+(pattern==2?.59:.29)*streak;
+            height+=.00023*streak;
+          }else if(pattern==4){
+            // Gentle convex glandular lobules with pale highlights.
+            float lobes=noise3(q*vec3(272.,369.,327.)+.41*cloud);
+            float lobe=smoothstep(.13,.84,lobes);
+            pigment*=mix(vec3(.86,.79,.73),vec3(1.12,1.2,1.17),lobe);
+            height=height*.71+.00024*lobe;
+          }else if(pattern==6){
+            // Retain a soft, smooth pleural surface over fine spongy grain.
+            height=height*.42+.00006*pores;
+            pigment*=mix(vec3(.87,.91,.96),vec3(1.2,1.07,1.02),bed);
+          }else if(pattern==5){
+            // Fine mottling beneath an intact smooth capsule.
+            pigment*=mix(vec3(.56,.54,.69),vec3(1.46,1.48,1.21),bed);
+            height*=.61;
+          }else if(pattern==7){
+            // Soft cartilage bands along the trachea.
+            float ring=cos(q.y*1250.+cloud*.83)*aa*smoothstep(1.255,1.36,pos.y);
+            height+=.00032*ring;
+            pigment*=1.+.14*ring;
+          }
+          N=grain(N,height/scale,(modelViewMatrix*vec4(pos,1.)).xyz);
         }
+        float mottling=.44*cloud+.38*fleck+.18*pores;
+        if(pattern==4||pattern==6) mottling=mix(.5,mottling,.49);
+        pigment*=mix(vec3(.64,.39,.31),vec3(1.38,1.57,1.72),mottling);
+        pigment=mix(pigment,pigment*vec3(.44,.18,.48)+vec3(.074,.002,.005),min(1.,capillary));
+        float f=power(1.-abs(N.z),2.65);
+        float edge=power(dot(N,kicker),3.7);
         float direct=wrap(N);
         float bounce=max(0.,-N.y);
-        float broad=power(dot(N,softbox),19.);
-        float wet=power(dot(N,softbox),mix(105.,49.,roughness));
-        float catchlight=power(dot(N,vec3(.55,.21,.807)),89.);
-        vec3 detail=mix(vec3(.76,.48,.43),vec3(1.24,1.41,1.62),.55*mottle+.31*micro+.14*pore);
-        vec3 diffuse=vec3(.195,.092,.102)+vec3(1.18,.995,.91)*direct;
-        diffuse+=vec3(.33,.081,.064)*bounce+vec3(.42,.54,.7)*edge;
-        vec3 lit=albedo*detail*(diffuse+emission);
-        vec3 radiance=vec3(.3,.60,.89)*edge*.55+vec3(.92,.89,.79)*(.10*broad+.64*wet);
-        radiance+=vec3(.32,.44,.56)*catchlight;
-        radiance*=.54+.68*micro;
-        vec3 rim=mix(vec3(.36,.10,.049),vec3(.037,.42,.75),glass)*f;
-        vec3 visibility=mix(vec3(.25,.09,.087),vec3(1.),sky);
-        vec3 c=lit*visibility+(radiance+rim)*(.14+.86*sky);
-        gl_FragColor=vec4(finish(c),opacity*(1.+glass*(1.44*f+.42*edge)));
+        float broad=power(dot(N,softbox),15.);
+        float wet=power(dot(N,softbox),mix(42.,121.,gloss));
+        float catchlight=power(dot(N,ribbon),34.);
+        vec3 diffuse=vec3(.072,.031,.036)+vec3(1.44,1.21,1.17)*direct*(.38+.73*direct);
+        diffuse+=vec3(.37,.095,.054)*bounce*bounce+vec3(.42,.73,1.)*edge;
+        vec3 lit=pigment*(diffuse+emission);
+        vec3 radiance=vec3(.19,.42,.83)*edge*.58+vec3(1.,.86,.78)*(.108*broad+gloss*.73*wet);
+        radiance+=vec3(.29,.58,.84)*catchlight*(.29+.48*gloss);
+        radiance*=.39+.54*fleck+.39*pores;
+        vec3 rim=mix(vec3(.39,.088,.043),vec3(.037,.42,.75),glass)*f;
+        vec3 visibility=mix(vec3(.148,.048,.057),vec3(1.),sky);
+        c=lit*visibility+(radiance+rim)*(.09+.91*sky);
+        c*=(1.+.24*ridge-.53*recess);
+        alpha*=1.+glass*(1.1*f+.37*edge);
+        if(pattern==6 && opacity<.5){
+          float sternum=1.-smoothstep(.024,.092,abs(pos.x));
+          alpha*=1.-.45*sternum;
+        }
+        // Local branches from the Blender close-up meshes carry their
+        // artery or vein tag in the third packed channel.
+        if(branchKind>.25){
+          vec3 blood=branchKind>.75?vec3(.96,.053,.032):vec3(.057,.122,.37);
+          c=vesselLight(N,blood,.08);
+        }
       #endif
+      gl_FragColor=vec4(finish(c),min(1.,alpha));
       #include <colorspace_fragment>
     }`,
   });

@@ -1347,3 +1347,109 @@ body:has(.overlay) {
     overflow: auto;
   }
 }
+
+/* A native picker keeps the complete atlas accessible with one thumb. */
+.stage .organPicker {
+  position: absolute;
+  z-index: 3;
+  top: 16px;
+  right: 16px;
+  height: 39px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0;
+  border: 1px solid #a2c9fd38;
+  box-shadow: 0 6px 18px #00112433;
+  background: #0a1a2de0;
+  backdrop-filter: blur(14px);
+  color: #deefff;
+  border-radius: 11px;
+  font-size: 13px;
+  font-weight: 540;
+  cursor: pointer;
+}
+.stage .organPicker label {
+  display: flex;
+  position: relative;
+  align-items: center;
+  gap: inherit;
+  height: 100%;
+  padding: 0 12px;
+  white-space: nowrap;
+}
+.stage .organMotion {
+  height: 100%;
+  width: 37px;
+  flex-shrink: 0;
+  color: var(--aqua);
+  border-right: 1px solid #a2c9fd38;
+}
+.stage .organMotion:hover {
+  background: #a2c9fd16;
+}
+.stage .organPicker label svg:first-child,
+.organPicker.focused {
+  color: var(--aqua);
+}
+.organPicker:hover {
+  background: #142e46;
+}
+.organPicker:focus-within {
+  outline: 2px solid var(--aqua);
+  outline-offset: 2px;
+}
+.stage .organPicker select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  font-size: 16px;
+  opacity: 0;
+}
+.simple .stage:not(.expanded) .organPicker {
+  right: var(--edge);
+}
+@media (max-width: 740px) {
+  .stage .organPicker {
+    height: 36px;
+    font-size: 12px;
+    padding: 0;
+    gap: 5px;
+  }
+  .stage .organPicker label {
+    padding: 0 8px;
+  }
+  .stage .organMotion {
+    width: 32px;
+  }
+  .simple .stage:not(.expanded) .organPicker {
+    right: 9px;
+    top: 8px;
+  }
+  .simple .stage:not(.expanded) .routeLegend {
+    max-width: calc(100% - 195px);
+    overflow: hidden;
+    white-space: nowrap;
+  }
+}
+@media (max-width: 359px), (max-height: 620px) {
+  .simple .stage:not(.expanded) .organPicker span {
+    display: none;
+  }
+}
+
+@media (max-width: 740px) and (max-height: 780px) {
+  .simple .stage:not(.expanded) .tools {
+    top: calc((100% - var(--dock) - var(--intro)) / 2);
+  }
+  .simple .stage:not(.expanded) .tools button {
+    height: clamp(
+      24px,
+      (100dvh - var(--nav) - var(--dock) - var(--intro) - 104px)/7,
+      32px
+    );
+  }
+}

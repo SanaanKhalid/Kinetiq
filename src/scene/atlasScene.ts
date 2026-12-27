@@ -1,6 +1,7 @@
 import * as T from "three";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
+import { AtlasAssets, AtlasShape } from "./atlasAssets";
+import { AtlasQuality } from "./quality";
+import { anchors, companion, isVessel, type AtlasPart } from "./anatomy";
 import type { Profile, Location, Drug } from "../science";
 import type { RouteView } from "../atlas";
 import { peptideName, type Region } from "../delivery";
@@ -11,11 +12,9 @@ import {
   fragmentShader,
   tissue,
   boneMaterial,
-  ensureAtlasLighting,
 } from "./materials";
 import { createInterior } from "./interior";
 import { JourneyAssets } from "./journeyAssets";
-import { fitFemalePose } from "./pose";
 import { visor } from "./visor";
 import { AtlasOrbit, AtlasOutline, chestMotion } from "./motion";
 
@@ -32,24 +31,16 @@ export type Options = {
   profile: Profile;
   mode: Mode;
   sites: Location[];
-  focus: Location | null;
+  focus: AtlasPart | null;
+  movingOrgan: boolean;
+  select: (part: AtlasPart | null) => void;
+  nextOrgan?: AtlasPart;
   level: number;
   active: boolean;
   oral: boolean;
   elapsed: number;
   shot: Shot | null;
   upcoming?: Shot["stage"]["interior"];
-};
-const anchors: Record<Location | "Esophagus", number[]> = {
-  Brain: [0.026, 1.644, 0.005],
-  Esophagus: [0, 1.406, -0.025],
-  Heart: [0.038, 1.293, 0.07],
-  Pancreas: [-0.015, 1.114, 0.075],
-  Stomach: [0.06, 1.18, 0.075],
-  Liver: [-0.08, 1.194, 0.045],
-  Kidneys: [-0.079, 1.091, -0.04],
-  Arteries: [-0.048, 1.36, 0.02],
-  Intestines: [0.065, 0.988, 0.07],
 };
 export function createScene(
   host: HTMLDivElement,
@@ -75,7 +66,8 @@ export function createScene(
   const edge = new T.DirectionalLight(0x81dfff, 2.4);
   edge.position.set(2, 1, -3);
   scene.add(light, edge);
-  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  const atlas = new AtlasAssets(redraw);
+  const quality = new AtlasQuality();
   const parts: Record<string, T.Mesh<T.BufferGeometry, T.ShaderMaterial>> = {};
   const uniforms = {
     strength: { value: 1 },
@@ -98,16 +90,10 @@ export function createScene(
   let interior: ReturnType<typeof createInterior> | undefined;
   let isDead = false;
   const groups: Record<string, T.Group> = {};
-  const geometries = new Set<T.BufferGeometry>();
-  const vesselPoses = new Map<
-    string,
-    Record<Profile["sex"], T.BufferGeometry>
-  >();
+  const shapes = new Map<T.Mesh, AtlasShape>();
+  const bodies: Record<string, T.Mesh> = {};
   const load = async (name: string) => {
-    // Vite gives each model a content-hashed filename. A cache that ignores
-    // query parameters must never pair a new shader with a previous export.
-    const url = new URL(`../models/${name}.glb`, import.meta.url);
-    const { scene: model } = await loader.loadAsync(url.href);
+    const model = await atlas.overview(name);
     model.traverse((node) => {
       if (!(node instanceof T.Mesh)) return;
       node.material.dispose();
@@ -115,27 +101,16 @@ export function createScene(
         node.geometry.dispose();
         return;
       }
-      geometries.add(node.geometry);
-      if (name === "female" || name === "female-bones") {
-        fitFemalePose(
-          node.geometry,
-          name === "female" ? "surface" : "skeleton",
-        );
-      }
-      ensureAtlasLighting(node.geometry);
+      shapes.set(node, new AtlasShape(node.geometry, node.name, name));
       if (node.name === "Surface") {
+        bodies[name] = node;
         node.material = shell;
         node.renderOrder = 12;
       } else if (node.name === "Skeleton") {
+        bodies[name] = node;
         node.material = skeleton;
         node.renderOrder = 2;
       } else {
-        if (node.name === "Arteries" || node.name === "Veins") {
-          const fitted = node.geometry.clone();
-          fitFemalePose(fitted, "vessels");
-          geometries.add(fitted);
-          vesselPoses.set(node.name, { Male: node.geometry, Female: fitted });
-        }
         node.material = tissue(node.name);
         node.renderOrder = 4;
         parts[node.name] = node;
@@ -193,6 +168,7 @@ export function createScene(
   resize.observe(host);
   const head = new T.Vector3();
   const outline = new AtlasOutline();
+  const extent = new T.Vector3();
 
   function approach(shot: Shot | null) {
     return shot?.stage.interior === "passage" && shot.progress < 0.25;
@@ -234,21 +210,52 @@ export function createScene(
   );
   pulse.renderOrder = 20;
   scene.add(pulse);
+  let isolated = 0,
+    fromIsolation = 0;
   function prepare() {
     const { mode, profile, sites, shot } = options;
     const focus = shot ? shot.stage.organ : options.focus;
+    // Let the surrounding anatomy recede as the camera moves in. After
+    // the transition, fully hidden layers cost no vertex or shading work.
+    isolated = shot
+      ? focus
+        ? 1
+        : 0
+      : T.MathUtils.lerp(fromIsolation, focus ? 1 : 0, orbit.transition);
     const targetRoute = shot?.stage.route;
     const overview = options.simple && !shot;
     const compact = overview && w < 740;
     const wideOverview = overview && !compact && !options.preview;
-    const frameX = wideOverview ? 0.563 : shot && w / h > 1.05 ? 0.612 : 0.5;
+    const frameX = wideOverview
+      ? 0.563 + isolated * 0.055
+      : shot && w / h > 1.05
+        ? focus
+          ? 0.645
+          : 0.612
+        : shot?.stage
+          ? 0.5
+          : 0.5 - 0.03 * isolated;
     const progress = shot?.progress ?? 0;
     const key = profile.sex.toLowerCase();
     for (const [name, group] of Object.entries(groups)) {
       group.visible =
         name === key ||
-        (name === key + "-bones" && mode !== "Surface") ||
+        (name === key + "-bones" &&
+          mode !== "Surface" &&
+          (isolated < 1 || (focus && isVessel(focus)))) ||
         (name === "organs" && mode === "Anatomy");
+    }
+    for (const file of [key, key + "-bones"]) {
+      if (!groups[file].visible) continue;
+      const mesh = bodies[file];
+      const detailed =
+        !quality.economy &&
+        (file === key
+          ? mode === "Surface" || !!shot?.stage.site || approach(shot)
+          : mode === "X-ray");
+      mesh.geometry =
+        (detailed ? atlas.detail(file + "-detail", profile.sex) : undefined) ??
+        shapes.get(mesh)!.geometry;
     }
     uniforms.tone.value.set(profile.tone);
     uniforms.age.value = Math.max(0, (profile.age - 40) / 50);
@@ -257,24 +264,28 @@ export function createScene(
     lenses.Male.visible = mode === "Surface" && profile.sex === "Male";
     lenses.Female.visible = mode === "Surface" && profile.sex === "Female";
     uniforms.bones.value = mode === "X-ray";
-    uniforms.strength.value = focus ? 0.22 : 1;
+    uniforms.strength.value = 1 - 0.78 * isolated;
     shell.depthWrite = mode === "Surface";
     skeleton.uniforms.alpha.value =
-      mode === "X-ray" ? 0.96 : focus ? 0.026 : 0.108;
+      mode === "X-ray"
+        ? 0.96
+        : 0.108 * (1 - isolated * (focus && isVessel(focus) ? 0.76 : 1));
     skeleton.depthWrite = mode === "X-ray";
     for (const [name, obj] of Object.entries(parts)) {
       const target = focus
         ? name === focus
         : !options.preview && sites.includes(name as Location);
-      const vessel = vesselPoses.get(name);
-      if (vessel) obj.geometry = vessel[profile.sex];
-      const opacity = focus
-        ? target
-          ? 1
-          : vessel
-            ? 0.061
-            : 0.025
-        : name === "Liver"
+      const vessel = isVessel(name);
+      const neighbor = focus && companion(focus, name);
+      obj.visible = isolated < 1 || target || !!neighbor;
+      const detail =
+        focus && target && !(quality.economy && vessel)
+          ? atlas.detail(name, profile.sex)
+          : undefined;
+      obj.geometry = detail ?? shapes.get(obj)!.pose(profile.sex);
+      if (!obj.visible) continue;
+      const contextAlpha =
+        name === "Liver"
           ? 0.92
           : name === "Lungs"
             ? 0.36
@@ -282,11 +293,20 @@ export function createScene(
               ? 0.38
               : vessel
                 ? 0.86
-                : target
-                  ? 1
-                  : 0.99;
+                : 0.99;
+      const nearAlpha = neighbor
+        ? focus === "Lungs"
+          ? 0.23
+          : focus === "Airways"
+            ? 0.115
+            : 0.052
+        : 0;
+      const opacity = target
+        ? 1
+        : T.MathUtils.lerp(contextAlpha, nearAlpha, isolated);
       obj.material.uniforms.opacity.value = opacity;
-      obj.material.uniforms.closeUp.value = !!focus && target;
+      obj.material.uniforms.closeUp.value =
+        !!focus && target && !quality.economy;
       obj.material.depthWrite = opacity > 0.5;
       obj.renderOrder =
         target && focus
@@ -299,7 +319,9 @@ export function createScene(
                 ? 5
                 : 3;
       obj.material.uniforms.emission.value = vessel
-        ? 0.14
+        ? focus === name
+          ? 0.42
+          : 0.14
         : target
           ? 0.092 + 0.08 * Math.min(1, options.level)
           : 0.028;
@@ -326,23 +348,30 @@ export function createScene(
     anatomy.rotation.x += round * 0.095;
     const ratio = w / h;
     const marker = targetRoute && markersByRoute[targetRoute];
-    const targetSize =
-      focus === "Arteries"
-        ? 1.38
-        : focus === "Brain" || focus === "Stomach" || focus === "Pancreas"
-          ? 0.28
-          : 0.415;
+    // Frame the actual mesh, including both kidneys and the full vascular
+    // network. A switch to higher detail must never move the camera pivot.
+    const bounds = focus
+      ? shapes.get(parts[focus])!.pose(profile.sex).boundingBox
+      : null;
+    if (bounds) bounds.getSize(extent);
+    const focusWidth = wideOverview || (shot && ratio > 1.05) ? 2.04 : 1.46;
+    const targetSize = Math.max(
+      0.08,
+      extent.y * height * (focus && isVessel(focus) ? 1.36 : 1.54),
+      extent.z * width * 1.4,
+      (Math.max(extent.x, extent.z) * width * focusWidth) / ratio,
+    );
     // Reserve the bottom of the canvas for the mode switch and fade.
     const margin = Math.min(0.26, (w <= 760 ? 60 : 98) / h);
     // The female reference poses its forearms farther from the torso.
     // Leave room for them beside the Follow button on portrait tablets.
     const armSpan =
       profile.sex === "Female" ? (wideOverview ? 1.17 : 1.09) : 0.735;
-    let view =
-      focus || marker || targetRoute === "Airways"
+    let view = focus
+      ? targetSize * (shot ? 1.24 - 0.28 * sweep : 1)
+      : marker || targetRoute === "Airways"
         ? Math.max(
-            (focus ? targetSize : targetRoute === "Airways" ? 0.67 : 0.4) *
-              Math.max(width, height),
+            (targetRoute === "Airways" ? 0.67 : 0.4) * Math.max(width, height),
             (0.37 * width) / ratio,
           ) * (shot ? 1.34 - 0.36 * sweep : 1.13)
         : full
@@ -387,10 +416,7 @@ export function createScene(
         .set(0, 1.045, 0)
         .lerp(p.fromArray(siteAnchor(region)), 0.25 + 0.75 * push);
     }
-    if (focus) head.fromArray(anchors[focus]);
-    if (focus === "Arteries") head.set(0, 1.1, 0);
-    if (focus === "Kidneys" || focus === "Liver" || focus === "Intestines")
-      head.x = 0;
+    if (bounds) bounds.getCenter(head);
     if (marker) head.fromArray(marker);
     if (targetRoute === "Airways") head.set(0, 1.408, 0);
     if (entering) route.getPoint(progress * 1.2, head);
@@ -403,7 +429,8 @@ export function createScene(
     camera.bottom = -view / 2;
     camera.updateProjectionMatrix();
     head.multiply(anatomy.scale).applyEuler(anatomy.rotation);
-    const offsetY = shot && ratio < 1.05 ? 0.145 * view : 0;
+    const offsetY =
+      shot && ratio < 1.05 ? 0.145 * view : !shot ? 0.032 * isolated * view : 0;
     anatomy.position.set(
       -head.x + (frameX - 0.5) * ratio * view,
       -head.y + (shot ? 0 : orbit.pan) + offsetY,
@@ -482,7 +509,13 @@ export function createScene(
       );
       const dy = Math.round(
         Math.max(
-          20 - top,
+          (options.preview
+            ? 20
+            : side === 1 || !overview
+              ? compact
+                ? 57
+                : 72
+              : 20) - top,
           edges[edge] + 36 - top,
           (name === "Stomach" ? 1 : -1) * Math.min(base * 0.23, 35),
         ),
@@ -588,19 +621,7 @@ export function createScene(
     frame = 0;
     if (isDead || !ready) return;
     if (!options || !host.clientWidth || !host.clientHeight) return;
-    if (w !== host.clientWidth || h !== host.clientHeight) {
-      w = host.clientWidth;
-      h = host.clientHeight;
-      renderer.setPixelRatio(
-        Math.min(
-          2.5,
-          Math.max(1.5, window.devicePixelRatio),
-          Math.sqrt(3350000 / (w * h)),
-        ),
-      );
-      renderer.setSize(w, h, false);
-      sparkle.uniforms.resolution.value = renderer.getPixelRatio();
-    }
+
     const shot = options.shot;
     const dt = last ? Math.min(64, Math.max(0, now - last)) : 1000 / 60;
     const spinning = auto && !shot;
@@ -610,11 +631,40 @@ export function createScene(
       spinning,
       pointers.size > 0,
     );
-    if (moving || (spinning && !pointers.size) || options.active) redraw();
+    if (
+      moving ||
+      (spinning && !pointers.size) ||
+      options.active ||
+      options.movingOrgan
+    )
+      redraw();
     last = frame ? now : 0;
     const entering = approach(shot);
     const dive = shot?.stage.site && shot.progress < 0.4;
-    if (shot?.stage.interior && !entering && !dive) {
+    const inside = !!shot?.stage.interior && !entering && !dive;
+    quality.sample(
+      now,
+      !inside &&
+        !document.hidden &&
+        !!(
+          moving ||
+          spinning ||
+          options.active ||
+          options.movingOrgan ||
+          pointers.size ||
+          shot
+        ),
+    );
+    const nextW = host.clientWidth,
+      nextH = host.clientHeight;
+    const ratio = quality.ratio(nextW, nextH, window.devicePixelRatio);
+    if (w !== nextW || h !== nextH || renderer.getPixelRatio() !== ratio) {
+      w = nextW;
+      h = nextH;
+      renderer.setDrawingBufferSize(w, h, ratio);
+      sparkle.uniforms.resolution.value = ratio;
+    }
+    if (inside && shot?.stage.interior) {
       interior ??= createInterior(renderer, assets);
       interior.render(
         shot.stage.interior,
@@ -631,13 +681,19 @@ export function createScene(
     }
     // No extra animation loop. Freeze with the camera, and make a seek to
     // a given point in a journey reproduce the same posture every time.
-    if (!reduced.matches && !shot && (spinning || options.active || moving))
+    if (
+      !shot &&
+      (options.movingOrgan ||
+        (!options.focus &&
+          !reduced.matches &&
+          (spinning || options.active || moving)))
+    )
       chestTime += dt / 1000;
     chestMotion(
       parts.Heart,
       parts.Lungs,
       parts.Airways,
-      reduced.matches
+      reduced.matches && !options.focus && !options.movingOrgan
         ? 0
         : shot
           ? shot.progress * shot.stage.seconds
@@ -667,6 +723,9 @@ export function createScene(
     }
     flow.visible =
       !options.preview &&
+      (!options.focus ||
+        !!shot ||
+        options.sites.some((site) => site === options.focus)) &&
       options.mode === "Anatomy" &&
       (options.simple || options.elapsed >= 0 || !!shot);
     if (flow.visible) {
@@ -791,6 +850,7 @@ export function createScene(
     }
   };
   function reset() {
+    fromIsolation = isolated;
     orbit.reset();
     full = false;
     redraw();
@@ -800,17 +860,49 @@ export function createScene(
     redraw();
   }
   const pointers = new Map<number, T.Vector2>();
+  let tap: T.Vector2 | undefined;
+  const raycaster = new T.Raycaster();
   canvas.onpointerdown = (e) => {
     if (pointers.size >= 2 || e.button !== 0) return;
+    tap =
+      !pointers.size &&
+      ready &&
+      !options.preview &&
+      !options.shot &&
+      options.mode === "Anatomy" &&
+      !options.focus
+        ? new T.Vector2(e.clientX, e.clientY)
+        : undefined;
     canvas.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId, new T.Vector2(e.clientX, e.clientY));
   };
+  // Only cast on a completed tap. A drag or pinch should never unexpectedly
+  // focus an organ. Prefer solid organs seen through the fine vessel tree.
+  canvas.onpointerup = (e) => {
+    if (!tap || !pointers.has(e.pointerId) || !ready || pointers.size !== 1)
+      return;
+    const point = tap;
+    tap = undefined;
+    if (Math.hypot(point.x - e.clientX, point.y - e.clientY) > 6) return;
+    const box = canvas.getBoundingClientRect();
+    point.set(
+      (2 * (e.clientX - box.left)) / box.width - 1,
+      1 - (2 * (e.clientY - box.top)) / box.height,
+    );
+    raycaster.setFromCamera(point, camera);
+    const hits = raycaster.intersectObjects(Object.values(parts), false);
+    const hit = hits.find((h) => !isVessel(h.object.name)) ?? hits[0];
+    if (hit) options.select(hit.object.name as AtlasPart);
+  };
   canvas.onlostpointercapture = (e) => {
+    tap = undefined;
     if (pointers.delete(e.pointerId)) redraw();
   };
   canvas.onpointermove = (e) => {
     const point = pointers.get(e.pointerId);
     if (!point) return;
+    if (tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 6)
+      tap = undefined;
     const dx = e.clientX - point.x;
     const dy = e.clientY - point.y;
     if (pointers.size === 2) {
@@ -845,6 +937,8 @@ export function createScene(
         void assets.warm(chapter);
       if (next.upcoming && next.upcoming !== previous?.upcoming)
         void assets.warm(next.upcoming);
+      if (next.nextOrgan && previous?.nextOrgan !== next.nextOrgan)
+        atlas.warm(next.nextOrgan);
       if (previous?.shot?.stage !== next.shot?.stage) look.set(0, 0);
       if (
         previous &&
@@ -875,7 +969,8 @@ export function createScene(
       cancelAnimationFrame(frame);
       resize.disconnect();
       assets.dispose();
-      geometries.forEach((g) => g.dispose());
+      atlas.dispose();
+      shapes.forEach((shape) => shape.dispose());
       Object.values(parts).forEach((m) => m.material.dispose());
       shell.dispose();
       skeleton.dispose();

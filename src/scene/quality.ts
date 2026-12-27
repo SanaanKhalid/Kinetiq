@@ -41,3 +41,41 @@ export class JourneyQuality {
     return this.tier < 2;
   }
 }
+
+// Atlas orbiting and dragging have no playhead. Measure consecutive frames,
+// excluding one-off redraws and background tabs. Keep the idle view static.
+export class AtlasQuality {
+  private tier = 0;
+  private slow = 0;
+  private fast = 0;
+  private previous = 0;
+  sample(now: number, active: boolean) {
+    const dt = now - this.previous;
+    if (!this.previous || !active || dt <= 0 || dt > 500) {
+      this.slow = this.fast = 0;
+    } else {
+      this.slow = dt > 29 ? this.slow + 1 : Math.max(0, this.slow - 2);
+      this.fast = dt < 20 ? this.fast + 1 : Math.max(0, this.fast - 6);
+      if (this.slow >= 10 || this.fast >= 200) {
+        this.tier =
+          this.slow >= 10
+            ? Math.min(3, this.tier + 1)
+            : Math.max(0, this.tier - 1);
+        this.slow = this.fast = 0;
+      }
+    }
+    this.previous = active ? now : 0;
+  }
+  get economy() {
+    return this.tier >= 2;
+  }
+  ratio(w: number, h: number, device: number) {
+    const compact = w < 760;
+    const base = Math.min(
+      2.5,
+      Math.max(1.5, device),
+      Math.sqrt((compact ? 1350000 : 3150000) / (w * h)),
+    );
+    return base * [1, 0.84, 0.68, 0.53][this.tier];
+  }
+}

@@ -1,0 +1,1154 @@
+/* The clinical workspace uses the atlas palette, including its dialogs.
+   All overrides are local so switching back to the journey restores Simple. */
+.app.advanced {
+  color-scheme: dark;
+  --line: #a2c9ef24;
+  --muted: #a2b8d1;
+  --primary: var(--aqua);
+  --panel: #09172a;
+  --pad: clamp(18px, 1.65vw, 30px);
+  color: #ecf5ff;
+  background: #040e1d;
+  grid-template-rows: clamp(58px, 8vh, 76px) minmax(0, 1fr) auto;
+  min-height: 510px;
+}
+.advanced .top {
+  padding-inline: var(--pad);
+}
+.advanced main {
+  grid-template-columns: clamp(252px, 23.3vw, 374px) minmax(0, 1fr) clamp(
+      282px,
+      25vw,
+      412px
+    );
+  grid-template-rows: minmax(0, 1fr);
+}
+.advanced aside,
+.advanced footer,
+.advanced dialog {
+  background: var(--panel);
+  scrollbar-color: #496385 transparent;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+
+/* Profile, medication selection and interaction search */
+.advanced .leftPanel {
+  border-right: 1px solid var(--line);
+}
+.advanced .rightPanel {
+  border-left: 1px solid var(--line);
+}
+.advanced aside > section {
+  flex: 0 0 auto;
+  padding: clamp(16px, 2.7vh, 29px) var(--pad);
+}
+.advanced .sectionTitle {
+  margin-bottom: 17px;
+  color: #f3f7ff;
+}
+.advanced h2 {
+  font-size: 17px;
+  font-weight: 625;
+  letter-spacing: -0.42px;
+}
+.advanced .sectionTitle > svg,
+.advanced .pairBrowser summary > svg:first-child {
+  color: var(--aqua);
+}
+.advanced .count {
+  padding: 3px 8px;
+  background: #16324a;
+  color: #bfdeef;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.advanced nav .count {
+  background: #1c3b51;
+  color: #8ef5e1;
+}
+.advanced .portrait {
+  flex-shrink: 0;
+  border-radius: 50%;
+  width: 46px;
+  height: 46px;
+  background: radial-gradient(ellipse at 50% 120%, #176776, #123443 78%);
+  color: #8dece2;
+  box-shadow: inset 0 0 0 1px #6df7e531;
+}
+.advanced .portrait svg {
+  fill: #58dac836;
+  stroke-width: 1.65;
+}
+.advanced .profile {
+  gap: 12px;
+}
+.advanced .profile span {
+  font-variant-numeric: tabular-nums;
+}
+.advanced .edit {
+  font-size: 12.5px;
+  min-height: 28px;
+  padding: 0 5px;
+  margin: -4px 0;
+}
+.advanced .medCard {
+  --card-tint: color-mix(in srgb, var(--drug-color) 46%, transparent);
+  padding: 14px;
+  background: #0c1c31;
+  border-color: #a2c9ef30;
+  border-radius: 14px;
+  margin-bottom: 11px;
+}
+.advanced .medCard:hover {
+  border-color: var(--card-tint);
+}
+.advanced .medCard.current {
+  background: linear-gradient(
+    115deg,
+    color-mix(in srgb, var(--drug-color) 9%, #09172a),
+    #0b1d32 97%
+  );
+  border-color: var(--card-tint);
+  box-shadow: 0 5px 14px #02081638;
+}
+.advanced .medTop {
+  gap: 10px;
+  align-items: center;
+}
+.advanced .medTop .dot {
+  box-shadow: 0 0 10px var(--card-tint);
+}
+.advanced .medImage {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 5px #0006);
+}
+.advanced .medTop b {
+  font-size: 15px;
+}
+.advanced .medTop small {
+  font-size: 12px;
+  margin-top: 3px;
+  line-height: 1.45;
+}
+.advanced .fields {
+  padding-block: 16px 12px;
+}
+.advanced .fields label,
+.advanced .schedule label {
+  color: #afc4d9;
+  font-size: 12px;
+}
+.advanced .fields > div > b {
+  display: flex;
+  align-items: center;
+  padding-left: 2px;
+  margin: 0;
+  height: 37px;
+}
+.advanced :is(aside, dialog, footer) :is(select, .search, .race) {
+  background: #071729;
+  color: #e3f2ff;
+  border-color: #96bbdb4a;
+  box-shadow: none;
+  border-radius: 9px;
+}
+.advanced :is(aside, dialog, footer) :is(select, .search, .race):hover {
+  border-color: #8cd6e39c;
+}
+.advanced .select svg {
+  color: var(--muted);
+}
+.advanced .settings {
+  border-color: var(--line);
+  color: #c7daee;
+  padding-top: 10px;
+  margin-bottom: -4px;
+  gap: 10px;
+}
+.advanced .settings button {
+  min-height: 29px;
+  font-variant-numeric: tabular-nums;
+}
+.advanced .settings button:first-child {
+  flex: 1;
+  justify-content: flex-start;
+}
+.advanced .settings button:first-child svg:last-child {
+  margin-left: auto;
+}
+.advanced .settings button + button {
+  width: 30px;
+  color: #aac2d6;
+}
+.advanced .settings button + button:hover {
+  color: #ffacb5;
+}
+.advanced .add {
+  background: #0c2637;
+  border: 1px dashed #61ddce7a;
+  color: var(--aqua);
+  padding: 12px;
+}
+.advanced .add:hover {
+  background: #14374a;
+}
+.advanced .check {
+  margin-top: 12px;
+  min-height: 28px;
+}
+.advanced .asideNote {
+  padding: 16px 0 0;
+  margin: auto var(--pad) var(--pad);
+  background: none;
+  color: #7e9bb6;
+}
+.advanced .asideNote b {
+  color: #bdd0e5;
+  font-size: 13px;
+}
+.advanced .asideNote p {
+  font-size: 12px;
+  line-height: 1.54;
+}
+.advanced .leftPanel > .interactionIndex {
+  padding-block: 15px;
+  border-block: 1px solid var(--line);
+}
+.advanced .pairBrowser summary,
+.advanced .parameters summary {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  cursor: pointer;
+  min-height: 32px;
+  list-style: none;
+}
+.advanced summary::-webkit-details-marker {
+  display: none;
+}
+.advanced .pairBrowser summary h2 {
+  font-size: 14px;
+  letter-spacing: -0.15px;
+}
+.advanced .pairBrowser summary .count {
+  margin-left: auto;
+}
+.advanced .pairBrowser summary > svg:last-child {
+  color: var(--muted);
+}
+.advanced .pairBrowser[open] summary > svg:last-child {
+  transform: rotate(90deg);
+}
+.advanced .pairBrowser[open] summary {
+  margin-bottom: 9px;
+}
+.advanced .pairBrowser summary:hover,
+.advanced .parameters summary:hover {
+  color: #9af7ea;
+}
+.advanced .muted,
+.advanced .references {
+  color: var(--muted);
+}
+.advanced .related {
+  font-size: 13px;
+  color: #d0e5f6;
+}
+.advanced .related:hover {
+  color: var(--aqua);
+}
+.advanced .search input {
+  background: none;
+  color: #fff;
+}
+.advanced .search input::placeholder {
+  color: #93adc8;
+}
+
+/* Readouts and interactive exposure plot */
+.advanced .drugName {
+  font-weight: 590;
+  font-size: 14px;
+  color: #cbddef;
+}
+.advanced .levelTitle {
+  font-size: 12px;
+  margin-top: 18px;
+}
+.advanced .levelTitle button {
+  width: 25px;
+  height: 25px;
+  margin: -5px;
+}
+.advanced .drugName + p {
+  margin-top: 10px;
+  font-size: 13px;
+}
+.advanced .curveNotice {
+  margin-top: 7px;
+  font-size: 12px;
+}
+.advanced .chartTop {
+  margin: 3px 0 9px;
+  gap: 7px;
+  font-variant-numeric: tabular-nums;
+}
+.advanced .chartTop strong {
+  font-size: 31px;
+  font-weight: 575;
+  letter-spacing: -1px;
+}
+.advanced .chartTop em {
+  font-size: 22px;
+  letter-spacing: 0;
+}
+.advanced .chartTop small {
+  font-size: 11.5px;
+  line-height: 1.3;
+  align-self: center;
+}
+.advanced .chart .chartTop small {
+  max-width: 68px;
+}
+.advanced .peakLink {
+  color: var(--aqua);
+  font-size: 12px;
+  gap: 5px;
+  margin-left: auto;
+  align-self: center;
+  min-height: 30px;
+  text-align: right;
+}
+.advanced .peakLink:hover {
+  color: #a0fff1;
+}
+.advanced .chartPlot {
+  position: relative;
+  margin-inline: 4px;
+}
+.advanced .chartPlot svg:focus-visible {
+  outline: 2px solid var(--aqua);
+  outline-offset: 4px;
+  border-radius: 5px;
+}
+.advanced .chartPlot svg {
+  height: clamp(82px, 12vh, 150px);
+  touch-action: pan-y;
+  user-select: none;
+}
+.advanced .plotScale {
+  white-space: nowrap;
+  width: max-content;
+  display: flex;
+  flex-direction: column;
+  position: absolute;
+  justify-content: space-between;
+  align-items: flex-end;
+  right: calc(100% + 10px);
+  top: calc(11.32% - 6px);
+  bottom: calc(5.66% - 6px);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  line-height: 12px;
+  color: var(--muted);
+}
+.advanced .chartPlot,
+.advanced .chart .ticks {
+  margin-left: 43px;
+}
+.advanced .plotCursor {
+  position: absolute;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  width: 11px;
+  height: 11px;
+  background: var(--panel);
+  border: 2px solid;
+  border-radius: 50%;
+  box-shadow: 0 0 0 5px color-mix(in srgb, currentColor 16%, transparent);
+}
+.advanced .extendWindow {
+  margin: 14px 0 0;
+  font-size: 12px;
+}
+.advanced .plotTip {
+  position: absolute;
+  top: 5px;
+  transform: translateX(-50%);
+  background: #122d45f5;
+  box-shadow: 0 4px 10px #0004;
+  border: 1px solid #8eb6d844;
+  padding: 6px 9px;
+  border-radius: 7px;
+  color: #e9f4ff;
+  white-space: nowrap;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.advanced .stats {
+  border: 1px solid var(--line);
+  background: #102239;
+  border-radius: 12px;
+  padding: 13px;
+  gap: 7px;
+  margin-top: 18px;
+}
+.advanced .stats > div {
+  min-width: 0;
+}
+.advanced .stats > div + div {
+  padding-left: 15px;
+}
+.advanced .stats small {
+  font-size: 12px;
+}
+.advanced .stats b {
+  font-size: 16px;
+  letter-spacing: -0.3px;
+  font-weight: 575;
+  font-variant-numeric: tabular-nums;
+}
+.advanced .parameters {
+  margin: 9px 0 -7px;
+  padding: 0;
+  border: none;
+}
+.advanced .parameters summary {
+  font-size: 12.5px;
+}
+.advanced .parameters summary::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin-left: auto;
+  margin-right: 6px;
+  transform: rotate(45deg);
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+}
+.advanced .parameters[open] summary:after {
+  transform: rotate(225deg);
+}
+.advanced .parameters .stats {
+  margin-top: 5px;
+}
+.advanced .parameters .stats b {
+  font-size: 14px;
+}
+.advanced .sites .sectionTitle {
+  margin-bottom: 7px;
+}
+.advanced .organ {
+  margin-inline: -9px;
+  padding: 11px 9px;
+  width: calc(100% + 18px);
+  gap: 11px;
+  border-radius: 11px;
+}
+.advanced .organ small {
+  color: #b1c6db;
+}
+.advanced .organPic {
+  background: radial-gradient(ellipse at bottom, #203955, #11253d 90%);
+  box-shadow: inset 0 0 0 1px #a3d4ff20;
+  border-radius: 50%;
+  width: 47px;
+  height: 47px;
+}
+.advanced .organPic img {
+  width: 40px;
+  height: 40px;
+  filter: drop-shadow(0 3px 4px #0005);
+}
+.advanced .organ:hover,
+.advanced .organ.highlight,
+.advanced .result:hover {
+  background: #153048;
+}
+.advanced .organ.highlight {
+  color: #7bfbe7;
+  box-shadow: inset 0 0 0 1px #70efdc50;
+}
+.advanced .sites .link {
+  min-height: 35px;
+  margin-top: 8px;
+}
+.advanced .eventRail {
+  background: linear-gradient(#0d1f33, #143349);
+  border-color: #538c99;
+}
+.advanced .eventRail i {
+  background: #587c9d;
+}
+.advanced .eventRail i.past {
+  background: var(--aqua);
+}
+.advanced .eventRail div {
+  background: #e5f5ff;
+}
+.advanced .pharmacology {
+  border-color: #4ba79f;
+}
+
+/* Transport and schedule markers */
+.advanced .paneSwitch {
+  display: none;
+}
+.advanced footer {
+  border-color: #9bc9ef33;
+  box-shadow: 0 -4px 18px #010a1738;
+  padding: 17px var(--pad) calc(17px + env(safe-area-inset-bottom));
+  gap: clamp(22px, 3vw, 55px);
+}
+.advanced .playback {
+  gap: clamp(9px, 1vw, 16px);
+  color: #bbd1e6;
+}
+.advanced .playback button {
+  width: 29px;
+  height: 39px;
+}
+.advanced .playback .play {
+  background: linear-gradient(130deg, #70f8ec, #36dcc8);
+  width: 46px;
+  height: 46px;
+  color: #042637;
+  box-shadow:
+    0 0 22px #22fbea28,
+    inset 0 1px 1px #c9fff969;
+}
+.advanced .playback .play:hover {
+  background: #94fff1;
+}
+.advanced .timelineSummary {
+  justify-content: start;
+  gap: 9px;
+  min-width: 0;
+}
+.advanced .timelineSummary b {
+  flex-shrink: 0;
+}
+.advanced .timelineSummary i {
+  margin-left: 5px;
+  width: 7px;
+  height: 7px;
+}
+.advanced .timelineSummary span {
+  color: #a8bed6;
+  min-width: 0;
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.advanced .timelineSummary strong {
+  margin-left: auto;
+  color: var(--aqua);
+  font-weight: 625;
+  white-space: nowrap;
+}
+.advanced .timeTrack {
+  position: relative;
+}
+.advanced .timeline input {
+  position: relative;
+  z-index: 1;
+  height: 28px;
+  margin: 0;
+}
+.advanced .timeline input::-webkit-slider-thumb {
+  background: var(--aqua);
+  border: 2px solid #092032;
+  box-shadow:
+    0 0 0 1px var(--aqua),
+    0 0 12px #42e4d383;
+}
+.advanced .timeline input::-moz-range-thumb {
+  background: var(--aqua);
+  border: 2px solid #092032;
+  box-shadow:
+    0 0 0 1px var(--aqua),
+    0 0 12px #42e4d383;
+}
+.advanced .eventTicks {
+  position: absolute;
+  inset: 0 7px;
+  pointer-events: none;
+}
+.advanced .eventTicks i {
+  position: absolute;
+  top: 50%;
+  width: 2px;
+  height: 12px;
+  border-radius: 2px;
+  transform: translate(-50%, -50%);
+}
+.advanced .duration > svg {
+  color: var(--muted);
+}
+.advanced .chartTop :is(strong, .peakLink) {
+  white-space: nowrap;
+}
+.advanced .chartTop .peakLink {
+  flex-shrink: 0;
+}
+.advanced .chart {
+  container-type: inline-size;
+}
+@container (max-width: 265px) {
+  .advanced .peakLink svg {
+    display: none;
+  }
+  .advanced .chart .chartTop small {
+    max-width: 60px;
+  }
+  .advanced .chartTop strong {
+    font-size: 27px;
+  }
+}
+
+/* Match Advanced dialogs to the workspace */
+.advanced dialog {
+  color: #ecf6ff;
+  border: 1px solid #8dcafa3b;
+  box-shadow: 0 25px 100px #0008;
+}
+.advanced dialog::backdrop {
+  background: #010917b5;
+  backdrop-filter: blur(6px);
+}
+.advanced .modal header {
+  background: var(--panel);
+  padding-block: 18px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 14px;
+}
+.advanced .modal header button {
+  background: #10243b;
+  color: #cbdfef;
+  border-radius: 10px;
+  width: 36px;
+  height: 36px;
+}
+.advanced .modal header button:hover {
+  color: #fff;
+  background: #1e3a55;
+}
+.advanced .modal header button svg {
+  width: 19px;
+  height: 19px;
+}
+.advanced .modal label {
+  color: #d4e5f7;
+}
+.advanced .modal .choice {
+  background: #061020;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.advanced .choice button {
+  color: #afc7df;
+}
+.advanced .choice button[aria-pressed="true"] {
+  background: #143341;
+  color: var(--aqua);
+}
+.advanced .modal .primary {
+  color: #03212a;
+  font-weight: 650;
+  background: var(--aqua);
+}
+.advanced .modal .primary:hover {
+  background: #98fff1;
+}
+.advanced .tones button[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px #0d1f36;
+}
+.advanced .symbol {
+  color: #beadff;
+  background: #312b56;
+}
+.advanced .symbol.inject {
+  color: #70efdc;
+  background: #123648;
+}
+.advanced :is(.routeNote, .help, .guidedLink) {
+  background: #0f303f;
+  color: #99ede6;
+}
+.advanced .routeNote p {
+  color: #c5dfe8;
+}
+.advanced .help .link,
+.advanced .references summary {
+  color: var(--aqua);
+}
+.advanced .subheading {
+  color: #a1e7e3;
+}
+.advanced .pills span {
+  background: #123449;
+  color: #8eefe6;
+}
+.advanced :is(.reference, .productCard, .comparison) {
+  background: #10233b;
+  border: 1px solid var(--line);
+}
+.advanced .reference .pills span {
+  color: #bbdcff;
+  background: #1a3b60;
+}
+.advanced .reference .pills span + span,
+.advanced .warning {
+  background: #3b2c24;
+  color: #ffd396;
+}
+.advanced .result {
+  padding: 12px 8px;
+  border-radius: 6px;
+}
+.advanced .result .meta {
+  color: #8ae6e1;
+}
+.advanced .modal :is(.result, .term, article) {
+  border-color: var(--line);
+}
+.advanced input:focus-visible,
+.advanced button:focus-visible,
+.advanced summary:focus-visible,
+.advanced a:focus-visible,
+.advanced select:focus-visible {
+  outline: 2px solid #74f6e8;
+  outline-offset: 2px;
+}
+@media (min-width: 941px) and (max-height: 830px) {
+  .advanced aside > section {
+    padding-block: 15px;
+  }
+  .advanced .sectionTitle {
+    margin-bottom: 12px;
+  }
+  .advanced .sites .sectionTitle {
+    margin-bottom: 5px;
+  }
+  .advanced .levelTitle,
+  .advanced .stats {
+    margin-top: 12px;
+  }
+  .advanced .stats {
+    padding: 10px 12px;
+  }
+  .advanced .chartTop {
+    margin-bottom: 3px;
+  }
+  .advanced .chartPlot svg {
+    height: clamp(65px, 10.8vh, 90px);
+  }
+  .advanced .organ {
+    padding-block: 8px;
+    gap: 10px;
+  }
+  .advanced .organPic {
+    width: 41px;
+    height: 41px;
+  }
+  .advanced .organPic img {
+    width: 35px;
+    height: 35px;
+  }
+  .advanced .organ small {
+    font-size: 12px;
+  }
+  .advanced footer {
+    padding-block: 12px;
+  }
+  .advanced .medCard {
+    padding: 12px;
+  }
+  .advanced .fields {
+    padding-block: 12px 10px;
+  }
+  .advanced .leftPanel > .interactionIndex {
+    padding-block: 9px;
+  }
+}
+@media (min-width: 941px) and (max-width: 1220px) {
+  .advanced .medCard {
+    padding-inline: 11px;
+  }
+  .advanced .medTop {
+    gap: 7px;
+  }
+  .advanced .medTop b {
+    font-size: 14px;
+  }
+  .advanced .medImage {
+    width: 36px;
+    height: 36px;
+  }
+  .advanced .peakLink svg {
+    display: none;
+  }
+}
+
+/* Keep the timeline in view while switching panels on small screens. */
+@media (max-width: 940px) {
+  .app.advanced {
+    display: grid;
+    height: 100dvh;
+    min-height: 480px;
+    grid-template-rows: var(--nav) minmax(0, 1fr) auto;
+    overflow: hidden;
+  }
+  .advanced main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .advanced main > .stage:not(.expanded),
+  .advanced main > aside {
+    grid-area: 1/1;
+    min-height: 0;
+    height: auto;
+  }
+  .advanced main > aside {
+    border: none;
+    display: flex;
+    flex-direction: column;
+    padding-inline: max(0px, (100% - 560px) / 2);
+  }
+  .advanced main:not([data-pane="plan"]) .leftPanel,
+  .advanced main:not([data-pane="insights"]) .rightPanel,
+  .advanced main:not([data-pane="model"]) .stage:not(.expanded) {
+    display: none;
+  }
+  .advanced .paneSwitch {
+    background: #071427;
+    border-top: 1px solid var(--line);
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    padding: 5px max(12px, (100% - 520px) / 2);
+    gap: 5px;
+  }
+  .advanced .paneSwitch button {
+    color: #afc3dc;
+    font-size: 13px;
+    border-radius: 9px;
+    min-height: 39px;
+    white-space: nowrap;
+    gap: 7px;
+  }
+  .advanced .paneSwitch button[aria-pressed="true"] {
+    color: var(--aqua);
+    background: #123342;
+    box-shadow: inset 0 0 0 1px #65f6e529;
+  }
+  .advanced .profile .portrait {
+    width: 42px;
+    height: 42px;
+  }
+  .advanced .edit {
+    min-height: 39px;
+  }
+  .advanced .chartPlot svg {
+    height: 120px;
+  }
+  .advanced aside section + section {
+    border-top: 1px solid var(--line);
+  }
+  .advanced footer {
+    order: initial;
+    position: relative;
+    box-shadow: none;
+    gap: 15px;
+    padding-block: 12px calc(12px + env(safe-area-inset-bottom));
+  }
+  .advanced .timelineSummary b {
+    display: none;
+  }
+  .advanced .timelineSummary i {
+    margin: 0;
+  }
+  .advanced .timelineSummary span {
+    font-weight: 620;
+    color: var(--ice);
+  }
+  .advanced .playback {
+    gap: 8px;
+  }
+  .advanced .playback .play {
+    height: 39px;
+    width: 39px;
+  }
+  .advanced .playback svg {
+    width: 15px;
+  }
+  .advanced .playback select,
+  .advanced .duration select {
+    font-size: 13px;
+  }
+  .advanced .stage .tools {
+    top: 50%;
+    max-height: calc(100% - 134px);
+  }
+  .advanced .stage .tools button {
+    height: min(39px, (100dvh - 415px)/7);
+    min-height: 27px;
+  }
+  .advanced .stage .modebar {
+    bottom: 10px;
+  }
+  .advanced .stage .modebar button {
+    padding: 8px 10px;
+  }
+  .advanced .stage .modebar button svg {
+    display: block;
+  }
+}
+@media (max-width: 739px) {
+  .app.advanced {
+    --nav: 91px;
+  }
+  .advanced .top {
+    padding-inline: 14px;
+  }
+  .advanced .top nav {
+    height: 40px;
+  }
+  .advanced main > aside {
+    padding-inline: 0;
+  }
+  .advanced .leftPanel section:first-child {
+    padding-block: 15px;
+  }
+  .advanced .leftPanel section:first-child .sectionTitle {
+    margin: 0;
+    order: 2;
+  }
+  .advanced .leftPanel section:first-child .sectionTitle h2 {
+    display: none;
+  }
+  .advanced .stage .route,
+  .advanced .stage .unfocus {
+    top: 12px;
+    left: 12px;
+    height: 38px;
+  }
+  .advanced .stage .organPicker {
+    top: 12px;
+    right: 12px;
+    max-width: 46%;
+    white-space: nowrap;
+  }
+  .advanced .stage .tools {
+    right: 9px;
+  }
+  .advanced .stage .tools button {
+    width: 33px;
+  }
+  .advanced .stage .modebar button {
+    padding: 8px;
+    font-size: 12px;
+  }
+  .advanced .tools button svg {
+    width: 16px;
+    height: 16px;
+  }
+  .advanced .chartPlot svg {
+    height: 105px;
+  }
+  .advanced footer {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    padding: 9px 14px calc(11px + env(safe-area-inset-bottom));
+    gap: 8px;
+  }
+  .advanced .timeline {
+    grid-column: 1/-1;
+    grid-row: 1;
+  }
+  .advanced .timelineSummary span {
+    font-size: 13px;
+  }
+  .advanced .timeline input {
+    height: 24px;
+  }
+  .advanced .timeline .ticks {
+    font-size: 10px;
+  }
+  .advanced .playback select {
+    padding-left: 10px;
+  }
+  .advanced .playback select,
+  .advanced .duration select {
+    height: 37px;
+  }
+  .advanced .select select,
+  .advanced .search input,
+  .advanced .race {
+    font-size: 16px;
+  }
+  .advanced .playback .select select,
+  .advanced .duration .select select {
+    font-size: 13px;
+  }
+}
+@media (max-width: 380px) {
+  .advanced .top {
+    padding-inline: 11px;
+  }
+  .advanced .rightActions {
+    gap: 10px;
+  }
+  .advanced .brand {
+    font-size: 19px;
+  }
+  .advanced .brand img {
+    width: 25px;
+  }
+  .advanced .paneSwitch button {
+    gap: 4px;
+    font-size: 12px;
+  }
+  .advanced .paneSwitch {
+    padding-inline: 6px;
+  }
+  .advanced footer {
+    padding-inline: 9px;
+    column-gap: 5px;
+  }
+  .advanced .playback {
+    gap: 3px;
+  }
+  .advanced .playback select {
+    padding-inline: 8px 22px;
+  }
+  .advanced .duration select {
+    padding-inline: 29px 20px;
+  }
+  .advanced .duration > svg {
+    left: 7px;
+  }
+  .advanced .top nav {
+    gap: 5px;
+  }
+  .advanced .top nav svg {
+    display: none;
+  }
+  .advanced .medTop .grow b {
+    font-size: 14px;
+  }
+  .advanced .stage .organPicker svg:first-child {
+    display: none;
+  }
+}
+@media (max-height: 665px) {
+  .advanced .stage .tools {
+    flex-wrap: wrap;
+    align-content: end;
+    max-height: calc(100% - 132px);
+  }
+  .advanced .stage .tools button {
+    height: 30px;
+  }
+}
+/* Clear the upper controls when the projected labels are near the head. */
+.advanced .stage:not(.expanded):has(.route) .scene {
+  top: clamp(0px, 69px - 10%, 40px);
+}
+@media (max-width: 940px) and (max-height: 675px) {
+  .advanced .stage .tools {
+    max-height: none;
+    flex-wrap: nowrap;
+  }
+  .advanced .stage:not(.expanded) .tools button {
+    height: clamp(27px, 100dvh/7 - 55px, 34px);
+  }
+  .advanced .stage .route,
+  .advanced .stage .organPicker,
+  .advanced .stage .unfocus {
+    top: 8px;
+    height: 35px;
+  }
+  .advanced .stage .organPicker {
+    white-space: nowrap;
+    right: 8px;
+  }
+  .advanced .stage .organPicker svg:first-child {
+    display: none;
+  }
+  .advanced .stage .modebar {
+    bottom: 7px;
+  }
+}
+@media (max-height: 510px) and (max-width: 940px) and (orientation: landscape) {
+  .app.advanced {
+    --nav: 44px;
+    min-height: 320px;
+  }
+  .advanced .top {
+    padding: 0 10px;
+    flex-wrap: nowrap;
+    gap: 13px;
+  }
+  .advanced .brand {
+    font-size: 0;
+    gap: 0;
+    margin: 0;
+  }
+  .advanced .top nav {
+    width: auto;
+    height: 100%;
+    order: initial;
+    gap: 13px;
+  }
+  .advanced .top nav svg {
+    display: none;
+  }
+  .advanced .paneSwitch {
+    padding: 3px;
+  }
+  .advanced .paneSwitch button {
+    min-height: 31px;
+  }
+  .advanced footer {
+    display: flex;
+    padding: 6px 13px;
+    gap: 12px;
+  }
+  .advanced .timeline input {
+    height: 21px;
+  }
+  .advanced .timeline .ticks {
+    display: none;
+  }
+  .advanced .stage .modebar {
+    left: 11px;
+    bottom: 8px;
+    transform: none;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .advanced .stage .modebar button {
+    padding: 4px 8px;
+    justify-content: flex-start;
+  }
+  .advanced .stage .tools {
+    height: auto;
+    max-height: 134px;
+    flex-wrap: wrap;
+    top: 58%;
+  }
+  .advanced .stage:not(.expanded) .tools button {
+    height: 28px;
+  }
+  .advanced .stage .modebar button svg {
+    height: 14px;
+  }
+  .advanced .stage:not(.expanded):has(.route) .scene {
+    top: 10px;
+  }
+}

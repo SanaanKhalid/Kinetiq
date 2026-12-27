@@ -603,34 +603,38 @@ export function Related({
           Explore separate {reference.name} example
         </button>
       )}
-      <div className="row sectionTitle">
-        <h2>Interaction index</h2>
-        <span className="count">{matches.length}</span>
-      </div>
-      <p className="muted">
-        {matches.length
-          ? "Related ingredients, including group and indirect evidence. Choose one to find products."
-          : "No indexed ingredients for this selection. This does not establish safety."}
-      </p>
-      {matches.length > 6 && (
-        <div className="search compact">
-          <Search size={15} />
-          <input
-            aria-label="Filter related ingredients"
-            value={query}
-            onChange={(e) => set(e.target.value)}
-            placeholder="Find an ingredient"
-          />
-        </div>
-      )}
-      {filtered.slice(0, query ? 40 : 6).map((n) => (
-        <button key={n} className="row related" onClick={() => browse(n)}>
-          <Network size={14} />
-          <span className="grow">{n}</span>
-          <ChevronRight size={14} />
-        </button>
-      ))}
-      {!filtered.length && query && <small>No indexed match.</small>}
+      <details className="pairBrowser">
+        <summary>
+          <Network size={17} />
+          <h2>Interaction index</h2>
+          <span className="count">{matches.length}</span>
+          <ChevronRight size={16} />
+        </summary>
+        <p className="muted">
+          {matches.length
+            ? "Related ingredients, including group and indirect evidence. Choose one to find products."
+            : "No indexed ingredients for this selection. This does not establish safety."}
+        </p>
+        {matches.length > 6 && (
+          <div className="search compact">
+            <Search size={15} />
+            <input
+              aria-label="Filter related ingredients"
+              value={query}
+              onChange={(e) => set(e.target.value)}
+              placeholder="Find an ingredient"
+            />
+          </div>
+        )}
+        {filtered.slice(0, query ? 40 : 6).map((n) => (
+          <button key={n} className="row related" onClick={() => browse(n)}>
+            <Network size={14} />
+            <span className="grow">{n}</span>
+            <ChevronRight size={14} />
+          </button>
+        ))}
+        {!filtered.length && query && <small>No indexed match.</small>}
+      </details>
     </>
   );
 }

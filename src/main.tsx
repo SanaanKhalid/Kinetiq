@@ -30,6 +30,10 @@ import {
   Clock3,
   ArrowUpRight,
   Check,
+  ChartSpline,
+  ScanHeart,
+  SlidersHorizontal,
+  StepForward,
 } from "lucide-react";
 import drugs, {
   defaultProfile,
@@ -45,7 +49,6 @@ import drugs, {
   spans,
   spanLabels,
   inject,
-  time,
   tones,
 } from "./science.ts";
 import {
@@ -65,11 +68,13 @@ import {
   guidedMatch,
   routeView,
   tabletModel,
+  events,
   type Term,
 } from "./atlas.ts";
 import { Body, type Mode } from "./Body";
+import type { AtlasPart } from "./scene/anatomy";
 import "@fontsource-variable/inter/index.css";
-import { journeySources, isCapsule } from "./journey";
+import { journeySources, isCapsule, oralForm } from "./journey";
 import "./style.css";
 import "./experience.css";
 import {
@@ -82,10 +87,11 @@ import { profileFields } from "./setup";
 import "./onboarding.css";
 import { deliverySources, modelEntry, regionOf, type Region } from "./delivery";
 import "./plan.css";
+import "./advanced.css";
 
 const hours = (value: number) =>
   value >= 48 ? +(value / 24).toFixed(1) + " days" : value + " h";
-const color = ["#008c85", "#8060d8", "#d3761f", "#427de1", "#c84a8e"];
+const color = ["#55eddb", "#bf9dff", "#ffb36c", "#7bb8ff", "#fc8fc4"];
 const routes = (d: Drug) =>
   d.selection?.route ?? (inject(d) ? "Injection" : "Oral");
 function MedIcon({ drug }: { drug: Drug }) {
@@ -94,6 +100,29 @@ function MedIcon({ drug }: { drug: Drug }) {
     <span className={"symbol " + (inject(drug) ? "inject" : "")}>
       <Icon size={22} />
     </span>
+  );
+}
+
+function specimen({ drug, dose }: Entry) {
+  if (inject(drug)) return "Injection";
+  const form = oralForm(drug);
+  if (form === "particles") return "Particles";
+  if (form === "capsule") return "Capsule";
+  return drug.name === "Acetaminophen" && dose === 500 ? "Caplet" : "Tablet";
+}
+
+// The model clock can span a year. Keep minute boundaries and delayed
+// sample events consistent across the plot, transport and event list.
+function clock(h: number) {
+  const minutes = Math.floor(h * 60 + 1e-8);
+  const hh = String(Math.floor(minutes / 60) % 24).padStart(2, "0");
+  const mm = String(minutes % 60).padStart(2, "0");
+  return (
+    (minutes >= 1440 ? Math.floor(minutes / 1440) + "d " : "") +
+    hh +
+    "h " +
+    mm +
+    "m"
   );
 }
 function Select({
@@ -314,21 +343,31 @@ function Chart({
     }
     const samples = Array.from(grid).sort((a, b) => a - b);
     const levels = samples.map(curve);
-    const max = Math.max(...levels, 0.01) * 1.12;
+    const max = Math.max(...levels);
     const path = levels
       .map(
         (y, i) =>
           (i ? "L" : "M") +
           ((samples[i] / span) * 300).toFixed(2) +
           " " +
-          (100 - (98 * y) / max).toFixed(2),
+          (100 - (88 * y) / (max || 1)).toFixed(2),
       )
       .join(" ");
     return { path, max };
   }, [curve, span, item]);
   const level = curve(now);
   const x = (now / span) * 300;
-  const y = 100 - (98 * level) / max;
+  const y = 100 - (88 * level) / (max || 1);
+  const [cursor, inspect] = useState<number | null>(null);
+  const pointerTime = (e: React.PointerEvent<SVGSVGElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    return Math.max(
+      0,
+      Math.min(span, ((e.clientX - rect.left) / rect.width) * span),
+    );
+  };
+  const reading = cursor === null ? null : cursor * span;
+  const firstPeak = item.start + item.drug.peak;
   return (
     <div className="chart">
       <div className="row chartTop">
@@ -337,54 +376,115 @@ function Chart({
           <em>×</em>
         </strong>
         <small>reference peak</small>
+        {item.drug.peak > 0 &&
+          firstPeak <= span &&
+          (!item.repeat || item.repeat > item.drug.peak) && (
+            <button className="peakLink" onClick={() => setNow(firstPeak)}>
+              <ChartSpline size={14} />{" "}
+              {item.repeat ? "First peak" : "Go to peak"}
+            </button>
+          )}
       </div>
-      <svg
-        viewBox="0 0 300 106"
-        preserveAspectRatio="none"
-        onPointerDown={(e) => {
-          const rect = e.currentTarget.getBoundingClientRect();
-          setNow(
-            Math.max(
-              0,
-              Math.min(span, ((e.clientX - rect.left) / rect.width) * span),
-            ),
-          );
-        }}
-        aria-label="Estimated relative plasma level over time"
-      >
-        <defs>
-          <linearGradient id="area" x1="0" y1="0" x2="0" y2="1">
-            <stop stopColor={accent} stopOpacity=".24" />
-            <stop offset="1" stopColor={accent} stopOpacity=".015" />
-          </linearGradient>
-        </defs>
-        {[12, 41, 70, 100].map((h) => (
+      <div className="chartPlot">
+        <span className="plotScale" aria-hidden="true">
+          <span>{(max || 1).toFixed(2)}×</span>
+          <span>{((max || 1) / 2).toFixed(2)}×</span>
+          <span>0</span>
+        </span>
+        <svg
+          viewBox="0 0 300 106"
+          preserveAspectRatio="none"
+          onPointerDown={(e) => {
+            if (e.button !== 0) return;
+            e.currentTarget.setPointerCapture(e.pointerId);
+            inspect(null);
+            setNow(pointerTime(e));
+          }}
+          onPointerMove={(e) => {
+            if (e.currentTarget.hasPointerCapture(e.pointerId))
+              setNow(pointerTime(e));
+            else if (e.pointerType === "mouse") inspect(pointerTime(e) / span);
+          }}
+          onPointerLeave={() => inspect(null)}
+          onPointerCancel={() => inspect(null)}
+          role="slider"
+          tabIndex={0}
+          aria-label={
+            (item.drug.peak ? "Relative plasma level" : "Illustrative decay") +
+            " over time"
+          }
+          aria-valuemin={0}
+          aria-valuemax={span}
+          aria-valuenow={now}
+          aria-valuetext={
+            clock(now) + ", " + level.toFixed(2) + " times the reference peak"
+          }
+          onKeyDown={(e) => {
+            const step = e.shiftKey ? span / 10 : span / 100;
+            const keys: Record<string, number> = {
+              ArrowRight: now + step,
+              ArrowUp: now + step,
+              ArrowLeft: now - step,
+              ArrowDown: now - step,
+              Home: 0,
+              End: span,
+            };
+            if (!Object.hasOwn(keys, e.key)) return;
+            e.preventDefault();
+            inspect(null);
+            setNow(Math.min(span, Math.max(0, keys[e.key])));
+          }}
+        >
+          <defs>
+            <linearGradient id="area" x1="0" y1="0" x2="0" y2="1">
+              <stop stopColor={accent} stopOpacity=".36" />
+              <stop offset="1" stopColor={accent} stopOpacity=".025" />
+            </linearGradient>
+          </defs>
+          {[12, 34, 56, 78, 100].map((h) => (
+            <path
+              key={h}
+              stroke="#8eb6d84d"
+              strokeDasharray={h === 100 ? undefined : "3 4"}
+              d={"M0 " + h + "H300"}
+            />
+          ))}
+          <path d={path + " L300 100H0Z"} fill="url(#area)" />
           <path
-            key={h}
-            stroke="#e1e7ea"
-            strokeDasharray="3 4"
-            d={"M0 " + h + "H300"}
+            d={path}
+            fill="none"
+            stroke={accent}
+            strokeWidth="2.4"
+            vectorEffect="non-scaling-stroke"
+            strokeLinejoin="round"
           />
-        ))}
-        <path d={path + " L300 100H0Z"} fill="url(#area)" />
-        <path
-          d={path}
-          fill="none"
-          stroke={accent}
-          strokeWidth="2.7"
-          strokeLinejoin="round"
+          <path d={"M" + x + " 4V100"} stroke={accent} strokeDasharray="3 3" />
+          {cursor !== null && (
+            <path
+              d={"M" + cursor * 300 + " 4V100"}
+              stroke="#d6edff"
+              strokeDasharray="3 3"
+            />
+          )}
+        </svg>
+        <i
+          aria-hidden="true"
+          className="plotCursor"
+          style={{
+            left: x / 3 + "%",
+            top: (y / 106) * 100 + "%",
+            color: accent,
+          }}
         />
-        <path d={"M" + x + " 4V100"} stroke={accent} strokeDasharray="3 3" />
-        <circle cx={x} cy={y} r="9" fill={accent} opacity=".17" />
-        <circle
-          cx={x}
-          cy={y}
-          r="5"
-          fill={accent}
-          stroke="white"
-          strokeWidth="2"
-        />
-      </svg>
+        {cursor !== null && reading !== null && (
+          <span
+            className="plotTip"
+            style={{ left: "clamp(72px," + cursor * 100 + "%,100% - 72px)" }}
+          >
+            {clock(reading)} · {curve(reading).toFixed(2)}×
+          </span>
+        )}
+      </div>
       <div className="ticks">{ticks(span, 4)}</div>
     </div>
   );
@@ -420,7 +520,8 @@ function App() {
   const [list, assign] = useState<Entry[]>([initial]);
   const [index, pick] = useState(0);
   const [mode, setMode] = useState<Mode>("Anatomy");
-  const [focus, select] = useState<Location | null>(null);
+  const [focus, select] = useState<AtlasPart | null>(null);
+  const [pane, setPane] = useState<"model" | "plan" | "insights">("model");
   const [now, move] = useState(0);
   const [span, horizon] = useState(24);
   const [playing, play] = useState(false);
@@ -439,6 +540,8 @@ function App() {
     return { ...item, ...ref };
   }, [item, drug]);
   const example = viewItem.drug;
+  const { next } = events(item, now);
+  const eventCount = events(item, span).count;
   const peptide =
     drug.selection?.route === "Injectable" ? guidedMatch(drug) : undefined;
   const sites = Object.keys(example.sites) as Location[];
@@ -457,6 +560,9 @@ function App() {
   }, [example]);
   useEffect(() => {
     document.querySelector(".rightPanel")?.scrollTo(0, 0);
+    document
+      .querySelector(".medCard.current")
+      ?.scrollIntoView({ block: "nearest" });
   }, [drug]);
   function seek(value: number) {
     move(value);
@@ -537,6 +643,7 @@ function App() {
     seek(0);
     horizon(24);
     pace(1);
+    setPane("model");
     reload((i) => i + 1);
     show("");
   }
@@ -557,6 +664,7 @@ function App() {
   const chooseOrgan = (s: Location | null) => {
     select(s === focus ? null : s);
     setMode("Anatomy");
+    setPane("model");
   };
   return (
     <div
@@ -579,6 +687,7 @@ function App() {
             className="selected"
             onClick={() => {
               show("");
+              setPane("model");
               document
                 .querySelector(".stage")
                 ?.scrollIntoView({ block: "nearest" });
@@ -608,6 +717,7 @@ function App() {
               setSetup(null);
               configure(true);
               setAdding(false);
+              setPane("model");
               setAdvanced(!advanced);
             }}
           >
@@ -648,9 +758,13 @@ function App() {
           )}
         </div>
       </header>
-      <main>
+      <main data-pane={pane}>
         {advanced && (
-          <aside className="leftPanel" inert={overlay}>
+          <aside
+            className="leftPanel"
+            aria-label="Simulation plan"
+            inert={overlay}
+          >
             <section>
               <div className="row sectionTitle">
                 <h2>Model profile</h2>
@@ -664,7 +778,7 @@ function App() {
               </div>
               <div className="profile row">
                 <div className="portrait">
-                  <UserRound size={33} />
+                  <UserRound size={25} />
                 </div>
                 <div>
                   <b>
@@ -688,13 +802,27 @@ function App() {
                 <div
                   key={drugKey(e.drug)}
                   className={"medCard " + (i === index ? "current" : "")}
+                  style={
+                    {
+                      "--drug-color": color[i % color.length],
+                    } as React.CSSProperties
+                  }
                 >
                   <button
                     className="row medTop"
                     aria-label={"Select " + e.drug.name}
+                    aria-pressed={i === index}
                     onClick={() => choose(i)}
                   >
-                    <MedIcon drug={e.drug} />
+                    {thumbs[specimen(e)] ? (
+                      <img
+                        className="medImage"
+                        src={thumbs[specimen(e)]}
+                        alt=""
+                      />
+                    ) : (
+                      <MedIcon drug={e.drug} />
+                    )}
                     <span className="grow">
                       <b>{e.drug.name}</b>
                       <small>
@@ -760,7 +888,7 @@ function App() {
                             ) : (
                               <b>
                                 {e.drug.doses.length
-                                  ? e.dose + " mg"
+                                  ? e.dose + " " + (e.drug.unit ?? "mg")
                                   : e.drug.half
                                     ? "Study"
                                     : "N/A"}
@@ -807,7 +935,7 @@ function App() {
                           }}
                         >
                           <Clock3 size={14} />
-                          Starts at {time(e.start)} <ChevronRight size={14} />
+                          Starts at {clock(e.start)} <ChevronRight size={14} />
                         </button>
                         {list.length > 1 && (
                           <button
@@ -827,7 +955,7 @@ function App() {
                       {e.drug.doses.length
                         ? e.dose + " " + (e.drug.unit ?? "mg") + " · "
                         : ""}
-                      {time(e.start)} start
+                      {clock(e.start)} start
                     </small>
                   )}
                 </div>
@@ -850,6 +978,29 @@ function App() {
                 </button>
               )}
             </section>
+            {state.atlas && (
+              <section className="interactionIndex">
+                <Related
+                  key={drugKey(drug)}
+                  atlas={state.atlas}
+                  drug={drug}
+                  browse={(n) => {
+                    add();
+                    initialSearch(n);
+                  }}
+                  guide={(d) => {
+                    const found = list.findIndex((x) => x.drug === d);
+                    if (found !== -1) {
+                      choose(found);
+                      return;
+                    }
+                    swap(false);
+                    startSolo(false);
+                    prepare(d);
+                  }}
+                />
+              </section>
+            )}
             <div className="asideNote">
               <ShieldCheck size={19} />
               <div>
@@ -951,11 +1102,15 @@ function App() {
           thumbs={images}
         />
         {advanced && (
-          <aside className="rightPanel" inert={overlay}>
+          <aside
+            className="rightPanel"
+            aria-label="Simulation insights"
+            inert={overlay}
+          >
             <section>
               <div className="row sectionTitle">
                 <h2>Simulation insights</h2>
-                <Activity size={20} color="#008c85" />
+                <Activity size={20} />
               </div>
               <div className="drugName">
                 <i
@@ -964,6 +1119,25 @@ function App() {
                 />
                 {drug.name}
               </div>
+              {item.start > span && (
+                <button
+                  className="guidedLink extendWindow"
+                  onClick={() => {
+                    horizon(
+                      spans.find((s) => s > item.start) ??
+                        spans[spans.length - 1],
+                    );
+                    seek(item.start);
+                  }}
+                >
+                  <Clock3 size={16} />
+                  <span>
+                    Starts after this window. Show the first event at{" "}
+                    {clock(item.start)}.
+                  </span>
+                  <ChevronRight size={15} />
+                </button>
+              )}
               {example.selection && state.atlas ? (
                 <DirectoryStats
                   e={item}
@@ -993,6 +1167,7 @@ function App() {
                     </button>
                   </div>
                   <Chart
+                    key={drugKey(drug)}
                     item={viewItem}
                     span={span}
                     now={now}
@@ -1026,6 +1201,7 @@ function App() {
               <section className="sites">
                 <div className="row sectionTitle">
                   <h2>Organ activity</h2>
+                  <ScanHeart size={19} />
                 </div>
                 {sites.map((site) => (
                   <button
@@ -1034,6 +1210,7 @@ function App() {
                       "row organ " + (focus === site ? "highlight" : "")
                     }
                     onClick={() => chooseOrgan(site)}
+                    aria-pressed={focus === site}
                   >
                     <span className="organPic">
                       {thumbs[site] ? (
@@ -1057,30 +1234,34 @@ function App() {
                 </button>
               </section>
             )}
-            {state.atlas && (
-              <section className="sites">
-                <Related
-                  key={drugKey(drug)}
-                  atlas={state.atlas}
-                  drug={drug}
-                  browse={(n) => {
-                    add();
-                    initialSearch(n);
-                  }}
-                  guide={(d) => {
-                    const found = list.findIndex((x) => x.drug === d);
-                    if (found !== -1) {
-                      choose(found);
-                      return;
-                    }
-                    swap(false);
-                    startSolo(false);
-                    prepare(d);
-                  }}
-                />
-              </section>
-            )}
           </aside>
+        )}
+        {advanced && (
+          <div
+            className="paneSwitch"
+            role="group"
+            aria-label="Advanced views"
+            inert={overlay}
+          >
+            <button
+              aria-pressed={pane === "plan"}
+              onClick={() => setPane("plan")}
+            >
+              <SlidersHorizontal size={16} /> Plan
+            </button>
+            <button
+              aria-pressed={pane === "model"}
+              onClick={() => setPane("model")}
+            >
+              <Box size={16} /> 3D model
+            </button>
+            <button
+              aria-pressed={pane === "insights"}
+              onClick={() => setPane("insights")}
+            >
+              <Activity size={16} /> Insights
+            </button>
+          </div>
         )}
       </main>
       {advanced && (
@@ -1098,10 +1279,22 @@ function App() {
               }}
             >
               {playing ? (
-                <Pause size={19} fill="white" />
+                <Pause size={19} fill="currentColor" />
               ) : (
-                <Play size={19} fill="white" />
+                <Play size={19} fill="currentColor" />
               )}
+            </button>
+            <button
+              aria-label="Next scheduled event"
+              title={
+                next !== null && next <= span
+                  ? "Next event at " + clock(next)
+                  : "No later event in this window"
+              }
+              disabled={next === null || next > span}
+              onClick={() => next !== null && next <= span && seek(next)}
+            >
+              <StepForward size={17} fill="currentColor" />
             </button>
             <Select label="Speed" value={speed} onChange={(v) => pace(+v)}>
               {[0.25, 0.5, 1, 2, 4].map((v) => (
@@ -1112,29 +1305,47 @@ function App() {
             </Select>
           </div>
           <div className="timeline">
-            <div className="row">
+            <div className="row timelineSummary">
               <b>Simulation timeline</b>
-              <strong>
-                {Math.floor(now / 24)}d{" "}
-                {String(Math.floor(now % 24)).padStart(2, "0")}h{" "}
-                {String(Math.floor((now * 60) % 60)).padStart(2, "0")}m
-              </strong>
+              <i
+                className="dot"
+                style={{ background: color[index % color.length] }}
+              />
+              <span>{drug.name}</span>
+              <strong>{clock(now)}</strong>
             </div>
-            <input
-              type="range"
-              min={0}
-              max={span}
-              step={0.01}
-              value={now}
-              aria-label="Simulation time in hours"
-              onChange={(e) => seek(+e.target.value)}
-              style={{
-                background:
-                  "linear-gradient(90deg,#05998d " +
-                  (now / span) * 100 +
-                  "%,#dee6eb 0%)",
-              }}
-            />
+            <div className="timeTrack">
+              <input
+                type="range"
+                min={0}
+                max={span}
+                step={0.01}
+                value={now}
+                aria-label="Simulation time in hours"
+                aria-valuetext={clock(now)}
+                onChange={(e) => seek(+e.target.value)}
+                style={{
+                  background:
+                    "linear-gradient(90deg,#55eddb " +
+                    (now / span) * 100 +
+                    "%,#304561 0%) center / 100% 4px no-repeat",
+                }}
+              />
+              {eventCount > 0 && eventCount <= 52 && (
+                <div className="eventTicks" aria-hidden="true">
+                  {Array.from({ length: eventCount }, (_, i) => (
+                    <i
+                      key={i}
+                      style={{
+                        left:
+                          ((item.start + i * item.repeat) / span) * 100 + "%",
+                        background: color[index % color.length],
+                      }}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
             <div className="ticks">
               {ticks(span, span === 168 ? 7 : span === 24 ? 6 : 4)}
             </div>
