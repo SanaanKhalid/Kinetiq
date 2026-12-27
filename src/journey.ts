@@ -25,6 +25,8 @@ export type Interior =
 export type Stage = {
   title: string;
   caption: string;
+  bodyCaption?: string;
+  declining?: boolean;
   seconds: number;
   interior?: Interior;
   organ?: Location;
@@ -97,6 +99,12 @@ function peptideStages(
       site,
       interior: "depot",
       seconds: 11,
+      bodyCaption:
+        !insulin && !research
+          ? "The gold pulse marks the selected region. " +
+            name +
+            " gradually moves from tissue beneath the skin into circulation."
+          : undefined,
       caption: insulin
         ? "This product combines " +
           insulin +
@@ -156,6 +164,11 @@ function peptideStages(
         : "Receptor binding",
     interior: "receptor",
     seconds: 11,
+    bodyCaption:
+      name +
+      " activates " +
+      triple +
+      " receptors. The pancreas is highlighted as one example. Choose Close-up to see the signal at the cell membrane.",
     caption:
       name +
       " activates " +
@@ -187,6 +200,7 @@ function peptideStages(
       },
       {
         title: "Over time",
+        declining: true,
         interior: "suspension",
         seconds: 7,
         caption:
@@ -221,6 +235,7 @@ function peptideStages(
     if (["Semaglutide", "Tirzepatide"].includes(name))
       stages.push({
         title: "Breakdown",
+        declining: true,
         interior: "suspension",
         seconds: 7,
         caption:

@@ -29,6 +29,8 @@ Built for the AWS Amplify Your Ideas Competition in **Commercial Potential** (#c
 
 The ten [featured examples](src/setup.ts) are a curated selection of guided journeys, including familiar over-the-counter products and several common prescriptions from [ClinCalc DrugStats](https://clincalc.com/DrugStats/Top300Drugs.aspx). They are educational examples without a clinical recommendation or ranking.
 
+During playback, switch between **Close-up** and **Whole body** without changing the time or playback speed. Drag the body to rotate, pinch or scroll to zoom, or focus the model with Tab and use the left and right arrows, +, − and Home. Gold highlights follow each chapter. Receptor scenes can show a tissue example from the same journey. Events with no modeled location stay on the timeline.
+
 The [chapter planner](src/journey.ts) separates the visual story from the exposure model. Playback pauses the model clock. Chapter duration, particle counts and position are illustrative. Biological processes overlap. The camera sometimes visits a site of action or clearance without attempting to trace the path of an individual molecule.
 
 - The opening example follows [swallowing and digestion](https://www.niddk.nih.gov/health-information/digestive-diseases/digestive-system-how-it-works), [intestinal absorption and first pass](https://www.msdmanuals.com/professional/clinical-pharmacology/pharmacokinetics/drug-absorption), and [acetaminophen metabolism and excretion](https://pmc.ncbi.nlm.nih.gov/articles/PMC6800176/). The [mechanism of pain relief](https://www.ncbi.nlm.nih.gov/books/NBK482369/) is still under study.

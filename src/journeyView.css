@@ -1,0 +1,309 @@
+/* Keep the camera choice centered even with a medication playlist. */
+.journeyViews {
+  display: flex;
+  flex: none;
+  align-items: center;
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 3px;
+  border-radius: 14px;
+  border: 1px solid #a2c9fd42;
+  background: #061528e8;
+  backdrop-filter: blur(16px);
+  box-shadow: 0 5px 18px #0003;
+}
+.stage .journeyViews button {
+  height: 36px;
+  box-shadow: none;
+  border: 0;
+  padding: 0 14px;
+  color: #b8cde4;
+  background: transparent;
+  backdrop-filter: none;
+  border-radius: 10px;
+}
+.stage .journeyViews button:hover {
+  color: white;
+}
+.stage .journeyViews button[aria-pressed="true"] {
+  color: var(--aqua);
+  background: #184149;
+  box-shadow: inset 0 0 0 1px #56ebd939;
+}
+.cineBar strong,
+.cineBar .trackPicker {
+  max-width: min(330px, calc(50% - 299px));
+}
+
+/* Fit the camera to the actual space between controls. A long caption
+   must never paint over the dose, even on a short phone screen. */
+.app .stage.wholeBody:not(.cinema) {
+  --mid: 66%;
+  display: grid;
+  grid-template-columns: 37% minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto var(--dock);
+  grid-template-areas:
+    "bar bar"
+    "story model"
+    "controls controls"
+    "dock dock";
+}
+.wholeBody:after {
+  display: none;
+}
+.wholeBody:not(.cinema) :is(.scene, .narration, .cineBar, .transport) {
+  position: relative;
+  inset: auto;
+  min-width: 0;
+  min-height: 0;
+}
+.wholeBody:not(.cinema) .cineBar {
+  grid-area: bar;
+  margin: clamp(10px, 2.8dvh, 26px) var(--edge) 6px;
+}
+.wholeBody:not(.cinema) .scene {
+  grid-area: model;
+  margin-right: 5vw;
+  overflow: hidden;
+}
+.wholeBody:not(.cinema) .narration {
+  grid-area: story;
+  align-self: center;
+  margin-left: var(--edge);
+  width: auto;
+  max-width: 490px;
+  max-height: 100%;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.wholeBody .narration h1 {
+  font-size: clamp(32px, 3.7vw, 65px);
+}
+.wholeBody .narration p {
+  max-height: none;
+}
+.wholeBody:not(.cinema) .transport {
+  grid-area: controls;
+  margin: 6px var(--edge) clamp(10px, 3dvh, 30px);
+}
+.journeyPin {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  z-index: 1;
+  width: max-content;
+  color: #ffe3a5;
+  pointer-events: none;
+}
+.journeyPin span {
+  position: absolute;
+  display: block;
+  width: max-content;
+  transform: translate(calc(-100% - var(--leader)), -50%);
+  padding: 6px 11px;
+  font-size: 13px;
+  font-weight: 580;
+  background: #091526ec;
+  border-radius: 9px;
+  border: 1px solid #ffca705e;
+}
+.journeyPin:before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 5px;
+  width: calc(var(--leader) - 5px);
+  height: 1px;
+  background: #ffc96db0;
+}
+.journeyPin.right span {
+  transform: translate(var(--leader), -50%);
+}
+.journeyPin.right:before {
+  right: auto;
+  left: 5px;
+}
+.journeyPin:after {
+  content: "";
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  translate: -50% -50%;
+  border-radius: 50%;
+  border: 1.5px solid #fff6d0;
+  box-shadow:
+    0 0 0 2px #ffae4944,
+    0 0 10px 2px #ff942b80;
+}
+.cinema .journeyPin {
+  display: none;
+}
+.journeyTools {
+  display: grid;
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  border-radius: 13px;
+  border: 1px solid #a2c9fd42;
+  background: #091a2eda;
+  z-index: 2;
+}
+.journeyTools button {
+  width: 42px;
+  height: 42px;
+  color: #d5e4f3;
+}
+.journeyTools button:hover {
+  color: var(--aqua);
+}
+.journeyTools button + button {
+  border-top: 1px solid var(--hair);
+}
+.journeyTools svg {
+  width: 18px;
+  height: 18px;
+}
+.journeyHint {
+  position: absolute;
+  right: 0;
+  bottom: 3%;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #b1c6df;
+  font-size: 12px;
+  pointer-events: none;
+}
+@media (max-width: 1040px) {
+  .cineBar .editTour span {
+    display: none;
+  }
+  .cineBar {
+    gap: 7px;
+  }
+  .stage .cineBar > button {
+    padding-inline: 10px;
+  }
+}
+@media (max-width: 875px) {
+  .cineBar > button:first-child span {
+    display: none;
+  }
+  .cineBar strong,
+  .cineBar .trackPicker {
+    max-width: calc(50% - 190px);
+  }
+  .stage .journeyViews button {
+    height: 32px;
+    font-size: 12px;
+    padding-inline: 10px;
+  }
+}
+@media (max-width: 680px) and (orientation: portrait), (max-width: 580px) {
+  .stage:not(.cinema) .cineBar {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+    row-gap: 8px;
+  }
+  .cineBar strong,
+  .cineBar .trackPicker {
+    max-width: 100%;
+  }
+  .journeyViews {
+    position: static;
+    grid-column: 1/-1;
+    grid-row: 2;
+    justify-self: center;
+    transform: none;
+  }
+  .stage .cineBar > button {
+    padding-inline: 8px;
+  }
+}
+@media (max-width: 739px) and (orientation: portrait) {
+  .app .stage.wholeBody:not(.cinema) {
+    --mid: 50%;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto auto var(--dock);
+    grid-template-areas: "bar" "model" "story" "controls" "dock";
+  }
+  .wholeBody:not(.cinema) .scene {
+    margin-inline: 0;
+  }
+  .wholeBody:not(.cinema) .narration {
+    margin: 7px var(--edge) 0;
+    max-width: none;
+    height: clamp(136px, 19dvh, 166px);
+  }
+  .wholeBody .narration h1 {
+    font-size: clamp(23px, 3.6dvh, 32px);
+    margin-bottom: 5px;
+  }
+  .wholeBody .eyebrow {
+    margin: 0 0 4px;
+  }
+  .wholeBody .narration p {
+    font-size: clamp(12px, 1.64dvh, 14px);
+    line-height: 1.42;
+    max-height: clamp(51px, 9.75dvh, 82px);
+    overflow: auto;
+  }
+  .wholeBody .narration:has(.siteReadout) p {
+    max-height: clamp(36px, 7.3dvh, 60px);
+  }
+  .wholeBody .narration small {
+    margin-top: 6px;
+  }
+  .wholeBody:not(.cinema) .transport {
+    margin-block: 9px 12px;
+  }
+  .wholeBody .journeyTools {
+    right: 10px;
+  }
+  .wholeBody .journeyHint {
+    right: 10px;
+  }
+}
+@media (max-width: 850px), (max-height: 520px) {
+  .journeyTools button {
+    width: 36px;
+    height: 37px;
+  }
+  .journeyHint {
+    font-size: 10px;
+    gap: 4px;
+  }
+  .journeyPin span {
+    font-size: 11px;
+    padding: 4px 7px;
+  }
+}
+@media (max-height: 570px) {
+  .wholeBody .narration h1 {
+    font-size: 25px;
+  }
+  .wholeBody:not(.cinema) .cineBar {
+    margin-block: 7px 2px;
+  }
+  .wholeBody:not(.cinema) .transport {
+    margin-block: 3px 8px;
+  }
+}
+.timelineOnly {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-left: 12px;
+  color: #ffe3a5;
+  letter-spacing: 0.05em;
+}
+.timelineOnly i {
+  width: 7px;
+  height: 7px;
+  background: #ffd586;
+  box-shadow: 0 0 8px #ffb23d;
+  border-radius: 50%;
+}

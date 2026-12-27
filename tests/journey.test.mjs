@@ -1,3 +1,4 @@
+import { bodyCue } from "../src/scene/bodyJourney.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -133,4 +134,67 @@ test("Curve export matches the model, including delayed and repeated examples", 
   assert.ok(Math.abs(rates.elimination * item.drug.half - Math.LN2) < 1e-10);
   assert.equal(curveCSV(entry(guide("Insulin")), 24), null);
   assert.equal(curveCSV(entry(guide("Retatrutide")), 24), null);
+});
+
+test("Whole-body locations stay synchronized with oral and injectable chapters", () => {
+  const oral = journey(openingExample.drug);
+  const labels = (stages) =>
+    stages.map((stage, i) => bodyCue(stage, stages[i + 1]).label);
+  assert.deepEqual(labels(oral), [
+    "Swallowing",
+    "Stomach",
+    "Small intestine",
+    "Liver",
+    "Circulation",
+    "Brain",
+    "Kidneys",
+  ]);
+  const trulicity = library.terms.find(([name]) =>
+    name.startsWith("TRULICITY ("),
+  );
+  const drug = directoryDrug(trulicity, trulicity[3][0]);
+  for (const region of ["Upper arm", "Thigh", "Abdomen"]) {
+    const stages = journey(drug, library, region);
+    assert.deepEqual(labels(stages), [
+      region,
+      "Circulation",
+      "Pancreas",
+      "Pancreas",
+      "Stomach",
+    ]);
+    assert.deepEqual(bodyCue(stages[0]).pin, { site: region });
+    const { stage, progress, index } = locate(stages, 25);
+    assert.equal(stage.interior, "receptor");
+    assert.equal(progress, 6 / 11);
+    assert.match(stage.bodyCaption, /example/);
+    assert.equal(bodyCue(stage, stages[index + 1]).pin, "Pancreas");
+    assert.equal(bodyCue(stage).pin, undefined);
+    assert.deepEqual(locate(stages, 25), { stage, progress, index, start: 19 });
+  }
+});
+
+test("Whole-body cues keep unspecified locations and ingredient chapters unpinned", () => {
+  let checked = 0;
+  for (const term of library.terms) {
+    for (const row of term[3]) {
+      const drug = directoryDrug(term, row);
+      const route = routeView(drug.selection);
+      checked++;
+      const stages = journey(drug, library);
+      for (const [index, stage] of stages.entries()) {
+        const cue = bodyCue(stage, stages[index + 1]);
+        if (
+          stage.interior === "suspension" ||
+          (stage.interior === "depot" && !stage.site)
+        ) {
+          assert.equal(cue.pin, undefined);
+          assert.deepEqual(cue.targets, []);
+        } else {
+          assert.ok(cue.pin, route);
+          assert.ok(cue.label, route);
+        }
+      }
+    }
+  }
+  assert.equal(checked, 20334);
 });

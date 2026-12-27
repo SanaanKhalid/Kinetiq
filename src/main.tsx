@@ -88,6 +88,7 @@ import "./onboarding.css";
 import { deliverySources, modelEntry, regionOf, type Region } from "./delivery";
 import "./plan.css";
 import "./advanced.css";
+import "./journeyView.css";
 
 const hours = (value: number) =>
   value >= 48 ? +(value / 24).toFixed(1) + " days" : value + " h";
@@ -1703,8 +1704,10 @@ function App() {
               </p>
               <h3>Explore time</h3>
               <p>
-                Choose Follow dose to travel with a medication. Select any stage
-                to jump to it, or drag the scene to look around. Use the arrows
+                Choose Follow dose to travel with a medication. Switch between
+                Close-up and Whole body at any time. Drag the body to rotate it
+                and pinch or scroll to zoom. Timeline-only stages have no
+                specific location to highlight. Select a stage or use the arrows
                 to change stages, H to hide or show controls and Escape to
                 leave. Switch medications at the top or let the journeys play in
                 order. Each plays separately. The simulation cannot predict

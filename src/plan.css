@@ -464,7 +464,7 @@
     padding-left: 0;
     margin-top: 4px;
   }
-  .cineBar:has(.trackPicker) button:first-child {
+  .cineBar:has(.trackPicker) > button:first-child {
     font-size: 0;
     gap: 0;
   }

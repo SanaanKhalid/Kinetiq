@@ -306,6 +306,7 @@ export function tissue(name: string) {
       albedo: { value: new T.Color(tint) },
       opacity: { value: 1 },
       emission: { value: 0.06 },
+      wave: { value: -1 },
       glass: { value: name === "Lungs" ? 1 : 0 },
       closeUp: { value: false },
       pattern: { value: pattern },
@@ -321,6 +322,7 @@ export function tissue(name: string) {
     uniform bool closeUp;
     uniform int pattern;
     uniform float opacity,emission,glass,gloss,vascularity,scale;
+    uniform float wave;
     ${noise}
     // The exported surface is in metres. Perturb its normal using the
     // gradient of the tissue height field in the same space as the lights.
@@ -353,6 +355,12 @@ export function tissue(name: string) {
       float alpha=opacity;
       #ifdef VESSEL
         c=vesselLight(N,albedo,emission);
+        if(wave>=0.){
+          // A travelling highlight on the actual vessel surface.
+          float distanceFromChest=length(pos-vec3(.02,1.3,.04));
+          float d=fract(distanceFromChest*2.4-wave*5.+.5)-.5;
+          c+=vec3(1.65,.72,.085)*exp(-d*d*94.);
+        }
         // Keep the foreground organ clear in the full atlas where the
         // intercostal vessels, lungs and bronchi overlap.
         float chest=smoothstep(1.12,1.23,pos.y)*(1.-smoothstep(1.35,1.44,pos.y));
@@ -446,6 +454,11 @@ export function tissue(name: string) {
         if(branchKind>.25){
           vec3 blood=branchKind>.75?vec3(.96,.053,.032):vec3(.057,.122,.37);
           c=vesselLight(N,blood,.08);
+        }
+        if(wave>=0.){
+          float d=fract(pos.y*6.-wave*3.+.5)-.5;
+          float rimLight=1.-abs(N.z);
+          c+=vec3(1.,.43,.065)*(.75*rimLight+.46*exp(-d*d*40.));
         }
       #endif
       gl_FragColor=vec4(finish(c),min(1.,alpha));

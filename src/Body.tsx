@@ -4,6 +4,8 @@ import {
   ChevronDown,
   ScanHeart,
   ScanLine,
+  ScanSearch,
+  PersonStanding,
   UserRound,
   Maximize,
   Minimize,
@@ -51,11 +53,18 @@ import {
 } from "./scene/atlasScene";
 import { soundscape } from "./scene/sound";
 import { systems, type AtlasPart } from "./scene/anatomy";
+import { bodyCue } from "./scene/bodyJourney";
 export type { Mode };
 
 type Props = Omit<
   Options,
-  "shot" | "imprint" | "preview" | "nextOrgan" | "upcoming" | "movingOrgan"
+  | "shot"
+  | "body"
+  | "imprint"
+  | "preview"
+  | "nextOrgan"
+  | "upcoming"
+  | "movingOrgan"
 > & {
   setup?: (start: () => void, status: string) => React.ReactNode;
   playlist: { list: Entry[]; index: number; choose: (i: number) => void };
@@ -109,6 +118,7 @@ export function Body(props: Props) {
   const [tags, toggle] = useState(true);
   const [motion, setMotion] = useState<boolean | undefined>();
   const [seconds, seek] = useState<number | null>(null);
+  const [whole, setWhole] = useState(false);
   const [minimal, hideHud] = useState(false);
   const { index, list, choose } = props.playlist;
   const [running, run] = useState(false);
@@ -134,6 +144,17 @@ export function Body(props: Props) {
   const total = startOf(stages, stages.length);
   const touring = seconds !== null;
   const shot = locate(stages, seconds ?? 0);
+  const body = useMemo(
+    () =>
+      touring && whole
+        ? bodyCue(stages[shot.index], stages[shot.index + 1])
+        : null,
+    [touring, whole, stages, shot.index],
+  );
+  const caption =
+    body && shot.stage.bodyCaption
+      ? shot.stage.bodyCaption
+      : shot.stage.caption;
   const finished = seconds === total;
   const focusCaption = focus
     ? ((drug.sites as Partial<Record<AtlasPart, string>>)[focus] ??
@@ -188,6 +209,7 @@ export function Body(props: Props) {
   }
   function exit() {
     hideHud(false);
+    setWhole(false);
     run(false);
     seek(null);
     requestAnimationFrame(() => {
@@ -278,6 +300,7 @@ export function Body(props: Props) {
       }
       if (
         !touring ||
+        e.defaultPrevented ||
         e.target instanceof HTMLInputElement ||
         e.target instanceof HTMLSelectElement
       )
@@ -330,12 +353,15 @@ export function Body(props: Props) {
       mode: touring ? "Anatomy" : mode,
       imprint,
       shot: touring ? shot : null,
-      nextOrgan: touring ? stages[shot.index + 1]?.organ : undefined,
-      upcoming: stages.find(
-        (s, i) =>
-          s.interior &&
-          (touring ? i > shot.index : !props.setup || props.planning),
-      )?.interior,
+      body,
+      nextOrgan: touring && !body ? stages[shot.index + 1]?.organ : undefined,
+      upcoming: body
+        ? undefined
+        : stages.find(
+            (s, i) =>
+              s.interior &&
+              (touring ? i > shot.index : !props.setup || props.planning),
+          )?.interior,
     });
   });
   useEffect(() => view.current?.rotate(spin), [spin]);
@@ -345,6 +371,7 @@ export function Body(props: Props) {
     "stage" +
     (expanded || touring ? " expanded" : "") +
     (touring ? " touring" : "") +
+    (body ? " wholeBody" : "") +
     (showDock ? " withDock" : "") +
     (minimal && touring ? " cinema" : "");
   const tourFade =
@@ -366,7 +393,7 @@ export function Body(props: Props) {
         className="scene"
         ref={host}
         style={
-          touring && running && !reduced
+          touring && !body && running && !reduced
             ? {
                 opacity:
                   0.25 +
@@ -384,6 +411,46 @@ export function Body(props: Props) {
       >
         {status ? (
           <div className="status">{status}</div>
+        ) : body ? (
+          <>
+            {body.label && (
+              <div className="journeyPin" aria-hidden="true">
+                <span>{body.label}</span>
+              </div>
+            )}
+            {!minimal && (
+              <>
+                <div
+                  className="journeyTools"
+                  role="group"
+                  aria-label="Body controls"
+                >
+                  <button
+                    title="Zoom in"
+                    onClick={() => view.current?.magnify(1.25)}
+                  >
+                    <Plus />
+                  </button>
+                  <button
+                    title="Zoom out"
+                    onClick={() => view.current?.magnify(0.8)}
+                  >
+                    <Minus />
+                  </button>
+                  <button
+                    title="Reset view"
+                    onClick={() => view.current?.resetBody()}
+                  >
+                    <Focus />
+                  </button>
+                </div>
+                <span className="journeyHint">
+                  <Rotate3D size={16} />
+                  Drag to rotate
+                </span>
+              </>
+            )}
+          </>
         ) : props.planning && props.site ? (
           regions.map((r) => (
             <button
@@ -659,9 +726,9 @@ export function Body(props: Props) {
       ) : (
         <>
           <div className="cineBar">
-            <button onClick={exit}>
+            <button onClick={exit} aria-label="Exit journey">
               <X size={18} />
-              Exit journey
+              <span>Exit journey</span>
             </button>
             {simple && list.length > 1 ? (
               <select
@@ -680,6 +747,18 @@ export function Body(props: Props) {
             ) : (
               <strong>{brand}</strong>
             )}
+            <div
+              className="journeyViews"
+              role="group"
+              aria-label="Journey view"
+            >
+              <button aria-pressed={!whole} onClick={() => setWhole(false)}>
+                <ScanSearch /> Close-up
+              </button>
+              <button aria-pressed={whole} onClick={() => setWhole(true)}>
+                <PersonStanding /> Whole body
+              </button>
+            </div>
             {simple && (
               <button
                 className="editTour"
@@ -709,9 +788,7 @@ export function Body(props: Props) {
             </button>
           </div>
           <div
-            className={
-              "narration" + (shot.stage.caption.length > 200 ? " extended" : "")
-            }
+            className={"narration" + (caption.length > 200 ? " extended" : "")}
           >
             <div aria-live="polite" key={shot.index}>
               <div className="eyebrow">
@@ -721,6 +798,18 @@ export function Body(props: Props) {
                     String(shot.index + 1).padStart(2, "0") +
                     " / " +
                     String(stages.length).padStart(2, "0")}
+                {body && !body.pin && !shot.stage.declining && (
+                  <span className="timelineOnly">
+                    <i
+                      style={{
+                        opacity: reduced
+                          ? 1
+                          : 0.7 + 0.3 * Math.cos(shot.progress * 8 * Math.PI),
+                      }}
+                    />
+                    Timeline only
+                  </span>
+                )}
               </div>
               <h1>{shot.stage.title}</h1>
               {shot.stage.site && (
@@ -731,7 +820,7 @@ export function Body(props: Props) {
                     : "Subcutaneous"}
                 </span>
               )}
-              <p>{shot.stage.caption}</p>
+              <p>{caption}</p>
             </div>
             <small>
               {drug.category === "Investigational"
