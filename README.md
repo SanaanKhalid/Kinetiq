@@ -1,6 +1,6 @@
 # Kinetiq
 
-[Launch the 3D simulator](https://kinetiq-dw8h5y.amplify.app) · [Anatomy and data credits](public/credits.txt) · [MIT license](LICENSE) · [Agent Toolkit and deployment record](AMPLIFY.md)
+[Visit Kinetiq](https://kinetiq-dw8h5y.amplify.app/) · [Launch the 3D simulator](https://kinetiq-dw8h5y.amplify.app/simulator) · [Anatomy and data credits](public/credits.txt) · [MIT license](LICENSE) · [Agent Toolkit and deployment record](AMPLIFY.md)
 
 Kinetiq is a visual way to teach how medicines move through the body. Rotate an anatomical model, isolate an organ, change a sample dose schedule, and inspect the evidence behind a medication pair. All scenario calculations and rendering happen in the browser.
 
@@ -8,7 +8,7 @@ Built for the AWS Amplify Your Ideas Competition in **Commercial Potential** (#c
 
 ## Try it
 
-1. Open the [simulator](https://kinetiq-dw8h5y.amplify.app). Choose **Tylenol** for a seven-stage journey or **Peptides → Retatrutide** for a research illustration. Choose a route and, where available, tap a region on the model. Select **Continue to profile**. Enter adult measurements or choose **Use sample profile**. Race or ethnicity is optional. Rotate the preview and select **Start simulation**. Drag to look around or scrub the timeline. The arrow keys change chapters, **H** hides or restores controls, and Escape returns to the atlas. With reduced motion enabled, playback starts paused. Sound is optional.
+1. Open the [simulator](https://kinetiq-dw8h5y.amplify.app/simulator). Choose **Tylenol** for a seven-stage journey or **Peptides → Retatrutide** for a research illustration. Choose a route and, where available, tap a region on the model. Select **Continue to profile**. Enter adult measurements or choose **Use sample profile**. Race or ethnicity is optional. Rotate the preview and select **Start simulation**. Drag to look around or scrub the timeline. The arrow keys change chapters, **H** hides or restores controls, and Escape returns to the atlas. With reduced motion enabled, playback starts paused. Sound is optional.
 2. Use **Edit journey → Add medication** to queue another journey. Try semaglutide and switch between **Injection** and **Oral pill**. Select any medication to edit it, review interaction evidence, or switch tracks during playback. Each story plays independently. Turn on **Advanced mode** to inspect the relative curve or compare a single event with four weeks of weekly doses. **Model parameters & export** saves the selected example curve as CSV.
 3. Open **Drug library**, choose tirzepatide, and select **Start a new scenario with only this medication**. Add acetaminophen. Open **Interactions** to compare study findings at the first dose and week four, then follow the evidence link.
 4. Use **Edit** to change the body, height, weight, age or skin tone. Optional race or ethnicity is self-described independently. These settings change presentation only. Race is never used to infer anatomy or medication response.
@@ -64,15 +64,15 @@ npm test
 npm run dev
 ```
 
-The simulator runs at `http://localhost:5173/`. To work on the [Astro landing page](landing/README.md), start `npm run dev:landing` in a second terminal and open `http://localhost:4321/landing/`. **Enter simulation** opens the simulator.
+The simulator runs at `http://localhost:5173/`. To work on the [Astro landing page](landing/README.md), start `npm run dev:landing` in a second terminal and open `http://localhost:4321/`. **Enter simulation** opens the simulator.
 
-Build both with `npm run build` and inspect them with `npm run preview`. The preview serves the simulator at `/` and the landing page at `/landing/`. Tests check reference peaks, dose scaling, delayed starts, year-long recurrence against explicit sums, research and mechanism-only behavior, pair symmetry, unknown coverage, journey boundaries, route coverage for all product options and curve export.
+Build both with `npm run build` and inspect them with `npm run preview`. The preview serves the landing page at `/` and the simulator at `/simulator`. Tests check reference peaks, dose scaling, delayed starts, year-long recurrence against explicit sums, research and mechanism-only behavior, pair symmetry, unknown coverage, journey boundaries, route coverage for all product options and curve export.
 
 ## AWS Amplify
 
 We installed the Amplify v3 skill for Codex with the AWS Agent Toolkit. We used the skill to initialize [amplify.jsonc](amplify.jsonc) as a frontend-only Gen 3 project and deploy the compiled Vite directory. There is no database, authentication service, paid API, or runtime credential. The [Basic hosting plan](https://aws.amazon.com/amplify/pricing/) costs $0 within its allowances. A resource can pause at its limit.
 
-The combined build writes the simulator to `dist/` first, then adds the static Astro page in `dist/landing/`. Deploy the whole `dist/` directory so the two share a domain.
+The build saves the Vite entry page as `dist/simulator.html` and the Astro landing page as `dist/index.html`. Deploy the whole `dist/` directory with the routes in [amplify.jsonc](amplify.jsonc).
 
 To make your own deployment, install the latest AWS CLI v2, authenticate to your AWS account, and replace the app name in `amplify.jsonc` with a new name. Confirm it is unused before creating it. The commands below deploy an isolated preview.
 

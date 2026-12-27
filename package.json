@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "dev:landing": "astro dev --root landing",
-    "build": "tsc --noEmit && vite build && astro build --root landing",
+    "build": "tsc --noEmit && node scripts/build-simulator.mjs && astro build --root landing",
     "preview": "vite preview",
     "test": "node --experimental-strip-types --test tests/*.test.mjs"
   },

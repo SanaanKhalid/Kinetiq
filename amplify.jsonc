@@ -4,6 +4,12 @@
     "production": {},
     "preview": {}
   },
+  "routes": {
+    "/landing": { "to": "/", "status": 301 },
+    "/landing/": { "to": "/", "status": 301 },
+    "/simulator": { "to": "/simulator.html" },
+    "/simulator/": { "to": "/simulator", "status": 301 }
+  },
   "deploy": {
     "install": "npm ci",
     "build": "npm run build",

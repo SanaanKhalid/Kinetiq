@@ -29,7 +29,7 @@ aws agent-toolkit list-installed-skills --agent codex --no-sign-request --query 
 
 ## Automatic deployments in US East (Ohio)
 
-Amplify Gen 3 connects directly to [SanaanKhalid/Kinetiq](https://github.com/SanaanKhalid/Kinetiq). Pushes to `main` trigger the production build. Amplify runs `npm ci` and `npm run build`, then publishes `dist` to the [simulator](https://kinetiq-dw8h5y.amplify.app) and [landing page](https://kinetiq-dw8h5y.amplify.app/landing/). Other branches and pull requests do not trigger deployments. The [preview environment](https://preview-ooo2--kinetiq-dw8h5y.amplify.app) accepts manual builds.
+Amplify Gen 3 connects directly to [SanaanKhalid/Kinetiq](https://github.com/SanaanKhalid/Kinetiq). Pushes to `main` trigger the production build. Amplify runs `npm ci` and `npm run build`, then publishes `dist` to the [landing page](https://kinetiq-dw8h5y.amplify.app/) and [simulator](https://kinetiq-dw8h5y.amplify.app/simulator). The [routing rules](amplify.jsonc) serve `simulator.html` at `/simulator` and redirect the old `/landing/` address to `/`. Other branches and pull requests do not trigger deployments. The [preview environment](https://preview-ooo2--kinetiq-dw8h5y.amplify.app) accepts manual builds.
 
 To check the active production deployment, run the following from the repository with credentials for the owning account.
 

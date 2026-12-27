@@ -10,9 +10,9 @@ This Astro page introduces the [Kinetiq simulator](../README.md). It keeps the o
 
 Use Node.js 24 and [install dependencies at the repository root](../README.md#run-locally). Run all commands from that directory.
 
-- Start the simulator with `npm run dev` and Astro with `npm run dev:landing` in a second terminal. Open `http://localhost:4321/landing/`.
+- Start the simulator with `npm run dev` and Astro with `npm run dev:landing` in a second terminal. Open `http://localhost:4321/`.
 - If Vite uses a different address, set `PUBLIC_SIMULATOR_URL` when starting Astro. The default development address is `http://localhost:5173/`.
-- For a production preview, run `npm run build` followed by `npm run preview`. Visit `/landing/` on the preview server and select **Enter simulation** to open `/`.
+- For a production preview, run `npm run build` followed by `npm run preview`. Visit `/` on the preview server and select **Enter simulation** to open `/simulator`.
 
 ## Files
 
