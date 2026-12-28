@@ -1,0 +1,159 @@
+Kinetiq | Journey sequence | AWS Amplify Gen 3
+2026-12-28T20:33:02Z
+The original Toolkit installation is in amplify-2026-12-27-efd845f.txt. This is a new release with the installed Codex AWS plugin.
+Followed SKILL.md and references/core-app.md, core-git.md and core-env.md for Gen 3 identification, credentials check, local build and deployment from the connected branch.
+$ grep name/version SKILL.md
+name: aws-amplify
+  version: "3"
+$ git rev-list --left-right --count HEAD...origin/main (after fetch)
+0	0
+$ git rev-parse HEAD (parent)
+bb41bdb59fa88f79da713b28e5a8dd9376ff9d09
+$ cat amplify.jsonc
+{
+  "name": "kinetiq",
+  "env": {
+    "production": {},
+    "preview": {}
+  },
+  "routes": {
+    "/landing": { "to": "/", "status": 301 },
+    "/landing/": { "to": "/", "status": 301 },
+    "/simulator": { "to": "/simulator.html" },
+    "/simulator/": { "to": "/simulator", "status": 301 }
+  },
+  "deploy": {
+    "install": "npm ci",
+    "build": "npm run build",
+    "output_directory": "dist"
+  }
+}
+$ aws --version
+aws-cli/2.44.8 Python/3.14.10 Darwin/25.3.0 script-exe/arm64
+$ aws amplifygen3 app list --region us-east-2 --profile [redacted] (filtered)
+aws: [ERROR]: Your session has expired. Please reauthenticate using 'aws login'.
+$ curl -fsSL https://kinetiq-dw8h5y.amplify.app/simulator (asset paths before push)
+assets/index-B2-ujMbx.js
+assets/index-BseZfvsW.css
+$ node -v
+v24.24.0
+$ npm test (summary)
+ℹ tests 80
+ℹ suites 0
+ℹ pass 80
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1267.188792
+$ npm run build (selected output)
+> tsc --noEmit && node scripts/build-simulator.mjs && astro build --root landing
+✓ 1769 modules transformed.
+dist/assets/index-BseZfvsW.css                               100.27 kB │ gzip:  22.35 kB
+dist/assets/index-BAQkNpQM.js                              1,246.58 kB │ gzip: 374.02 kB
+(!) Some chunks are larger than 500 kB after minification. Consider:
+(!) Some chunks are larger than 500 kB after minification. Consider:
+14:33:25 [build] Complete!
+2026-12-28T20:33:33Z
+$ git rev-parse HEAD (journey release)
+046a77aa1270fb982e913b3d4b206408c566d3f5
+$ git push origin main
+To https://github.com/SanaanKhalid/Kinetiq.git
+ ! [rejected]        main -> main (fetch first)
+error: failed to push some refs to 'https://github.com/SanaanKhalid/Kinetiq.git'
+2026-12-28T20:33:53Z
+$ git fetch origin main (new base before retry)
+8792ec37ad28ed9df903f9473090469e29913fc7 Merge pull request #1 from SanaanKhalid/landing/model-and-polish
+$ git rebase origin/main
+Rebasing (1/1)
+Successfully rebased and updated refs/heads/main.
+$ npm test (after rebase)
+ℹ tests 80
+ℹ suites 0
+ℹ pass 80
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1208.097792
+$ npm run build (after rebase, selected output)
+> tsc --noEmit && node scripts/build-simulator.mjs && astro build --root landing
+✓ 1769 modules transformed.
+dist/assets/index-BseZfvsW.css                               100.27 kB │ gzip:  22.35 kB
+dist/assets/index-BAQkNpQM.js                              1,246.58 kB │ gzip: 374.02 kB
+(!) Some chunks are larger than 500 kB after minification. Consider:
+(!) Some chunks are larger than 500 kB after minification. Consider:
+14:33:59 [build] Complete!
+2026-12-28T20:33:59Z
+$ git rev-parse HEAD (journey release after rebase)
+424eb0c9c08fcfda8df990dbaed585b6988192bc
+$ git push origin main
+To https://github.com/SanaanKhalid/Kinetiq.git
+   8792ec3..424eb0c  main -> main
+$ git ls-remote origin refs/heads/main
+424eb0c9c08fcfda8df990dbaed585b6988192bc	refs/heads/main
+Connected main branch publication verified by comparing public responses from https://kinetiq-dw8h5y.amplify.app with dist via curl --compressed and cmp.
+The local CLI session had expired. No authenticated AWS deployment ID or status was retrieved.
+2026-12-28T20:34:20Z
+HTTP 200 /simulator   identical to dist/simulator.html
+HTTP 200 /data/coverage.json   identical to dist/data/coverage.json
+HTTP 200 /mark.svg   identical to dist/mark.svg
+HTTP 200 /assets/index-BAQkNpQM.js   identical to dist/assets/index-BAQkNpQM.js
+HTTP 200 /assets/index-BseZfvsW.css   identical to dist/assets/index-BseZfvsW.css
+$ shasum -a 256 dist/simulator.html dist/data/coverage.json dist/mark.svg dist/assets/index-*.js dist/assets/index-*.css
+52f278ee0cd6cb38912c70a99bc7e0138dae564f0e969e90b8f490b1ea6d080a  dist/simulator.html
+c9c8c4687bb67edbfd329bd065d1eb511d54a2d4e6d3335b35092f3332c15755  dist/data/coverage.json
+5fb7ab84abfed5629328d3bd1f25585c38ef4c6aa4ca66e2592b66e1fba5a6eb  dist/mark.svg
+e37f52283b61418d02c73a29415815aacf2b7f61cf7c5526b6cb9f393f332501  dist/assets/index-BAQkNpQM.js
+4a1a84b125096f812803b4363aedb43476face068b3c2b7372686bb836076b03  dist/assets/index-BseZfvsW.css
+Home page HTML also matches dist/index.html
+2026-12-28T20:34:51Z
+Production Chrome via Playwright on /simulator with the sample profile. Stage navigation, whole-body view, combination links and timeline visibility at an emulated phone width.
+Tylenol [
+  'Swallowing',
+  'Stomach',
+  'Absorption',
+  'Liver',
+  'Bloodstream',
+  'Brain',
+  'Kidneys'
+]
+Phone viewport 390 × 844 • Brain is visible on timeline
+Levothyroxine [
+  'Swallowing',
+  'Stomach',
+  'Absorption',
+  'Liver',
+  'Bloodstream',
+  'Active drug',
+  'Urinary clearance'
+]
+Semaglutide [
+  'Injection',
+  'Bloodstream',
+  'Receptor binding',
+  'Pancreas',
+  'Stomach effect',
+  'Brain',
+  'Breakdown'
+]
+SOLIQUA [
+  'Injection',
+  'Bloodstream',
+  'Liver',
+  'Receptor binding',
+  'Pancreas',
+  'Stomach effect',
+  'Elimination'
+]
+ABILIFY [
+  'Swallowing',
+  'Stomach',
+  'Small intestine',
+  'Liver',
+  'Bloodstream',
+  'Brain',
+  'Molecular target',
+  'Elimination'
+]
+PASS
