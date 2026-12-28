@@ -52,25 +52,25 @@ export function visor(female: boolean) {
       float horizon=smoothstep(-.06,.06,h);
       float crown=pow(max(0.,dot(R,normalize(vec3(-.35,.69,.59)))),14.);
       // A band of overhead windows and a secondary soft card reflected
-      // in the deep blue coating, in camera space through the full orbit.
+      // in the smoked silver coating, in camera space through the full orbit.
       float light=pow(max(0.,dot(R,normalize(vec3(.86,.25,.12)))),15.);
       float window=smoothstep(-.39,-.37,R.x)*(1.-smoothstep(.04,.054,R.x));
       window*=smoothstep(.072,.10,h)*(1.-smoothstep(.65,.67,h));
       float strip=band(h-.16,.018);
       float lower=band(h+.43,.026);
-      vec3 c=mix(vec3(.002,.005,.018),vec3(.013,.14,.256),horizon);
-      c+=vec3(.055,.17,.35)*crown+vec3(.04,.083,.18)*sheen;
-      c+=vec3(.006,.082,.17)*lower+vec3(.04,.23,.31)*strip;
-      c+=vec3(.13,.41,.51)*window*(.53+.41*h)+vec3(.15,.42,.39)*light;
+      vec3 c=mix(vec3(.004,.004,.006),vec3(.118,.12,.138),horizon);
+      c+=vec3(.16,.16,.19)*crown+vec3(.08,.08,.09)*sheen;
+      c+=vec3(.078,.078,.09)*lower+vec3(.22,.22,.24)*strip;
+      c+=vec3(.4,.4,.45)*window*(.53+.41*h)+vec3(.4,.4,.42)*light;
       float temple=smoothstep(.43,.49,side+.042*st.y);
-      vec3 frame=vec3(.007,.017,.034)+vec3(.014,.049,.077)*horizon;
-      frame+=vec3(.12,.285,.36)*band(edge-.042,.019);
-      frame+=vec3(.19,.25,.31)*band(st.y-.886,.014)*(.25+light+sheen);
+      vec3 frame=vec3(.016,.016,.019)+vec3(.044,.044,.052)*horizon;
+      frame+=vec3(.28,.28,.31)*band(edge-.042,.019);
+      frame+=vec3(.25,.25,.28)*band(st.y-.886,.014)*(.25+light+sheen);
       c=mix(c,frame,max(1.-smoothstep(.076,.091,edge),temple));
       float led=smoothstep(.43,.48,side)*(1.-smoothstep(.85,.89,side));
-      c+=led*vec3(.13,.96,.83)*band(st.y-.55,.048);
-      c+=led*vec3(.006,.138,.205)*band(st.y-.55,.18);
-      c+=vec3(.08,.63,.66)*band(edge-.129,.008)*(1.-temple);
+      c+=led*vec3(1.,.014,.047)*band(st.y-.55,.048);
+      c+=led*vec3(.135,.002,.006)*band(st.y-.55,.18);
+      c+=vec3(.59,.59,.61)*band(edge-.129,.008)*(1.-temple);
       gl_FragColor=vec4(c,1.);
       #include <colorspace_fragment>
     }`,

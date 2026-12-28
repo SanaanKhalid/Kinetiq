@@ -1,19 +1,17 @@
+import { Specimen } from "./Specimen";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
   Check,
   ChevronRight,
-  Layers,
-  Pill,
   Play,
   Rotate3D,
   Search,
   ShieldCheck,
-  Syringe,
   X,
 } from "lucide-react";
-import { defaultProfile, inject, type Drug } from "./science";
+import { defaultProfile, type Drug } from "./science";
 import { RememberModel, type ModelSettings } from "./ModelMemory";
 import { ConditionButton } from "./Health";
 import { peptideExamples, suggestedTerms, routeName } from "./delivery";
@@ -25,7 +23,6 @@ import {
   type LibraryData,
   type Term,
 } from "./atlas";
-import { oralForm } from "./journey";
 import {
   backgrounds,
   displayMeasurements,
@@ -39,6 +36,7 @@ import {
 import { JourneyPlan, type Plan } from "./JourneyPlan";
 
 export type SetupStep = "medication" | "route" | "profile";
+const featuredCount = 6;
 
 export function SetupProgress({ step }: { step: SetupStep }) {
   const active = ["medication", "route", "profile"].indexOf(step);
@@ -85,31 +83,6 @@ export function RaceField({
   );
 }
 
-function Specimen({
-  drug,
-  images,
-}: {
-  drug: Drug;
-  images: Record<string, string>;
-}) {
-  const form = oralForm(drug);
-  const shape = inject(drug)
-    ? "Injection"
-    : form === "particles"
-      ? "Particles"
-      : form === "capsule"
-        ? "Capsule"
-        : drug.name === "Acetaminophen" && !drug.selection
-          ? "Caplet"
-          : "Tablet";
-  const Icon = inject(drug) ? Syringe : Pill;
-  return images[shape] ? (
-    <img src={images[shape]} alt="" />
-  ) : (
-    <Icon size={22} />
-  );
-}
-
 type Props = {
   step: SetupStep;
   plan: Plan;
@@ -142,10 +115,22 @@ export function Onboarding({
   const [query, search] = useState("");
   const { profile, us, input, save: update } = model;
   const [peptides, showPeptides] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const [counts, setCounts] = useState<Record<string, string>>({});
   const heading = useRef<HTMLHeadingElement>(null);
+  const results = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    // The newly revealed options precede the disclosure in tab order.
+    if (expanded) {
+      results.current
+        ?.querySelector<HTMLButtonElement>(".extraExample:enabled")
+        ?.focus({ preventScroll: true });
+      results.current?.scrollIntoView({ block: "nearest" });
+    }
+  }, [expanded]);
   const choosing = step === "medication";
   const q = query.trim();
+  const featured = !q && !peptides;
   const planning = step === "route";
   const glpOnly = /^glp[- ]?1s?$/i.test(q);
   const examples = useMemo(
@@ -330,14 +315,23 @@ export function Onboarding({
                 Full library <ArrowRight size={15} />
               </button>
             </div>
-            <div className="setupResults">
-              {examples.map((d) => {
+            <div
+              id="examples"
+              ref={results}
+              className={
+                featured ? "setupResults featuredGrid" : "setupResults"
+              }
+            >
+              {examples.map((d, i) => {
                 const [title, subtitle] = exampleName(d);
+                const extra = featured && i >= featuredCount;
                 const ingredients = d.selection?.ids
                   .map((id) => library?.ingredients[id])
                   .join(" + ");
                 return (
                   <button
+                    className={extra ? "extraExample" : undefined}
+                    hidden={extra && !expanded}
                     disabled={used(d)}
                     key={d.name}
                     onClick={() => select(d)}
@@ -359,7 +353,7 @@ export function Onboarding({
               })}
               {terms.slice(0, Math.max(2, 10 - examples.length)).map((t) => (
                 <button key={t[0]} onClick={() => selectTerm(t)}>
-                  <Layers size={20} />
+                  <Specimen drug={directoryDrug(t, t[3][0])} images={images} />
                   <span>
                     <b>{simpleName(t[0])}</b>
                     <small>
@@ -378,10 +372,24 @@ export function Onboarding({
                   : "Open the full library to check directory availability."}
               </p>
             )}
-            <p className="setupNote">
-              <ShieldCheck size={16} /> For education only. These examples can’t
-              predict your response.
-            </p>
+            <div className="exampleFooter">
+              <p className="setupNote">
+                <ShieldCheck size={16} /> For education only. These examples
+                can’t predict your response.
+              </p>
+              {featured && examples.length > featuredCount && (
+                <button
+                  type="button"
+                  aria-controls="examples"
+                  aria-expanded={expanded}
+                  onClick={() => setExpanded(!expanded)}
+                >
+                  {expanded
+                    ? "Show fewer"
+                    : "Show " + (examples.length - featuredCount) + " more"}
+                </button>
+              )}
+            </div>
           </>
         ) : planning ? (
           <JourneyPlan

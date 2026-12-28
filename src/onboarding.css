@@ -6,9 +6,6 @@
   grid-template-rows: var(--nav) 1fr;
   color-scheme: dark;
 }
-.settingUp dialog {
-  color-scheme: light;
-}
 .settingUp .top {
   height: auto;
   position: relative;
@@ -32,8 +29,8 @@
   gap: 13px;
   white-space: nowrap;
   font-size: 13px;
-  font-weight: 550;
-  color: var(--aqua);
+  font-weight: 400;
+  color: var(--white);
 }
 .setupProgress li {
   gap: 9px;
@@ -42,25 +39,25 @@
   content: "";
   width: clamp(40px, 5vw, 94px);
   height: 1px;
-  background: #3c667a;
+  background: var(--line);
   margin-right: 4px;
 }
 .setupProgress span {
   width: 25px;
   height: 25px;
   justify-content: center;
-  background: var(--aqua);
-  color: #041924;
+  background: var(--red);
+  color: var(--white);
   border-radius: 50%;
   font-size: 12px;
-  font-weight: 680;
+  font-weight: 450;
 }
 .setupProgress [aria-current] ~ li {
-  color: var(--frost);
+  color: var(--muted);
 }
 .setupProgress [aria-current] ~ li span {
-  background: #112138;
-  box-shadow: inset 0 0 0 1px #334862;
+  background: transparent;
+  border: 1px solid var(--strong-line);
   color: inherit;
 }
 .settingUp .stage {
@@ -97,11 +94,10 @@
   align-items: center;
   gap: 8px;
   font-size: 13px;
-  color: #c9dff6;
-  background: #041426c9;
-  border: 1px solid var(--hair);
+  color: var(--soft);
+  background: var(--glass);
+  border: 1px solid var(--line);
   padding: 10px 16px;
-  border-radius: 24px;
   pointer-events: none;
   white-space: nowrap;
 }
@@ -120,10 +116,10 @@
 }
 .setupPane h1 {
   margin: 0;
-  font-size: clamp(43px, 4.2vw, 72px);
-  letter-spacing: -0.065em;
+  font-size: clamp(40px, 3.9vw, 68px);
+  letter-spacing: -0.04em;
   line-height: 1.08;
-  font-weight: 620;
+  font-weight: 200;
   outline: 0;
   text-wrap: balance;
 }
@@ -131,7 +127,7 @@
   margin: 12px 0 0;
   font-size: clamp(14px, 1.15vw, 19px);
   line-height: 1.5;
-  color: #b1c6df;
+  color: var(--soft);
   text-wrap: pretty;
 }
 .setupSearch,
@@ -140,34 +136,32 @@
 .segments {
   display: flex;
   align-items: center;
-  background: #071528e6;
-  border: 1px solid #abd7ff38;
-  border-radius: 12px;
+  background: var(--glass);
+  border: 1px solid var(--strong-line);
   min-width: 0;
   height: var(--field);
   padding: 0 15px;
   gap: 10px;
-  color: var(--frost);
+  color: var(--muted);
 }
 .setupSearch {
   margin-top: var(--space);
-  border-color: #a5d8ff54;
 }
 .setupSearch:focus-within,
 .numeric:focus-within,
 .setupPane .race:focus {
   outline: none;
-  border-color: var(--aqua);
-  box-shadow: 0 0 0 3px #58f1df1c;
+  border-color: var(--red);
+  box-shadow: 0 0 0 3px #00000038;
 }
 .setupSearch input,
 .numeric input,
 .setupPane .race {
   width: 100%;
   min-width: 0;
-  color: #effaff;
+  color: var(--white);
   font-size: 16px;
-  font-weight: 450;
+  font-weight: 400;
 }
 .setupSearch input,
 .numeric input {
@@ -189,7 +183,7 @@
   font-size: 12px;
 }
 .setupPane input::placeholder {
-  color: #8ba4c2;
+  color: var(--muted);
   opacity: 1;
   font-size: 14px;
 }
@@ -206,19 +200,15 @@
 }
 .setupLine h2 {
   font-size: 15px;
-  font-weight: 570;
+  font-weight: 450;
   letter-spacing: -0.02em;
 }
 .setupLine > button,
 .setupBack {
   font-size: 13px;
-  color: var(--aqua);
+  color: var(--white);
   gap: 6px;
   min-height: 32px;
-}
-.setupLine > button:hover,
-.setupBack:hover {
-  color: white;
 }
 .setupResults,
 .measureGrid {
@@ -236,36 +226,37 @@
   text-align: left;
   padding: 7px clamp(10px, 1vw, 20px);
   min-height: clamp(60px, 8.1vh, 88px);
-  border: 1px solid #aad7ff27;
-  border-radius: 14px;
+  border: 1px solid var(--line);
   gap: clamp(8px, 1vw, 18px);
-  background: linear-gradient(110deg, #132a45a6, #0d2036a1);
-  box-shadow: inset 0 1px #d3efff06;
+  background: radial-gradient(
+    ellipse at 50% 32%,
+    var(--raised),
+    transparent 73%
+  );
 }
-.setupResults button:hover,
+.setupResults button:enabled:hover,
 .setupResults button:focus-visible {
-  background-color: #104149;
-  border-color: #52fbe6b3;
-  box-shadow: 0 0 22px #00ffd711;
-  color: white;
+  background-color: var(--wash);
+  border-color: var(--focus);
+  color: var(--white);
 }
 .setupResults img,
 .setupResults button > svg:first-child {
   width: clamp(34px, 3.4vw, 54px);
   height: clamp(34px, 3.4vw, 54px);
   object-fit: contain;
-  color: var(--aqua);
+  color: var(--white);
   flex: none;
-  filter: drop-shadow(0 3px 8px #8ed9ff30);
+  filter: drop-shadow(0 3px 8px #00000060);
 }
 .setupResults button > svg:first-child {
   padding: 6px;
 }
 .setupResults button > svg:last-child {
-  color: #90a9c7;
+  color: var(--muted);
 }
 .setupResults button:hover > svg:last-child {
-  color: var(--aqua);
+  color: var(--white);
 }
 .setupResults span {
   flex: 1;
@@ -275,13 +266,13 @@
 .setupResults b,
 .setupChosen b {
   font-size: clamp(14px, 1.16vw, 19px);
-  font-weight: 590;
+  font-weight: 450;
   letter-spacing: -0.03em;
 }
 .setupResults small,
 .setupChosen span,
 .setupPane label small {
-  color: #a3bad3;
+  color: var(--muted);
 }
 .setupResults small {
   margin-top: 3px;
@@ -290,7 +281,7 @@
 }
 .setupPane .setupNote {
   margin: var(--space) 0 0;
-  color: #94aec9;
+  color: var(--muted);
   font-size: 13px;
   align-items: start;
   justify-content: start;
@@ -314,30 +305,28 @@
   object-fit: contain;
 }
 .setupChosen span {
-  border-left: 1px solid #bfdfff42;
+  border-left: 1px solid var(--strong-line);
   padding-left: 10px;
   font-size: 14px;
 }
 .segments {
   padding: 4px;
   gap: 4px;
-  border-radius: 11px;
 }
 .segments button {
   flex: 1;
   padding: 0 14px;
   height: 100%;
   font-size: 14px;
-  border-radius: 7px;
 }
 .segments button[aria-pressed="true"] {
-  background: #163c4c;
-  color: var(--aqua);
-  box-shadow: inset 0 0 0 1px #4bfff333;
+  background: var(--hover);
+  color: var(--white);
+  box-shadow: inset 0 0 0 1px var(--focus);
 }
 .setupLine .segments {
   height: 39px;
-  background: #0c1b2d;
+  background: var(--surface);
 }
 .setupLine .segments button {
   font-size: 13px;
@@ -349,9 +338,9 @@
 }
 .measureGrid label,
 .measureGrid > div {
-  font-weight: 540;
+  font-weight: 400;
   font-size: 14px;
-  color: #e1ecfa;
+  color: var(--white);
   line-height: 1.5;
 }
 .measureGrid .numeric,
@@ -361,7 +350,7 @@
 }
 .numeric span {
   font-size: 13px;
-  font-weight: 460;
+  font-weight: 400;
 }
 .setupHeight > div {
   display: flex;
@@ -380,17 +369,7 @@
 .setupStart {
   height: clamp(50px, 6.5vh, 62px);
   margin-top: var(--space);
-  border-radius: 13px;
   width: 100%;
-  font-size: 16px;
-  font-weight: 680;
-  background: linear-gradient(115deg, #78faed, #33dfd2);
-  box-shadow: 0 6px 32px #23d5c124;
-  color: #032031;
-}
-.setupPane .setupStart:hover {
-  background: #8bfff2;
-  color: #031929;
 }
 .setupProfile p[role="status"] {
   font-size: 14px;
@@ -503,15 +482,10 @@ dialog[aria-label="Select medication"] .search {
     --hero: clamp(158px, 34vw, 220px);
     background: radial-gradient(
       ellipse 76% 42% at var(--mid) 9%,
-      #0f3d5a,
-      #081c35 52%,
-      #040e20
+      var(--halo),
+      var(--black) 94%
     );
     align-items: start;
-  }
-  .settingUp .stage:before,
-  .settingUp .stage:not(.expanded) .atmosphere {
-    height: var(--hero);
   }
   .settingUp .stage .scene {
     left: 62%;
@@ -566,7 +540,6 @@ dialog[aria-label="Select medication"] .search {
   .setupResults button {
     min-height: 60px;
     justify-content: start;
-    border-radius: 11px;
   }
   .setupResults img,
   .setupResults button > svg:first-child {
@@ -679,22 +652,22 @@ dialog[aria-label="Select medication"] .search {
   margin: 0;
   gap: 10px;
   font-size: 14px;
-  font-weight: 580;
+  font-weight: 450;
   cursor: pointer;
   min-height: 36px;
 }
 .setupProfile .modelMemory label {
-  color: var(--ice);
+  color: var(--soft);
 }
 .modelMemory small {
   display: block;
-  color: var(--frost);
+  color: var(--muted);
   font-size: 12px;
   line-height: 1.48;
   text-wrap: pretty;
 }
 .simple .modal .modelMemory small {
-  color: #50667b;
+  color: var(--muted);
 }
 .modelMemory input {
   appearance: none;
@@ -704,8 +677,8 @@ dialog[aria-label="Select medication"] .search {
   padding: 3px;
   width: 40px;
   height: 23px;
-  border: 1px solid #46607b;
-  background: #263c54;
+  border: 1px solid var(--strong-line);
+  background: var(--strong-line);
   border-radius: 20px;
   cursor: pointer;
 }
@@ -715,18 +688,17 @@ dialog[aria-label="Select medication"] .search {
   border-radius: 50%;
   width: 15px;
   height: 15px;
-  background: #e6f0fa;
+  background: var(--white);
 }
 .modelMemory input:checked {
-  background: var(--aqua);
-  border-color: #28bfaf;
+  background: var(--red);
+  border-color: var(--red);
 }
 .modelMemory input:checked:before {
-  background: #03263b;
   transform: translateX(17px);
 }
 .modelMemory input:focus-visible {
-  outline: 2px solid #21c8bc;
+  outline: 2px solid var(--red);
   outline-offset: 3px;
 }
 .setupProfile .modelMemory + .setupNote {
@@ -782,4 +754,105 @@ dialog[aria-label="Select medication"] .search {
 }
 .modal form:has(.modelMemory) :is(.rangeRow, .raceField) label {
   margin-top: 10px;
+}
+
+/* Keep longer search results in compact rows. */
+.setupResults button[hidden],
+.featuredGrid button > svg:last-child {
+  display: none;
+}
+.featuredGrid button {
+  min-height: clamp(132px, min(11.8vw, 18.5dvh), 190px);
+  padding: 10px 4px 14px;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  text-align: center;
+  transition:
+    border-color 0.32s,
+    background-color 0.32s;
+}
+.featuredGrid button span {
+  flex: none;
+  max-width: 100%;
+}
+.featuredGrid button img,
+.featuredGrid button > svg:first-child {
+  display: block;
+  width: clamp(86px, min(8.4vw, 13dvh), 134px);
+  height: auto;
+  aspect-ratio: 4/3;
+  filter: drop-shadow(0 6px 6px #000a);
+  transition: transform 0.32s ease-out;
+}
+.featuredGrid button > svg:first-child {
+  padding: 21px;
+}
+.featuredGrid b {
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+.exampleFooter {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+.exampleFooter .setupNote {
+  margin-top: 16px;
+}
+.exampleFooter button {
+  font-size: 13px;
+  color: var(--soft);
+  white-space: nowrap;
+  min-height: 42px;
+}
+.exampleFooter button:hover,
+.setupLine > button:hover,
+.setupBack:hover {
+  color: var(--pulse);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .featuredGrid button:enabled:hover img {
+    transform: translateY(-3px) scale(1.05);
+  }
+}
+@media (min-width: 541px) {
+  .featuredGrid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .featuredGrid button {
+    grid-column: span 2;
+  }
+  .featuredGrid .extraExample {
+    grid-column: span 3;
+    flex-direction: row;
+    min-height: 58px;
+    padding: 6px;
+    gap: 12px;
+  }
+  .featuredGrid .extraExample img {
+    width: 56px;
+  }
+}
+@media (max-width: 540px) {
+  .featuredGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .featuredGrid button {
+    min-height: 116px;
+    padding: 6px 4px 10px;
+    gap: 2px;
+  }
+  .featuredGrid button img,
+  .featuredGrid button > svg:first-child {
+    width: 82px;
+  }
+  .exampleFooter {
+    gap: 8px;
+    align-items: center;
+  }
+  .exampleFooter .setupNote {
+    margin-top: 10px;
+  }
 }

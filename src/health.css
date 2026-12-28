@@ -1,15 +1,14 @@
-/* The profile editor lives in both the light dialogs and the dark simulator. */
+/* Shared profile editor for setup and the simulator. */
 .conditionButton {
-  --accent: #61e8dc;
-  --tint: #0b2937;
-  --stroke: #337481;
+  --accent: var(--white);
+  --tint: var(--raised);
+  --stroke: var(--line);
   display: flex;
   width: 100%;
   gap: 10px;
   justify-content: flex-start;
   margin-top: 14px;
   padding: 12px;
-  border-radius: 12px;
   border: 1px solid var(--stroke);
   text-align: left;
   background: var(--tint);
@@ -19,11 +18,11 @@
 .conditionButton.flagged {
   --accent: #ffcf89;
   --stroke: #926437;
-  --tint: #302523;
+  --tint: var(--warning-bg);
 }
 .conditionButton:hover,
 .stage button.conditionButton:hover {
-  color: white;
+  color: var(--white);
   background: color-mix(in srgb, var(--tint), white 8%);
 }
 .conditionButton > span {
@@ -32,7 +31,7 @@
 }
 .conditionButton b {
   display: block;
-  font-weight: 600;
+  font-weight: 450;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -40,8 +39,8 @@
 .conditionButton small {
   display: block;
   font-size: 12px;
-  font-weight: 460;
-  color: #c1d2e0;
+  font-weight: 400;
+  color: var(--soft);
   margin-top: 2px;
 }
 .conditionButton svg,
@@ -72,7 +71,6 @@
   width: fit-content;
   max-width: 100%;
   gap: 7px;
-  border-radius: 20px;
   font-size: 12px;
   padding: 7px 11px;
   margin: 0 0 14px;
@@ -123,7 +121,7 @@
 .journeyPin.conditionPin span {
   border-color: #ffbc67;
   color: #ffe1a2;
-  background: #2e2016ed;
+  background: var(--glass);
 }
 .touring:not(.wholeBody) .narration:has(.health-stage) {
   max-height: calc(79dvh - var(--dock) - 76px);
@@ -210,16 +208,15 @@ dialog.healthSheet {
   max-width: 100%;
   max-height: 96dvh;
   margin: auto;
-  background: #071426;
-  color: #eff7ff;
+  background: var(--black);
+  color: var(--white);
   color-scheme: dark;
-  border: 1px solid #294056;
-  border-radius: 22px;
+  border: 1px solid var(--line);
   box-shadow: 0 24px 100px #0009;
   overflow: hidden;
 }
 .healthSheet::backdrop {
-  background: #020916ad;
+  background: #050506ad;
   backdrop-filter: blur(7px);
 }
 .healthSheetContent {
@@ -233,23 +230,23 @@ dialog.healthSheet {
   color: inherit;
 }
 .healthSheet p {
-  color: #c1d3e7;
+  color: var(--soft);
   font-size: 13px;
   line-height: 1.55;
 }
 .healthSheet button:hover,
 .healthSheet a:hover {
-  color: white;
+  color: var(--white);
 }
 .healthSheet :is(header, footer) {
   display: flex;
   align-items: center;
   gap: 14px;
   padding: 17px 24px;
-  background: #0b1c31;
+  background: var(--surface);
 }
 .healthSheet header {
-  border-bottom: 1px solid var(--hair);
+  border-bottom: 1px solid var(--line);
 }
 .healthSheet h2 {
   font-size: 21px;
@@ -257,30 +254,29 @@ dialog.healthSheet {
 }
 .healthSheet header p {
   font-size: 12px;
-  color: var(--frost);
+  color: var(--muted);
 }
 .healthIcon,
 .healthSheet header button {
   width: 43px;
   height: 43px;
-  border-radius: 13px;
   display: grid;
   place-items: center;
   flex: none;
 }
 .healthIcon {
-  background: #124046;
-  color: var(--aqua);
+  background: var(--hover);
+  color: var(--white);
 }
 .healthSheet header button {
   margin-left: auto;
-  border: 1px solid var(--hair);
-  color: #c1d3e7;
+  border: 1px solid var(--line);
+  color: var(--soft);
   width: 36px;
   height: 36px;
 }
 .healthSheet header button:hover {
-  background: #284261;
+  background: var(--strong-line);
 }
 .healthTabs,
 .healthEmpty button {
@@ -298,23 +294,22 @@ dialog.healthSheet {
   min-width: 0;
   gap: 12px;
   padding: 18px 16px 0;
-  border-right: 1px solid var(--hair);
-  background: #09182c;
+  border-right: 1px solid var(--line);
+  background: var(--surface);
   overflow: auto;
 }
 .healthSearch {
   display: flex;
   align-items: center;
   gap: 9px;
-  color: var(--frost);
+  color: var(--muted);
   padding: 0 12px;
-  background: #040e1f;
-  border: 1px solid #38506d;
-  border-radius: 11px;
+  background: var(--black);
+  border: 1px solid var(--line);
   min-height: 44px;
 }
 .healthSearch:focus-within {
-  border-color: var(--aqua);
+  border-color: var(--red);
 }
 .healthSearch input {
   border: 0;
@@ -323,10 +318,10 @@ dialog.healthSheet {
   flex: 1;
   align-self: stretch;
   background: none;
-  color: white;
+  color: var(--white);
 }
 .healthSearch input::placeholder {
-  color: var(--frost);
+  color: var(--muted);
 }
 .selectedConditions {
   display: flex;
@@ -337,11 +332,10 @@ dialog.healthSheet {
   flex: none;
 }
 .selectedConditions button {
-  background: #123941;
-  color: var(--aqua);
-  border: 1px solid #27535c;
+  background: var(--hover);
+  color: var(--white);
+  border: 1px solid var(--line);
   max-width: 100%;
-  border-radius: 15px;
   padding: 6px 9px;
   font-size: 12px;
   overflow-wrap: anywhere;
@@ -351,7 +345,7 @@ dialog.healthSheet {
   min-height: 0;
   overflow: auto;
   scrollbar-width: thin;
-  scrollbar-color: #37506b transparent;
+  scrollbar-color: var(--strong-line) transparent;
   overscroll-behavior: contain;
 }
 .conditionList {
@@ -364,7 +358,6 @@ dialog.healthSheet {
   justify-content: flex-start;
   width: 100%;
   text-align: left;
-  border-radius: 12px;
   padding: 9px 12px 9px 9px;
   line-height: 1.4;
   border: 1px solid transparent;
@@ -374,35 +367,35 @@ dialog.healthSheet {
   overflow-wrap: anywhere;
 }
 .conditionList button:hover {
-  background: #102b46;
+  background: var(--raised);
 }
 .conditionList button[aria-pressed="true"] {
-  color: var(--aqua);
-  background: #0c323d;
-  border-color: #22606a;
+  color: var(--white);
+  background: var(--hover);
+  border-color: var(--line);
 }
 .conditionList button > svg {
   margin-left: auto;
-  color: var(--frost);
+  color: var(--muted);
 }
 .conditionList button[aria-pressed="true"] > svg {
-  color: var(--aqua);
+  color: var(--white);
 }
 .conditionList small {
   display: block;
-  color: var(--frost);
+  color: var(--muted);
   font-size: 11px;
-  font-weight: 470;
+  font-weight: 400;
 }
 .conditionImage {
   display: grid;
   place-items: center;
   width: 38px;
   height: 38px;
-  border: 1px solid #35506c;
-  background: radial-gradient(#1d3957, #0d1b2e);
+  border: 1px solid var(--line);
+  background: radial-gradient(var(--hover), var(--raised));
   border-radius: 50%;
-  color: #aacee9;
+  color: var(--muted);
   flex: none;
 }
 .conditionImage img {
@@ -414,9 +407,9 @@ dialog.healthSheet {
   flex: none;
   display: grid;
   gap: 8px;
-  border-top: 1px solid var(--hair);
+  border-top: 1px solid var(--line);
   padding: 14px 0;
-  color: var(--frost);
+  color: var(--muted);
 }
 .healthCustom label {
   min-width: 0;
@@ -425,19 +418,17 @@ dialog.healthSheet {
 .healthCustom select {
   display: block;
   width: 100%;
-  border-radius: 8px;
-  background: #0e233a;
-  color: white;
-  border: 1px solid #37506a;
+  background: var(--raised);
+  color: var(--white);
+  border: 1px solid var(--line);
   padding: 7px 9px;
   margin-top: 4px;
   font-size: 14px;
 }
 .healthCustom button {
   min-width: 0;
-  border-radius: 9px;
-  background: #163a45;
-  color: var(--aqua);
+  background: var(--hover);
+  color: var(--white);
   padding: 10px;
   overflow-wrap: anywhere;
 }
@@ -450,17 +441,17 @@ dialog.healthSheet {
   align-items: center;
   gap: 9px;
   font-size: 16px;
-  font-weight: 610;
+  font-weight: 450;
   margin-bottom: 9px;
 }
 .reviewHeading svg,
 .healthResults button,
 .healthResults a {
-  color: var(--aqua);
+  color: var(--white);
 }
 .healthResults .healthNotice {
   font-size: 12px;
-  color: #adc2d9;
+  color: var(--muted);
 }
 .healthEmpty {
   display: grid;
@@ -471,7 +462,7 @@ dialog.healthSheet {
   text-align: center;
 }
 .healthEmpty svg {
-  color: #70c8cc;
+  color: var(--white);
   margin-bottom: 5px;
 }
 .medFindings {
@@ -483,41 +474,40 @@ dialog.healthSheet {
   letter-spacing: -0.02em;
 }
 .medFindings small {
-  color: var(--frost);
+  color: var(--muted);
   font-size: 12px;
 }
 .healthResults .finding {
-  background: #0d2036;
+  background: var(--raised);
   padding: 15px 17px;
   margin-top: 10px;
-  border-radius: 13px;
-  border: 1px solid #253d58;
+  border: 1px solid var(--line);
 }
 .healthResults .finding[data-kind="warning"] {
-  background: linear-gradient(115deg, #302523, #191f2a);
+  background: linear-gradient(115deg, var(--warning-bg), var(--surface));
   border-color: #775533;
 }
 .finding > span {
-  color: var(--frost);
+  color: var(--muted);
   display: flex;
   align-items: center;
   gap: 6px;
   font-size: 12px;
-  font-weight: 620;
+  font-weight: 450;
 }
 .finding[data-kind="warning"] > span,
 .healthTabs b {
   color: #ffca7f;
 }
 .finding[data-kind="reference"] > span {
-  color: #8dc8ff;
+  color: var(--muted);
 }
 .finding h4 {
   font-size: 16px;
   margin: 6px 0 4px;
 }
 .finding p {
-  color: #d8e1ed;
+  color: var(--white);
 }
 .findingLinks {
   display: flex;
@@ -534,10 +524,10 @@ dialog.healthSheet {
   line-height: 1.5;
 }
 .findingLinks a {
-  color: #a7d8ff;
+  color: var(--muted);
 }
 .healthSheet footer {
-  border-top: 1px solid var(--hair);
+  border-top: 1px solid var(--line);
   justify-content: space-between;
   padding-block: 14px;
   min-height: 0;
@@ -545,20 +535,12 @@ dialog.healthSheet {
 }
 .healthSheet footer span {
   font-size: 13px;
-  color: #c9dced;
+  color: var(--soft);
 }
 .healthSheet .healthSave {
-  background: var(--aqua);
-  color: #041e2b;
-  border-radius: 11px;
-  font-size: 14px;
   min-height: 42px;
   flex: none;
   padding: 0 17px;
-}
-.healthSheet .healthSave:hover {
-  color: #041e2b;
-  background: #8affed;
 }
 @media (max-width: 700px) {
   dialog.healthSheet {
@@ -566,7 +548,6 @@ dialog.healthSheet {
     max-height: 100dvh;
     max-width: 100vw;
     border: 0;
-    border-radius: 0;
   }
   .healthSheetContent {
     height: 100dvh;
@@ -582,7 +563,6 @@ dialog.healthSheet {
   .healthIcon {
     width: 34px;
     height: 34px;
-    border-radius: 10px;
   }
   .healthSheet header p,
   .healthSheet footer span {
@@ -591,18 +571,18 @@ dialog.healthSheet {
   .healthTabs {
     display: grid;
     grid-template-columns: 1fr 1.28fr;
-    background: #0b1c31;
+    background: var(--surface);
   }
   .healthTabs button {
     height: 43px;
     font-size: 13px;
-    color: #b8cde6;
+    color: var(--soft);
     gap: 5px;
-    border-bottom: 2px solid var(--hair);
+    border-bottom: 2px solid var(--line);
   }
   .healthTabs button[aria-pressed="true"] {
-    color: var(--aqua);
-    border-color: var(--aqua);
+    color: var(--white);
+    border-color: var(--red);
   }
   .healthPanels {
     display: flex;
@@ -630,17 +610,15 @@ dialog.healthSheet {
   }
   .healthSheet .healthSave {
     padding: 0 12px;
-    font-size: 13px;
   }
 }
 
 /* Advanced history belongs to the saved profile, separate from label evidence. */
 .conditionHistory {
-  background: #0a1e31;
-  border: 1px solid #25425a;
+  background: var(--surface);
+  border: 1px solid var(--line);
   padding: 16px;
   margin: 17px 0;
-  border-radius: 14px;
 }
 .conditionHistory h3 {
   margin: 0;
@@ -649,24 +627,24 @@ dialog.healthSheet {
 .conditionHistory p,
 .sourceContext {
   margin: 5px 0 10px;
-  color: #aac1d7;
+  color: var(--muted);
   line-height: 1.5;
   font-size: 12px;
 }
 .conditionHistory details {
-  border-top: 1px solid #25425a;
+  border-top: 1px solid var(--line);
 }
 .conditionHistory summary {
   cursor: pointer;
   padding: 12px 0;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 450;
   overflow-wrap: anywhere;
 }
 .conditionHistory summary span {
-  color: var(--aqua);
+  color: var(--white);
   float: right;
-  font-weight: 500;
+  font-weight: 400;
 }
 .conditionHistory details > div {
   display: grid;
@@ -677,8 +655,8 @@ dialog.healthSheet {
 }
 .conditionHistory label {
   font-size: 12px;
-  color: #bdd0e7;
-  font-weight: 500;
+  color: var(--soft);
+  font-weight: 400;
 }
 .conditionHistory label:last-child {
   grid-column: 1/-1;
@@ -687,11 +665,10 @@ dialog.healthSheet {
 .modal .rangeRow input[type="number"] {
   margin-top: 5px;
   display: block;
-  border: 1px solid #39556d;
-  background: #071527;
-  color: #eefaff;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--white);
   padding: 9px;
-  border-radius: 8px;
   font: inherit;
   font-size: 14px;
   width: 100%;
@@ -714,8 +691,8 @@ dialog.healthSheet {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: var(--primary);
-  font-weight: 620;
+  color: var(--white);
+  font-weight: 450;
   margin: 4px 12px 7px 0;
 }
 .stage .narration.drugStory {
@@ -728,9 +705,8 @@ dialog.healthSheet {
 .stage.touring:not(.wholeBody) .narration.drugStory {
   max-height: min(55dvh, calc(100% - var(--dock) - 218px));
   width: min(35vw, 495px);
-  background: linear-gradient(90deg, #040e1fd6, #040e1f40);
+  background: linear-gradient(90deg, var(--glass), #05050640);
   padding: 12px 16px 12px 0;
-  border-radius: 0 16px 16px 0;
 }
 .stage .drugStory h1 {
   font-size: clamp(28px, 3.2vw, 54px);
@@ -744,7 +720,7 @@ dialog.healthSheet {
   font-size: clamp(17px, 1.46vw, 22px);
   letter-spacing: -0.03em;
   line-height: 1.2;
-  color: var(--aqua);
+  color: var(--white);
 }
 .targetSummary dl {
   display: grid;
@@ -756,16 +732,16 @@ dialog.healthSheet {
 .targetSummary dt,
 .actionSource {
   font-size: 12px;
-  color: #adc3dc;
+  color: var(--muted);
 }
 .targetSummary dt {
   padding-top: 3px;
-  font-weight: 530;
+  font-weight: 400;
 }
 .targetSummary dd {
   margin: 0;
   font-size: clamp(14px, 1.14vw, 17px);
-  font-weight: 550;
+  font-weight: 400;
 }
 .stage .narration.drugStory p {
   max-height: none;
@@ -773,7 +749,7 @@ dialog.healthSheet {
   font-size: clamp(14px, 1.08vw, 17px);
   line-height: 1.5;
   margin: 0;
-  color: #d4e0ef;
+  color: var(--white);
 }
 .actionSource {
   display: flex;
@@ -783,8 +759,8 @@ dialog.healthSheet {
   margin-top: 12px;
 }
 .actionSource a {
-  font-weight: 580;
-  color: var(--aqua);
+  font-weight: 450;
+  color: var(--white);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -793,9 +769,8 @@ dialog.healthSheet {
 }
 @media (max-width: 739px), (max-height: 600px) {
   .stage.touring:not(.wholeBody) .narration.drugStory {
-    background: linear-gradient(95deg, #030c1cf2, #031225c9);
+    background: var(--glass);
     padding: 11px 14px;
-    border-radius: 14px;
     width: auto;
     max-height: 35dvh;
   }
@@ -883,7 +858,7 @@ dialog.healthSheet {
 }
 .drugStory .labelDetail {
   font-size: 13px;
-  color: var(--aqua);
+  color: var(--white);
   margin: 8px 0;
 }
 .drugStory .labelDetail summary {
@@ -905,12 +880,12 @@ dialog.healthSheet {
   margin: 11px 0;
   font-size: 14px;
   line-height: 1.4;
-  color: #cad9e8;
+  color: var(--soft);
 }
 .componentTargets button {
   display: inline;
-  color: var(--aqua);
-  font-weight: 600;
+  color: var(--white);
+  font-weight: 450;
   text-align: left;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -922,9 +897,8 @@ dialog.healthSheet {
   gap: 8px;
   margin: 8px 0;
   padding: 9px 12px;
-  border: 1px solid #48edda61;
-  border-radius: 10px;
-  background: #1c70684d;
-  color: var(--aqua);
+  border: 1px solid var(--focus);
+  background: var(--wash);
+  color: var(--white);
   font-size: 14px;
 }

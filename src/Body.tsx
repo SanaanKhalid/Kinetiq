@@ -457,11 +457,6 @@ export function Body(props: Props) {
   const Icon = finished ? RotateCcw : running ? Pause : Play;
   return (
     <section className={stageClass} aria-label="Anatomy viewer">
-      <div className="atmosphere" aria-hidden="true">
-        <i />
-        <i />
-        <i />
-      </div>
       <div className="scene" ref={host}>
         {!status &&
           !props.setup &&
@@ -598,10 +593,7 @@ export function Body(props: Props) {
               ) : (
                 <>
                   <div className="specimen" aria-hidden="true">
-                    <div className="platform">
-                      <i />
-                      <i />
-                    </div>
+                    <div className="platform" />
                     {images[shape] ? (
                       <img alt="" src={images[shape]} />
                     ) : (
@@ -1141,6 +1133,11 @@ export function Body(props: Props) {
               max={total}
               step={0.01}
               value={seconds!}
+              style={
+                {
+                  "--played": (seconds! / total) * 100 + "%",
+                } as React.CSSProperties
+              }
               onChange={(e) => {
                 run(false);
                 seek(+e.target.value);

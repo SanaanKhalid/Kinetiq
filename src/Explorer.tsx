@@ -1,17 +1,15 @@
+import { Specimen } from "./Specimen";
 import { useHealth } from "./Health";
 import { useEffect, useMemo, useState } from "react";
 import {
-  BookOpen,
   ChevronRight,
   ChevronLeft,
   ExternalLink,
   Plus,
   Search,
   Check,
-  Activity,
   FlaskConical,
   Network,
-  Layers,
   Route,
   Clock3,
   TriangleAlert,
@@ -208,6 +206,7 @@ export function Library({
   initialQuery: string;
   initialTerm?: Term;
 }) {
+  const { images } = useHealth();
   const [query, search] = useState(initialQuery);
   const [tab, switchTab] = useState(initialQuery ? "directory" : "guided");
   const [selected, choose] = useState<Term | null>(initialTerm ?? null);
@@ -276,9 +275,7 @@ export function Library({
                 onClick={() => add(d)}
                 disabled={used}
               >
-                <span className="symbol inject">
-                  {d.half ? <Activity /> : <BookOpen />}
-                </span>
+                <Specimen className="medImage" drug={d} images={images} />
                 <span className="grow">
                   <b>{d.name}</b>
                   <small>
@@ -323,9 +320,11 @@ export function Library({
                 toTop();
               }}
             >
-              <span className="symbol">
-                <Layers size={19} />
-              </span>
+              <Specimen
+                className="medImage"
+                drug={directoryDrug(t, t[3][0])}
+                images={images}
+              />
               <span className="grow">
                 <b>{simpleName(t[0])}</b>
                 <small>

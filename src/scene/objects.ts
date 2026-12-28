@@ -29,8 +29,8 @@ export function tablet(capsule: boolean, imprint = "") {
       const half = new T.Mesh(
         geo,
         new T.MeshPhongMaterial({
-          color: side === 1 ? 0xbd3150 : 0xf4f9ff,
-          specular: 0x999aaa,
+          color: side === 1 ? 0x9e182c : 0xfff9ec,
+          specular: 0x797474,
           shininess: 55,
         }),
       );
@@ -95,6 +95,40 @@ export function tablet(capsule: boolean, imprint = "") {
   return new T.Mesh(geometry, mat);
 }
 
+// Two rounded halves form the recessed score, so it catches the key light
+// at the same angle as the tablet edge. Only used in the cached portraits.
+function scoredTablet() {
+  const shape = new T.Shape();
+  shape.absarc(0, 0, 1.04, 0, Math.PI, false);
+  shape.closePath();
+  const geometry = new T.ExtrudeGeometry(shape, {
+    depth: 0.24,
+    bevelSegments: 10,
+    bevelSize: 0.054,
+    bevelThickness: 0.15,
+    curveSegments: 48,
+  });
+  geometry.translate(0, 0.055, -0.12);
+  const { position } = geometry.attributes;
+  for (let i = 0; i < position.count; i++) {
+    const r = Math.hypot(position.getX(i), position.getY(i));
+    position.setZ(i, position.getZ(i) * (1.23 - 0.22 * r * r));
+  }
+  geometry.computeVertexNormals();
+  const material = new T.MeshPhongMaterial({
+    color: 0xfff9ee,
+    specular: 0x383533,
+    shininess: 18,
+  });
+  const disc = new T.Group();
+  const top = new T.Mesh(geometry, material);
+  const bottom = top.clone();
+  bottom.rotation.z = Math.PI;
+  disc.add(top, bottom);
+  disc.rotation.set(-0.74, 0.06, 0.48, "ZXY");
+  return disc;
+}
+
 export function erythrocyte() {
   // Revolve a biconcave profile about the short axis.
   const points = Array.from({ length: 33 }, (_, i) => {
@@ -118,9 +152,9 @@ export function portrait(
   const scene = new T.Scene();
   const key = new T.DirectionalLight(0xfffbf6, 2.08);
   key.position.set(-1, 3, 1.55);
-  const rim = new T.DirectionalLight(0x78dfff, 3.5);
+  const rim = new T.DirectionalLight(0xfff8f0, 3.1);
   rim.position.set(1, 1, -1);
-  const fill = new T.HemisphereLight(0xcfeaff, 0x54719b, 1.3);
+  const fill = new T.HemisphereLight(0xfffaf1, 0x655f5c, 1.2);
   const view = new T.OrthographicCamera(
     -size,
     size,
@@ -139,7 +173,8 @@ export function portrait(
 }
 export function illustrations(renderer: T.WebGLRenderer) {
   const captures: Record<string, string> = {};
-  for (const shape of ["Caplet", "Tablet", "Capsule"]) {
+  captures.Tablet = portrait(renderer, scoredTablet(), 480, 360, 2.05);
+  for (const shape of ["Caplet", "Capsule"]) {
     const obj = tablet(shape === "Capsule", shape === "Caplet" ? "500" : "");
     obj.rotation.set(-0.35, 0.23, 0.59);
     captures[shape] = portrait(renderer, obj, 640, 480, 2.05);
@@ -183,7 +218,7 @@ function vial() {
         float rim=pow(1.-abs(N.z),1.8);
         float light=pow(max(dot(N,normalize(vec3(-.65,.4,.65))),0.),49.);
         float bounce=pow(max(dot(N,normalize(vec3(.73,-.32,.55))),0.),57.);
-        gl_FragColor=vec4(vec3(.48,.84,1.)+rim+.45*light,.18+rim*.72+light*.55+bounce*.6);
+        gl_FragColor=vec4(vec3(.73,.76,.79)+rim+.45*light,.18+rim*.72+light*.55+bounce*.6);
       }`,
   });
   const profile = [
@@ -214,16 +249,16 @@ function vial() {
   ) => {
     const mesh = new T.Mesh(
       new T.CylinderGeometry(radius, radius, height, 72),
-      new T.MeshPhongMaterial({ color, shininess: 34, specular: 0xd3f7ff }),
+      new T.MeshPhongMaterial({ color, shininess: 34, specular: 0xa19e9b }),
     );
     mesh.position.y = y;
     group.add(mesh);
   };
-  cylinder(0.672, 0.82, -0.72, 0x038eaf);
-  cylinder(0.676, 0.025, -0.31, 0x62e7f9);
-  cylinder(0.558, 0.31, 1.05, 0x657a91);
-  cylinder(0.605, 0.16, 1.25, 0x07ccb6);
-  cylinder(0.56, 0.035, 0.915, 0xa7c9dc);
+  cylinder(0.672, 0.82, -0.72, 0xc4acae);
+  cylinder(0.676, 0.025, -0.31, 0xf0c5ce);
+  cylinder(0.558, 0.31, 1.05, 0x85888b);
+  cylinder(0.605, 0.16, 1.25, 0xe6ecf0);
+  cylinder(0.56, 0.035, 0.915, 0xbcc2c6);
   group.rotation.set(0.28, -0.18, -0.52);
   return group;
 }

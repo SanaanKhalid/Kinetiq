@@ -7,9 +7,8 @@
   left: 50%;
   transform: translateX(-50%);
   padding: 3px;
-  border-radius: 14px;
-  border: 1px solid #a2c9fd42;
-  background: #061528e8;
+  border: 1px solid var(--strong-line);
+  background: var(--glass);
   backdrop-filter: blur(16px);
   box-shadow: 0 5px 18px #0003;
 }
@@ -18,18 +17,17 @@
   box-shadow: none;
   border: 0;
   padding: 0 14px;
-  color: #b8cde4;
+  color: var(--soft);
   background: transparent;
   backdrop-filter: none;
-  border-radius: 10px;
 }
 .stage .journeyViews button:hover {
-  color: white;
+  color: var(--white);
 }
 .stage .journeyViews button[aria-pressed="true"] {
-  color: var(--aqua);
-  background: #184149;
-  box-shadow: inset 0 0 0 1px #56ebd939;
+  color: var(--white);
+  background: var(--hover);
+  box-shadow: inset 0 0 0 1px var(--focus);
 }
 
 /* Fit the camera to the actual space between controls. A long caption
@@ -100,9 +98,8 @@
   transform: translate(calc(-100% - var(--leader)), -50%);
   padding: 6px 11px;
   font-size: 13px;
-  font-weight: 580;
-  background: #091526ec;
-  border-radius: 9px;
+  font-weight: 450;
+  background: var(--glass);
   border: 1px solid #ffca705e;
 }
 .journeyPin:before {
@@ -128,7 +125,7 @@
   height: 8px;
   translate: -50% -50%;
   border-radius: 50%;
-  border: 1.5px solid #fff6d0;
+  border: 1.5px solid var(--line);
   box-shadow:
     0 0 0 2px #ffae4944,
     0 0 10px 2px #ff942b80;
@@ -142,21 +139,20 @@
   right: 0;
   top: 50%;
   transform: translateY(-50%);
-  border-radius: 13px;
-  border: 1px solid #a2c9fd42;
-  background: #091a2eda;
+  border: 1px solid var(--strong-line);
+  background: var(--glass);
   z-index: 2;
 }
 .journeyTools button {
   width: 42px;
   height: 42px;
-  color: #d5e4f3;
+  color: var(--white);
 }
 .journeyTools button:hover {
-  color: var(--aqua);
+  color: var(--white);
 }
 .journeyTools button + button {
-  border-top: 1px solid var(--hair);
+  border-top: 1px solid var(--line);
 }
 .journeyTools svg {
   width: 18px;
@@ -169,7 +165,7 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  color: #b1c6df;
+  color: var(--soft);
   font-size: 12px;
   pointer-events: none;
 }
@@ -273,10 +269,9 @@
   top: calc(100% + 8px);
   right: 0;
   padding: 6px;
-  background: #081728f7;
-  border: 1px solid #a2c9fd42;
-  box-shadow: 0 12px 34px #01061191;
-  border-radius: 16px;
+  background: var(--glass);
+  border: 1px solid var(--strong-line);
+  box-shadow: 0 12px 34px var(--strong-line);
 }
 .stage .journeyOptions button {
   justify-content: start;
@@ -288,8 +283,8 @@
   backdrop-filter: none;
 }
 .stage .journeyOptions button[aria-pressed="true"] {
-  background: #15404a;
-  color: var(--aqua);
+  background: var(--hover);
+  color: var(--white);
 }
 .stage .journeyOptions svg:nth-child(2) {
   margin-left: auto;
@@ -305,17 +300,16 @@
   padding: 12px 6px 9px;
   width: 102px;
   font-size: 12px;
-  font-weight: 540;
-  color: #e9faff;
+  font-weight: 400;
+  color: var(--white);
   letter-spacing: 0.012em;
-  background: radial-gradient(ellipse, #0c3b5675, #050e1fc9), #02132961;
-  border: 1px solid #aad8f338;
-  box-shadow: 0 8px 26px #01061442;
-  border-radius: 16px;
+  background: radial-gradient(ellipse, #05050675, var(--glass)), #05050661;
+  border: 1px solid var(--strong-line);
+  box-shadow: 0 8px 26px #00000084;
 }
 .stage .journeyMap:hover {
-  border-color: var(--aqua);
-  background-color: #063052d6;
+  border-color: var(--red);
+  background-color: var(--glass);
 }
 .stage .journeyMap svg {
   width: auto;
@@ -402,7 +396,6 @@
     right: 12px;
     width: 56px;
     padding: 7px 2px;
-    border-radius: 12px;
   }
   .stage .journeyMap svg {
     height: clamp(76px, 11dvh, 94px);
@@ -425,7 +418,6 @@
     right: 15px;
     width: 54px;
     padding: 5px 2px;
-    border-radius: 11px;
   }
   .stage .journeyMap svg {
     height: 78px;
@@ -466,5 +458,5 @@
   margin-left: 10px;
   color: #ffdb9f;
   letter-spacing: 0.078em;
-  border-left: 1px solid #c2e9ee77;
+  border-left: 1px solid var(--strong-line);
 }

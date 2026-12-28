@@ -14,14 +14,14 @@
   gap: 18px;
 }
 .exampleTabs button {
-  color: var(--frost);
+  color: var(--muted);
   height: 32px;
-  font-size: 15px;
-  border-bottom: 2px solid transparent;
+  font-size: 14px;
+  border-bottom: 1px solid transparent;
 }
 .exampleTabs button[aria-pressed="true"] {
-  color: #ecf8ff;
-  border-color: var(--aqua);
+  color: var(--white);
+  border-color: var(--red);
 }
 .planning h1 {
   font-size: clamp(40px, 3.8vw, 66px);
@@ -44,7 +44,7 @@
 .planner .setupLine small,
 .planner label small,
 .planner h2 span {
-  color: var(--frost);
+  color: var(--muted);
   font-size: 12px;
 }
 .planner h2 span {
@@ -60,10 +60,9 @@
 .planSelect,
 .unitChoice input,
 .trackPicker {
-  border: 1px solid #92c8ec36;
-  border-radius: 12px;
-  color: #c7d7eb;
-  background: #0b1d34cc;
+  border: 1px solid var(--strong-line);
+  color: var(--soft);
+  background: var(--glass);
   text-align: left;
   font-size: 14px;
   overflow-wrap: anywhere;
@@ -75,8 +74,7 @@
   max-width: 100%;
 }
 .roster button span {
-  background: #1c3652;
-  border-radius: 7px;
+  background: var(--hover);
   display: grid;
   place-items: center;
   width: 24px;
@@ -85,17 +83,17 @@
   font-size: 12px;
 }
 .roster button[aria-pressed="true"] span {
-  background: var(--aqua);
-  color: #05182b;
+  background: var(--red);
+  color: var(--white);
 }
 .roster button[aria-pressed="true"] {
-  background: #112f41;
-  color: #f2fffe;
-  border-color: #61d6dc80;
+  background: var(--hover);
+  color: var(--white);
+  border-color: var(--focus);
 }
 .roster .discard {
   padding: 10px;
-  color: #b3c3d6;
+  color: var(--soft);
 }
 .roster .discard:hover {
   color: #ffb099;
@@ -112,12 +110,9 @@
   padding-inline: 10px;
 }
 .routePills button[aria-pressed="true"] {
-  background: linear-gradient(130deg, #174b53, #102d41);
-  border-color: #62fbde9e;
-  color: #77fdeb;
-  box-shadow:
-    inset 0 1px #86fff72a,
-    0 0 16px #27d8b00b;
+  background: var(--wash);
+  border-color: var(--focus);
+  color: var(--white);
 }
 .planSelect {
   position: relative;
@@ -135,7 +130,6 @@
   border: 0;
   min-height: 45px;
   font-size: 14px;
-  border-radius: 12px;
   padding: 0 38px 0 14px;
   text-overflow: ellipsis;
   cursor: pointer;
@@ -144,12 +138,12 @@
   position: absolute;
   right: 14px;
   pointer-events: none;
-  color: var(--frost);
+  color: var(--muted);
 }
 .planSelect option,
 .trackPicker option {
-  background: #10263d;
-  color: white;
+  background: var(--raised);
+  color: var(--white);
 }
 .unitChoice {
   margin-top: 16px;
@@ -157,8 +151,8 @@
 }
 .unitChoice label {
   font-size: 14px;
-  font-weight: 550;
-  color: var(--ice);
+  font-weight: 400;
+  color: var(--soft);
   gap: 10px;
 }
 .unitChoice input {
@@ -176,11 +170,10 @@
   font-size: 13px;
 }
 .safetyStop {
-  background: #281e20;
+  background: var(--warning-bg);
   border: 1px solid #976843;
   margin-top: 25px;
   padding: 22px;
-  border-radius: 18px;
 }
 .safetyStop h2 {
   font-size: 23px;
@@ -205,24 +198,23 @@
   height: 36px;
   translate: -50% -50%;
   border-radius: 50%;
-  background: #0a233b8c;
-  color: #deedff;
-  border: 1px solid #9ac8edb8;
-  box-shadow: 0 0 0 5px #0f1e3642;
+  background: #0505068c;
+  color: var(--white);
+  border: 1px solid var(--strong-line);
+  box-shadow: 0 0 0 5px #00000084;
 }
 .regionPin i {
   height: 12px;
   width: 12px;
   border-radius: 50%;
-  background: #d8f5ff;
-  box-shadow: 0 0 14px #7febfc;
+  background: var(--white);
+  box-shadow: 0 0 14px var(--strong-line);
 }
 .regionPin span {
   position: absolute;
   left: calc(100% + 29px);
-  background: #07182ce3;
-  border: 1px solid #8dbcd548;
-  border-radius: 10px;
+  background: var(--glass);
+  border: 1px solid var(--strong-line);
   padding: 10px 16px;
   white-space: nowrap;
   font-size: 14px;
@@ -250,7 +242,7 @@
 .regionPin:hover span {
   color: #ffdf94;
   border-color: #ffd782ba;
-  background: #261c14e6;
+  background: var(--glass);
 }
 .scene .regionPin[aria-pressed="true"] {
   border-color: #ffe49f;
@@ -280,7 +272,7 @@
 .siteReadout {
   display: inline-block;
   color: #f7dc98;
-  font-weight: 550;
+  font-weight: 400;
   font-size: 14px;
   margin-bottom: 14px;
 }
@@ -290,7 +282,7 @@
   max-width: 42vw;
   text-overflow: ellipsis;
   padding: 11px 12px;
-  color: #ebfdff;
+  color: var(--white);
 }
 .cineBar .trackPicker {
   width: auto;

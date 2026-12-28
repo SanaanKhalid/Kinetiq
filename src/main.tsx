@@ -1,3 +1,4 @@
+import { Specimen } from "./Specimen";
 import React, { useEffect, useState, useMemo, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -17,12 +18,10 @@ import {
   Pencil,
   Play,
   Plus,
-  Pill,
   RotateCcw,
   Search,
   ShieldCheck,
   SkipBack,
-  Syringe,
   Trash2,
   UserRound,
   X,
@@ -74,7 +73,7 @@ import {
 import { Body, type Mode } from "./Body";
 import type { AtlasPart } from "./scene/anatomy";
 import "@fontsource-variable/inter/index.css";
-import { journeySources, isCapsule, oralForm } from "./journey";
+import { journeySources, isCapsule } from "./journey";
 import "./style.css";
 import "./experience.css";
 import {
@@ -95,25 +94,9 @@ import "./health.css";
 
 const hours = (value: number) =>
   value >= 48 ? +(value / 24).toFixed(1) + " days" : value + " h";
-const color = ["#55eddb", "#bf9dff", "#ffb36c", "#7bb8ff", "#fc8fc4"];
+const color = ["#ff5267", "#bf9dff", "#ffb36c", "#7bb8ff", "#fc8fc4"];
 const routes = (d: Drug) =>
   d.selection?.route ?? (inject(d) ? "Injection" : "Oral");
-function MedIcon({ drug }: { drug: Drug }) {
-  const Icon = inject(drug) ? Syringe : Pill;
-  return (
-    <span className={"symbol " + (inject(drug) ? "inject" : "")}>
-      <Icon size={22} />
-    </span>
-  );
-}
-
-function specimen({ drug, dose }: Entry) {
-  if (inject(drug)) return "Injection";
-  const form = oralForm(drug);
-  if (form === "particles") return "Particles";
-  if (form === "capsule") return "Capsule";
-  return drug.name === "Acetaminophen" && dose === 500 ? "Caplet" : "Tablet";
-}
 
 // The model clock can span a year. Keep minute boundaries and delayed
 // sample events consistent across the plot, transport and event list.
@@ -471,7 +454,7 @@ function Chart({
           {[12, 34, 56, 78, 100].map((h) => (
             <path
               key={h}
-              stroke="#8eb6d84d"
+              stroke="#ffffff26"
               strokeDasharray={h === 100 ? undefined : "3 4"}
               d={"M0 " + h + "H300"}
             />
@@ -489,7 +472,7 @@ function Chart({
           {cursor !== null && (
             <path
               d={"M" + cursor * 300 + " 4V100"}
-              stroke="#d6edff"
+              stroke="#f5f5f7"
               strokeDasharray="3 3"
             />
           )}
@@ -841,15 +824,12 @@ function App() {
                     aria-pressed={i === index}
                     onClick={() => choose(i)}
                   >
-                    {thumbs[specimen(e)] ? (
-                      <img
-                        className="medImage"
-                        src={thumbs[specimen(e)]}
-                        alt=""
-                      />
-                    ) : (
-                      <MedIcon drug={e.drug} />
-                    )}
+                    <Specimen
+                      className="medImage"
+                      drug={e.drug}
+                      dose={e.dose}
+                      images={thumbs}
+                    />
                     <span className="grow">
                       <b>{e.drug.name}</b>
                       <small>
@@ -1361,9 +1341,9 @@ function App() {
                 onChange={(e) => seek(+e.target.value)}
                 style={{
                   background:
-                    "linear-gradient(90deg,#55eddb " +
+                    "linear-gradient(90deg,var(--red) " +
                     (now / span) * 100 +
-                    "%,#304561 0%) center / 100% 4px no-repeat",
+                    "%,#303034 0%) center / 100% 4px no-repeat",
                 }}
               />
               {eventCount > 0 && eventCount <= 52 && (
@@ -1441,7 +1421,12 @@ function App() {
                         show("");
                       }}
                     >
-                      <MedIcon drug={item.drug} />
+                      <Specimen
+                        className="medImage"
+                        drug={item.drug}
+                        dose={item.dose}
+                        images={thumbs}
+                      />
                       <span className="grow">{item.drug.name}</span>
                       {i === index && <Check size={18} />}
                     </button>
@@ -1468,7 +1453,12 @@ function App() {
           {dialog === "Medication settings" && (
             <>
               <div className="row result">
-                <MedIcon drug={changes.drug} />
+                <Specimen
+                  className="medImage"
+                  drug={changes.drug}
+                  dose={changes.dose}
+                  images={thumbs}
+                />
                 <div>
                   <b>{changes.drug.name}</b>
                   <small>

@@ -190,7 +190,7 @@ export const fragmentShader = `
  uniform float age,strength;
  uniform bool solid,bones,female;
 
- // The bodysuit and visor share the metallic edge of the atlas blue.
+ // Graphite fabric with reflective silver trim and a stitched pulse.
  // All distances below are in the reference pose, before profile fitting.
  float seam(float d,float width){
    float aa=max(.0001,fwidth(d)*.84);
@@ -201,16 +201,14 @@ export const fragmentShader = `
    return length(p-a-v*clamp(dot(p-a,v)/dot(v,v),0.,1.));
  }
  // Embroidered Kinetiq pulse using the same proportions as mark.svg.
- float emblem(vec2 p) {
+ vec2 emblem(vec2 p) {
    vec2 a=abs(p)-vec2(16.);
-   float d=max(max(a.x,a.y),.7071*(a.x+a.y+7.));
-   float outline=abs(d);
-   if(p.x>-5. && p.y>1.)outline=24.;
-   float wave=min(stroke(p,vec2(-10,4),vec2(-3,4)),stroke(p,vec2(-3,4),vec2(2,-7)));
-   wave=min(wave,stroke(p,vec2(2,-7),vec2(8,15)));
-   wave=min(wave,stroke(p,vec2(8,15),vec2(13,4)));
-   wave=min(wave,stroke(p,vec2(13,4),vec2(19,4)));
-   return seam(min(wave,outline),1.87);
+   float frame=max(max(a.x,a.y),.7071*(a.x+a.y+6.));
+   float wave=min(stroke(p,vec2(-3,6),vec2(3,6)),stroke(p,vec2(3,6),vec2(7,-1)));
+   wave=min(wave,stroke(p,vec2(7,-1),vec2(12,15)));
+   wave=min(wave,stroke(p,vec2(12,15),vec2(15,7)));
+   wave=min(wave,stroke(p,vec2(15,7),vec2(22,7)));
+   return vec2(seam(frame,1.75),seam(wave,1.75));
  }
  vec3 suit(vec3 N,float rim,float diffuse){
    vec3 p=pos;
@@ -244,10 +242,10 @@ export const fragmentShader = `
    float middle=smoothstep(.8,.96,p.y);
    float neck=1.-smoothstep(.016,.036,-collar);
    float gauntlet=arm*(1.-smoothstep(.135,.161,cuff+.03*cos(p.z*42.)));
-   vec3 fabric=mix(vec3(.005,.011,.024),vec3(.013,.044,.078),panel);
-   fabric=mix(fabric,vec3(.021,.047,.089),smoothstep(-.003,.001,yoke));
-   fabric=mix(fabric,vec3(.006,.015,.027),neck);
-   fabric=mix(fabric,vec3(.017,.049,.099),max(gauntlet,shoulder));
+   vec3 fabric=mix(vec3(.01,.01,.012),vec3(.035,.036,.04),panel);
+   fabric=mix(fabric,vec3(.042,.043,.049),smoothstep(-.003,.001,yoke));
+   fabric=mix(fabric,vec3(.013,.013,.016),neck);
+   fabric=mix(fabric,vec3(.047,.048,.056),max(gauntlet,shoulder));
    float knurl=.45*sin(1470.*(side+.4*p.z)+1451.*p.y)*sin(p.y*1370.-963.*(side-.3*p.z));
    float stretch=.5*cos((p.y+arc*.25)*671.)+.5;
    fabric*=1.+.27*(fine-.5)*nap+.17*(warp-.5)+.48*knurl*cloth+.17*stretch*panel*cloth;
@@ -264,10 +262,10 @@ export const fragmentShader = `
    float trim=seam(yoke+.006,.001)*stop+flank*seam(core-.005,.0012);
    trim+=seam(edgeY-.003,.001)*stop+seam(cuff-.044,.0015)*gauntlet;
    vec3 col=fabric*(.2+1.62*diffuse+.18*shadow);
-   col+=vec3(.06,.109,.153)*(.33+.67*diffuse)*power(dot(N,softbox),10.);
-   col+=vec3(.054,.19,.31)*rim+vec3(.054,.22,.31)*edge;
-   col+=vec3(.09,.23,.26)*strip*(.36+gauntlet+shoulder);
-   col+=vec3(.04,.093,.103)*trim;
+   col+=vec3(.109,.109,.122)*(.33+.67*diffuse)*power(dot(N,softbox),10.);
+   col+=vec3(.18,.18,.2)*rim+vec3(.21,.21,.24)*edge;
+   col+=vec3(.22,.22,.24)*strip*(.36+gauntlet+shoulder);
+   col+=vec3(.09,.09,.1)*trim;
    col*=1.-.68*clamp(track,0.,1.);
    float accent=seam(yoke,.00168)*stop+.72*seam(collar+.016,.00186);
    accent+=flank*seam(core,.00105)*smoothstep(.9,1.065,p.y);
@@ -275,10 +273,10 @@ export const fragmentShader = `
    accent+=.65*seam(p.y-.129-.11*side,.002);
    // Centered crest and luminous embroidery.
    vec2 badge=vec2(p.x,1.365-p.y)*840.;
-   float mark=emblem(badge)*front*middle;
-   float glow=exp(-dot(badge,badge)*.00151)*front*middle;
-   col+=vec3(.002,.049,.055)*glow;
-   col+=vec3(.13,.96,.9)*mark+vec3(.036,.61,.67)*accent*(.41+.63*diffuse);
+   vec2 mark=emblem(badge)*front*middle;
+   col+=vec3(.48,.48,.52)*accent*(.41+.63*diffuse);
+   col+=vec3(.94,.94,.96)*mark.x;
+   col=mix(col,vec3(1.,.014,.047),mark.y);
    col*=.31+.69*sky;
    // Diffuse wrap lighting, a warm bounce at the jaw, and the shadow
    // beneath the edge of the immersive lens.
@@ -327,13 +325,13 @@ export const fragmentShader = `
      float groove=1.-sky;
      float outer=smoothstep(.139,.185,abs(pos.x));
      float reflection=power(dot(N,ribbon),36.);
-     // Blue transmission, reflected studio strips and a cyan Fresnel edge.
+     // Neutral glass with silver studio reflections preserves tissue color.
      // Clear the sternum over the heart, with denser glass at the hands.
-     vec3 c=vec3(.001,.037,.127)+vec3(.013,.163,.37)*diffuse+vec3(.07,.31,.46)*spot;
-     c+=vec3(.017,.23,.32)*reflection;
-     c+=vec3(.02,.72,1.56)*(rim+.56*edge)+vec3(.42,.95,1.15)*(glint*.69+fresnel);
-     c+=vec3(.044,.235,.34)*face*diffuse;
-     c+=vec3(.16,.31,.38)*max(0.,relief);
+     vec3 c=vec3(.022,.023,.026)+vec3(.105,.105,.115)*diffuse+vec3(.39,.39,.42)*spot;
+     c+=vec3(.29,.30,.31)*reflection;
+     c+=vec3(.89,.92,.98)*(rim+.56*edge)+vec3(1.)*(glint*.69+fresnel);
+     c+=vec3(.2)*face*diffuse;
+     c+=vec3(.27)*max(0.,relief);
      float alpha=.034+.095*diffuse+.141*spot+.68*rim+.36*fresnel+.39*glint+.35*edge+.13*reflection+face*.35;
      float chest=smoothstep(1.09,1.22,pos.y)*(1.-smoothstep(1.35,1.46,pos.y));
      alpha*=1.-.61*chest*(1.-outer);

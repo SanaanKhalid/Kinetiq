@@ -2,13 +2,10 @@
    All overrides are local so switching back to the journey restores Simple. */
 .app.advanced {
   color-scheme: dark;
-  --line: #a2c9ef24;
-  --muted: #a2b8d1;
-  --primary: var(--aqua);
-  --panel: #09172a;
+  --panel: var(--surface);
   --pad: clamp(18px, 1.65vw, 30px);
-  color: #ecf5ff;
-  background: #040e1d;
+  color: var(--white);
+  background: var(--black);
   grid-template-rows: clamp(58px, 8vh, 76px) minmax(0, 1fr) auto;
   min-height: 510px;
 }
@@ -27,7 +24,7 @@
 .advanced footer,
 .advanced dialog {
   background: var(--panel);
-  scrollbar-color: #496385 transparent;
+  scrollbar-color: var(--strong-line) transparent;
   scrollbar-width: thin;
   overscroll-behavior: contain;
 }
@@ -45,39 +42,39 @@
 }
 .advanced .sectionTitle {
   margin-bottom: 17px;
-  color: #f3f7ff;
+  color: var(--white);
 }
 .advanced h2 {
   font-size: 17px;
-  font-weight: 625;
+  font-weight: 450;
   letter-spacing: -0.42px;
 }
 .advanced .sectionTitle > svg,
 .advanced .pairBrowser summary > svg:first-child {
-  color: var(--aqua);
+  color: var(--white);
 }
 .advanced .count {
   padding: 3px 8px;
-  background: #16324a;
-  color: #bfdeef;
+  background: var(--hover);
+  color: var(--soft);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 .advanced nav .count {
-  background: #1c3b51;
-  color: #8ef5e1;
+  background: var(--hover);
+  color: var(--white);
 }
 .advanced .portrait {
   flex-shrink: 0;
   border-radius: 50%;
   width: 46px;
   height: 46px;
-  background: radial-gradient(ellipse at 50% 120%, #176776, #123443 78%);
-  color: #8dece2;
-  box-shadow: inset 0 0 0 1px #6df7e531;
+  background: var(--hover);
+  color: var(--white);
+  box-shadow: inset 0 0 0 1px var(--focus);
 }
 .advanced .portrait svg {
-  fill: #58dac836;
+  fill: var(--soft);
   stroke-width: 1.65;
 }
 .advanced .profile {
@@ -95,9 +92,8 @@
 .advanced .medCard {
   --card-tint: color-mix(in srgb, var(--drug-color) 46%, transparent);
   padding: 14px;
-  background: #0c1c31;
-  border-color: #a2c9ef30;
-  border-radius: 14px;
+  background: var(--surface);
+  border-color: var(--line);
   margin-bottom: 11px;
 }
 .advanced .medCard:hover {
@@ -106,11 +102,11 @@
 .advanced .medCard.current {
   background: linear-gradient(
     115deg,
-    color-mix(in srgb, var(--drug-color) 9%, #09172a),
-    #0b1d32 97%
+    color-mix(in srgb, var(--drug-color) 9%, var(--surface)),
+    var(--surface) 97%
   );
   border-color: var(--card-tint);
-  box-shadow: 0 5px 14px #02081638;
+  box-shadow: 0 5px 14px #00000070;
 }
 .advanced .medTop {
   gap: 10px;
@@ -138,7 +134,7 @@
 }
 .advanced .fields label,
 .advanced .schedule label {
-  color: #afc4d9;
+  color: var(--soft);
   font-size: 12px;
 }
 .advanced .fields > div > b {
@@ -149,21 +145,20 @@
   height: 37px;
 }
 .advanced :is(aside, dialog, footer) :is(select, .search, .race) {
-  background: #071729;
-  color: #e3f2ff;
-  border-color: #96bbdb4a;
+  background: var(--surface);
+  color: var(--white);
+  border-color: var(--strong-line);
   box-shadow: none;
-  border-radius: 9px;
 }
 .advanced :is(aside, dialog, footer) :is(select, .search, .race):hover {
-  border-color: #8cd6e39c;
+  border-color: var(--focus);
 }
 .advanced .select svg {
   color: var(--muted);
 }
 .advanced .settings {
   border-color: var(--line);
-  color: #c7daee;
+  color: var(--soft);
   padding-top: 10px;
   margin-bottom: -4px;
   gap: 10px;
@@ -181,19 +176,19 @@
 }
 .advanced .settings button + button {
   width: 30px;
-  color: #aac2d6;
+  color: var(--muted);
 }
 .advanced .settings button + button:hover {
   color: #ffacb5;
 }
 .advanced .add {
-  background: #0c2637;
-  border: 1px dashed #61ddce7a;
-  color: var(--aqua);
+  background: var(--raised);
+  border: 1px dashed var(--focus);
+  color: var(--white);
   padding: 12px;
 }
 .advanced .add:hover {
-  background: #14374a;
+  background: var(--hover);
 }
 .advanced .check {
   margin-top: 12px;
@@ -203,10 +198,10 @@
   padding: 16px 0 0;
   margin: auto var(--pad) var(--pad);
   background: none;
-  color: #7e9bb6;
+  color: var(--muted);
 }
 .advanced .asideNote b {
-  color: #bdd0e5;
+  color: var(--soft);
   font-size: 13px;
 }
 .advanced .asideNote p {
@@ -247,7 +242,7 @@
 }
 .advanced .pairBrowser summary:hover,
 .advanced .parameters summary:hover {
-  color: #9af7ea;
+  color: var(--white);
 }
 .advanced .muted,
 .advanced .references {
@@ -255,24 +250,17 @@
 }
 .advanced .related {
   font-size: 13px;
-  color: #d0e5f6;
+  color: var(--soft);
 }
 .advanced .related:hover {
-  color: var(--aqua);
-}
-.advanced .search input {
-  background: none;
-  color: #fff;
-}
-.advanced .search input::placeholder {
-  color: #93adc8;
+  color: var(--white);
 }
 
 /* Readouts and interactive exposure plot */
 .advanced .drugName {
-  font-weight: 590;
+  font-weight: 450;
   font-size: 14px;
-  color: #cbddef;
+  color: var(--soft);
 }
 .advanced .levelTitle {
   font-size: 12px;
@@ -298,7 +286,7 @@
 }
 .advanced .chartTop strong {
   font-size: 31px;
-  font-weight: 575;
+  font-weight: 450;
   letter-spacing: -1px;
 }
 .advanced .chartTop em {
@@ -314,7 +302,7 @@
   max-width: 68px;
 }
 .advanced .peakLink {
-  color: var(--aqua);
+  color: var(--white);
   font-size: 12px;
   gap: 5px;
   margin-left: auto;
@@ -323,16 +311,15 @@
   text-align: right;
 }
 .advanced .peakLink:hover {
-  color: #a0fff1;
+  color: var(--white);
 }
 .advanced .chartPlot {
   position: relative;
   margin-inline: 4px;
 }
 .advanced .chartPlot svg:focus-visible {
-  outline: 2px solid var(--aqua);
+  outline: 2px solid var(--red);
   outline-offset: 4px;
-  border-radius: 5px;
 }
 .advanced .chartPlot svg {
   height: clamp(82px, 12vh, 150px);
@@ -378,12 +365,11 @@
   position: absolute;
   top: 5px;
   transform: translateX(-50%);
-  background: #122d45f5;
+  background: var(--glass);
   box-shadow: 0 4px 10px #0004;
-  border: 1px solid #8eb6d844;
+  border: 1px solid var(--strong-line);
   padding: 6px 9px;
-  border-radius: 7px;
-  color: #e9f4ff;
+  color: var(--white);
   white-space: nowrap;
   font-size: 11.5px;
   font-variant-numeric: tabular-nums;
@@ -391,8 +377,7 @@
 }
 .advanced .stats {
   border: 1px solid var(--line);
-  background: #102239;
-  border-radius: 12px;
+  background: var(--raised);
   padding: 13px;
   gap: 7px;
   margin-top: 18px;
@@ -409,7 +394,7 @@
 .advanced .stats b {
   font-size: 16px;
   letter-spacing: -0.3px;
-  font-weight: 575;
+  font-weight: 450;
   font-variant-numeric: tabular-nums;
 }
 .advanced .parameters {
@@ -447,14 +432,17 @@
   padding: 11px 9px;
   width: calc(100% + 18px);
   gap: 11px;
-  border-radius: 11px;
 }
 .advanced .organ small {
-  color: #b1c6db;
+  color: var(--soft);
 }
 .advanced .organPic {
-  background: radial-gradient(ellipse at bottom, #203955, #11253d 90%);
-  box-shadow: inset 0 0 0 1px #a3d4ff20;
+  background: radial-gradient(
+    ellipse at bottom,
+    var(--hover),
+    var(--raised) 90%
+  );
+  box-shadow: inset 0 0 0 1px var(--line);
   border-radius: 50%;
   width: 47px;
   height: 47px;
@@ -467,31 +455,31 @@
 .advanced .organ:hover,
 .advanced .organ.highlight,
 .advanced .result:hover {
-  background: #153048;
+  background: var(--hover);
 }
 .advanced .organ.highlight {
-  color: #7bfbe7;
-  box-shadow: inset 0 0 0 1px #70efdc50;
+  color: var(--white);
+  box-shadow: inset 0 0 0 1px var(--focus);
 }
 .advanced .sites .link {
   min-height: 35px;
   margin-top: 8px;
 }
 .advanced .eventRail {
-  background: linear-gradient(#0d1f33, #143349);
-  border-color: #538c99;
+  background: linear-gradient(var(--raised), var(--hover));
+  border-color: var(--strong-line);
 }
 .advanced .eventRail i {
-  background: #587c9d;
+  background: var(--strong-line);
 }
 .advanced .eventRail i.past {
-  background: var(--aqua);
+  background: var(--red);
 }
 .advanced .eventRail div {
-  background: #e5f5ff;
+  background: var(--white);
 }
 .advanced .pharmacology {
-  border-color: #4ba79f;
+  border-color: var(--red);
 }
 
 /* Transport and schedule markers */
@@ -499,30 +487,28 @@
   display: none;
 }
 .advanced footer {
-  border-color: #9bc9ef33;
-  box-shadow: 0 -4px 18px #010a1738;
+  border-color: var(--strong-line);
+  box-shadow: 0 -4px 18px #00000070;
   padding: 17px var(--pad) calc(17px + env(safe-area-inset-bottom));
   gap: clamp(22px, 3vw, 55px);
 }
 .advanced .playback {
   gap: clamp(9px, 1vw, 16px);
-  color: #bbd1e6;
+  color: var(--soft);
 }
 .advanced .playback button {
   width: 29px;
   height: 39px;
 }
 .advanced .playback .play {
-  background: linear-gradient(130deg, #70f8ec, #36dcc8);
+  background: var(--red);
   width: 46px;
   height: 46px;
-  color: #042637;
-  box-shadow:
-    0 0 22px #22fbea28,
-    inset 0 1px 1px #c9fff969;
+  color: var(--white);
+  box-shadow: 0 0 22px var(--wash);
 }
 .advanced .playback .play:hover {
-  background: #94fff1;
+  background: var(--pulse);
 }
 .advanced .timelineSummary {
   justify-content: start;
@@ -538,7 +524,7 @@
   height: 7px;
 }
 .advanced .timelineSummary span {
-  color: #a8bed6;
+  color: var(--muted);
   min-width: 0;
   font-size: 12px;
   white-space: nowrap;
@@ -547,8 +533,8 @@
 }
 .advanced .timelineSummary strong {
   margin-left: auto;
-  color: var(--aqua);
-  font-weight: 625;
+  color: var(--white);
+  font-weight: 450;
   white-space: nowrap;
 }
 .advanced .timeTrack {
@@ -561,18 +547,18 @@
   margin: 0;
 }
 .advanced .timeline input::-webkit-slider-thumb {
-  background: var(--aqua);
-  border: 2px solid #092032;
+  background: var(--red);
+  border: 2px solid var(--line);
   box-shadow:
-    0 0 0 1px var(--aqua),
-    0 0 12px #42e4d383;
+    0 0 0 1px var(--red),
+    0 0 12px var(--focus);
 }
 .advanced .timeline input::-moz-range-thumb {
-  background: var(--aqua);
-  border: 2px solid #092032;
+  background: var(--red);
+  border: 2px solid var(--line);
   box-shadow:
-    0 0 0 1px var(--aqua),
-    0 0 12px #42e4d383;
+    0 0 0 1px var(--red),
+    0 0 12px var(--focus);
 }
 .advanced .eventTicks {
   position: absolute;
@@ -584,7 +570,6 @@
   top: 50%;
   width: 2px;
   height: 12px;
-  border-radius: 2px;
   transform: translate(-50%, -50%);
 }
 .advanced .duration > svg {
@@ -613,12 +598,12 @@
 
 /* Match Advanced dialogs to the workspace */
 .advanced dialog {
-  color: #ecf6ff;
-  border: 1px solid #8dcafa3b;
+  color: var(--white);
+  border: 1px solid var(--strong-line);
   box-shadow: 0 25px 100px #0008;
 }
 .advanced dialog::backdrop {
-  background: #010917b5;
+  background: var(--glass);
   backdrop-filter: blur(6px);
 }
 .advanced .modal header {
@@ -628,90 +613,72 @@
   margin-bottom: 14px;
 }
 .advanced .modal header button {
-  background: #10243b;
-  color: #cbdfef;
-  border-radius: 10px;
+  background: var(--raised);
+  color: var(--soft);
   width: 36px;
   height: 36px;
 }
 .advanced .modal header button:hover {
-  color: #fff;
-  background: #1e3a55;
+  color: var(--white);
+  background: var(--hover);
 }
 .advanced .modal header button svg {
   width: 19px;
   height: 19px;
 }
 .advanced .modal label {
-  color: #d4e5f7;
+  color: var(--white);
 }
 .advanced .modal .choice {
-  background: #061020;
+  background: var(--black);
   box-shadow: inset 0 0 0 1px var(--line);
 }
 .advanced .choice button {
-  color: #afc7df;
+  color: var(--soft);
 }
 .advanced .choice button[aria-pressed="true"] {
-  background: #143341;
-  color: var(--aqua);
-}
-.advanced .modal .primary {
-  color: #03212a;
-  font-weight: 650;
-  background: var(--aqua);
-}
-.advanced .modal .primary:hover {
-  background: #98fff1;
+  background: var(--hover);
+  color: var(--white);
 }
 .advanced .tones button[aria-pressed="true"] {
-  box-shadow: 0 0 0 2px #0d1f36;
-}
-.advanced .symbol {
-  color: #beadff;
-  background: #312b56;
-}
-.advanced .symbol.inject {
-  color: #70efdc;
-  background: #123648;
+  box-shadow: 0 0 0 2px var(--strong-line);
 }
 .advanced :is(.routeNote, .help, .guidedLink) {
-  background: #0f303f;
-  color: #99ede6;
+  background: var(--hover);
+  color: var(--white);
 }
 .advanced .routeNote p {
-  color: #c5dfe8;
+  color: var(--soft);
 }
 .advanced .help .link,
 .advanced .references summary {
-  color: var(--aqua);
+  color: var(--white);
 }
 .advanced .subheading {
-  color: #a1e7e3;
+  color: var(--white);
 }
 .advanced .pills span {
-  background: #123449;
-  color: #8eefe6;
+  background: var(--hover);
+  color: var(--white);
 }
 .advanced :is(.reference, .productCard, .comparison) {
-  background: #10233b;
+  background: var(--raised);
   border: 1px solid var(--line);
 }
 .advanced .reference .pills span {
-  color: #bbdcff;
-  background: #1a3b60;
+  color: var(--soft);
+  background: var(--hover);
 }
 .advanced .reference .pills span + span,
 .advanced .warning {
-  background: #3b2c24;
+  background: var(--warning-bg);
   color: #ffd396;
 }
 .advanced .result {
   padding: 12px 8px;
-  border-radius: 6px;
 }
 .advanced .result .meta {
-  color: #8ae6e1;
+  color: var(--white);
 }
 .advanced .modal :is(.result, .term, article) {
   border-color: var(--line);
@@ -721,7 +688,7 @@
 .advanced summary:focus-visible,
 .advanced a:focus-visible,
 .advanced select:focus-visible {
-  outline: 2px solid #74f6e8;
+  outline: 2px solid var(--red);
   outline-offset: 2px;
 }
 @media (min-width: 941px) and (max-height: 830px) {
@@ -826,7 +793,7 @@
     display: none;
   }
   .advanced .paneSwitch {
-    background: #071427;
+    background: var(--black);
     border-top: 1px solid var(--line);
     display: grid;
     grid-template-columns: repeat(3, 1fr);
@@ -834,17 +801,16 @@
     gap: 5px;
   }
   .advanced .paneSwitch button {
-    color: #afc3dc;
+    color: var(--soft);
     font-size: 13px;
-    border-radius: 9px;
     min-height: 39px;
     white-space: nowrap;
     gap: 7px;
   }
   .advanced .paneSwitch button[aria-pressed="true"] {
-    color: var(--aqua);
-    background: #123342;
-    box-shadow: inset 0 0 0 1px #65f6e529;
+    color: var(--white);
+    background: var(--hover);
+    box-shadow: inset 0 0 0 1px var(--focus);
   }
   .advanced .profile .portrait {
     width: 42px;
@@ -873,8 +839,8 @@
     margin: 0;
   }
   .advanced .timelineSummary span {
-    font-weight: 620;
-    color: var(--ice);
+    font-weight: 450;
+    color: var(--soft);
   }
   .advanced .playback {
     gap: 8px;
