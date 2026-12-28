@@ -111,7 +111,7 @@ Levothyroxine (06 / 07)  Swallowing > Stomach > Absorption > Liver > Bloodstream
 Ibuprofen (06 / 08)  Swallowing > Stomach > Absorption > Liver > Bloodstream > Active drug > Stomach irritation > Kidneys
 Prednisone (06 / 08)  Swallowing > Stomach > Small intestine > Liver > Bloodstream > Active drug > Liver metabolism > Urinary clearance
 Amantadine (07 / 08)  Swallowing > Stomach > Small intestine > Liver > Bloodstream > Protein binding > Drug actions > Urinary clearance
-Glutamate (06 / 08)  Swallowing > Stomach > Absorption > Liver > Bloodstream > Liver effect > Intestines > Kidneys
+Metformin (06 / 08)  Swallowing > Stomach > Absorption > Liver > Bloodstream > Liver effect > Intestines > Kidneys
 Acamprosate (05 / 05)  Swallowing > Stomach > Small intestine > In the body > Active drug
 Nuedexta (05 / 06)  Swallowing > Stomach > Small intestine > Drug 1 > Drug 2 > In the body
 Tylenol (06 / 07)  Swallowing > Stomach > Absorption > Liver > Bloodstream > Brain > Kidneys
