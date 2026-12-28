@@ -1,0 +1,100 @@
+Kinetiq | Organ menu and home link | AWS Amplify Gen 3
+2026-12-28T20:48:05Z
+Original Toolkit installation in amplify-2026-12-27-efd845f.txt. This release uses the installed Codex AWS plugin.
+Applied SKILL.md and references/core-app.md, core-git.md and core-env.md for Gen 3 identification, the credentials check, local build and production branch tracking.
+$ grep name/version SKILL.md
+name: aws-amplify
+  version: "3"
+$ cat amplify.jsonc
+{
+  "name": "kinetiq",
+  "env": {
+    "production": {},
+    "preview": {}
+  },
+  "routes": {
+    "/landing": { "to": "/", "status": 301 },
+    "/landing/": { "to": "/", "status": 301 },
+    "/simulator": { "to": "/simulator.html" },
+    "/simulator/": { "to": "/simulator", "status": 301 }
+  },
+  "deploy": {
+    "install": "npm ci",
+    "build": "npm run build",
+    "output_directory": "dist"
+  }
+}
+$ aws --version
+aws-cli/2.44.8 Python/3.14.10 Darwin/25.3.0 script-exe/arm64
+$ aws amplifygen3 app list --region us-east-2 --profile [redacted] (filtered)
+aws: [ERROR]: Your session has expired. Please reauthenticate using 'aws login'.
+$ git rev-parse HEAD (local base)
+1216eaf0044fc374366cd9320ea9f51d0df03ee0
+$ git fetch origin main
+From https://github.com/SanaanKhalid/Kinetiq
+ * branch            main       -> FETCH_HEAD
+$ git rev-list --left-right --count HEAD...origin/main
+0	0
+$ curl -fsSL https://kinetiq-dw8h5y.amplify.app/simulator (asset paths before push)
+assets/index-BAQkNpQM.js
+assets/index-BseZfvsW.css
+$ node -v
+v24.24.0
+$ npm test (summary)
+ℹ tests 80
+ℹ suites 0
+ℹ pass 80
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1230.513625
+$ npm run build (selected output)
+> tsc --noEmit && node scripts/build-simulator.mjs && astro build --root landing
+✓ 1770 modules transformed.
+dist/assets/index-qJ4_Ww5r.css                               102.65 kB │ gzip:  22.88 kB
+dist/assets/index-C-ptQwXo.js                              1,249.90 kB │ gzip: 375.12 kB
+(!) Some chunks are larger than 500 kB after minification. Consider:
+(!) Some chunks are larger than 500 kB after minification. Consider:
+14:48:21 [build] Complete!
+2026-12-28T20:48:29Z
+$ git rev-parse HEAD (organ menu and home link)
+f2fe2606f53354289cf67427b5edc44dc70bd248
+$ git push origin main
+To https://github.com/SanaanKhalid/Kinetiq.git
+   1216eaf..f2fe260  main -> main
+$ git ls-remote origin refs/heads/main
+f2fe2606f53354289cf67427b5edc44dc70bd248	refs/heads/main
+Compared public HTTPS responses at https://kinetiq-dw8h5y.amplify.app with dist via curl --compressed and cmp after the connected main branch push.
+The local AWS CLI session had expired. This record verifies the public content directly. No authenticated AWS deployment status or ID was retrieved.
+2026-12-28T20:48:53Z
+HTTP 200 /simulator   identical to dist/simulator.html
+HTTP 200 /   identical to dist/index.html
+HTTP 200 /data/coverage.json   identical to dist/data/coverage.json
+HTTP 200 /mark.svg   identical to dist/mark.svg
+HTTP 200 /assets/index-C-ptQwXo.js   identical to dist/assets/index-C-ptQwXo.js
+HTTP 200 /assets/index-qJ4_Ww5r.css   identical to dist/assets/index-qJ4_Ww5r.css
+$ shasum -a 256 dist/index.html dist/simulator.html dist/data/coverage.json dist/mark.svg dist/assets/index-*.js dist/assets/index-*.css
+982acddcbc0e78cf28044421f137acd085eef7f06035d52fdbc7207ec0b60180  dist/index.html
+6962dcec72e01d5c1101dd527b72cfa6f89b3bf19cfb16c01ac06d1c073c6c4d  dist/simulator.html
+c9c8c4687bb67edbfd329bd065d1eb511d54a2d4e6d3335b35092f3332c15755  dist/data/coverage.json
+5fb7ab84abfed5629328d3bd1f25585c38ef4c6aa4ca66e2592b66e1fba5a6eb  dist/mark.svg
+0d97e02a6656fa382e16a6d7eaeead057013679dc8f9f8430f24e9de0d676d4f  dist/assets/index-C-ptQwXo.js
+a38c2a3a8abf92a301302a08359b188e16e23e5e89c04e11b9b39ac823bf4da1  dist/assets/index-qJ4_Ww5r.css
+2026-12-28T20:49:23Z
+Production Chrome via Playwright on /simulator. Tests used the sample profile and emulated phone viewports.
+Organ menu
+Keyboard, grouping, typeahead, focus dismissal and outside click passed
+All 14 organs and whole body passed
+Surface to Anatomy, motion and full-screen Escape passed
+Phone taps, responsive layout, Advanced mode passed
+PASS
+Kinetiq home link
+Arrived at https://kinetiq-dw8h5y.amplify.app/
+Desktop text click passed
+Arrived at https://kinetiq-dw8h5y.amplify.app/
+Mobile advanced icon tap passed
+Arrived at https://kinetiq-dw8h5y.amplify.app/
+Keyboard during onboarding passed
+Return from homepage to simulator passed
+PASS
