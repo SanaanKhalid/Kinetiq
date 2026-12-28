@@ -1,9 +1,24 @@
+import { viagra, viagraLabel } from "./targets.ts";
 import catalog from "./conditionCatalog.json" with { type: "json" };
 import { ids, lookup } from "./atlas.ts";
 import { inject, label, type Drug } from "./science.ts";
 import type { AtlasPart } from "./scene/anatomy.ts";
 
-export type Condition = { id: string; name: string; organ?: AtlasPart };
+export const statusOptions = ["Current", "Past", "Uncertain"] as const;
+export const severityOptions = [
+  "Mild",
+  "Moderate",
+  "Severe",
+  "Unknown",
+] as const;
+export type Condition = {
+  id: string;
+  name: string;
+  organ?: AtlasPart;
+  status?: (typeof statusOptions)[number];
+  severity?: (typeof severityOptions)[number];
+  notes?: string;
+};
 export const conditions = catalog as (Condition & {
   terms: string[];
   aliases?: string[];
@@ -17,6 +32,8 @@ export type ConditionData = {
 };
 export type Finding = {
   condition: Condition;
+  evidence?: string;
+  riskOrgan?: AtlasPart;
   kind: "warning" | "reference" | "unknown" | "pending";
   headline: string;
   message: string;
@@ -56,6 +73,10 @@ function summary(drug: Drug, condition: Condition): Finding | undefined {
   const note = (product: string, id: string, message: string): Finding => ({
     condition,
     kind: "warning",
+    riskOrgan:
+      key === "failure" && ["Lisinopril", "Losartan"].includes(product)
+        ? "Kidneys"
+        : condition.organ,
     headline: "Label warning",
     message,
     source: label(id),
@@ -73,6 +94,26 @@ function summary(drug: Drug, condition: Condition): Finding | undefined {
         drug.name,
         "aff45863-ffe1-4d4f-8acf-c7081512a6c0",
         "Adderall XR can raise blood pressure and heart rate. Its label calls for monitoring both.",
+      );
+  }
+  if (viagra(drug)) {
+    if (key === "lowPressure")
+      return note(
+        "Viagra",
+        viagraLabel,
+        "Sildenafil can lower blood pressure. The label calls for caution with resting hypotension. The model cannot measure blood pressure.",
+      );
+    if (key === "failure" || key === "coronary" || key === "rhythm")
+      return note(
+        "Viagra",
+        viagraLabel,
+        "The label calls for caution with heart failure, unstable angina or a recent life-threatening arrhythmia. A diagnosis alone cannot establish whether these cautions apply.",
+      );
+    if (kidney)
+      return note(
+        "Viagra",
+        viagraLabel,
+        "Severe kidney impairment can slow sildenafil clearance and increase exposure. A profile entry cannot establish kidney function.",
       );
   }
   const ingredients = ids(drug);
@@ -265,6 +306,8 @@ export function reviewCondition(
     const [, section, source, term] = hit;
     const [setId, version] = data.sources[source];
     if (known) {
+      known.evidence =
+        data.sections[section] + " · “" + term + "” · v" + version;
       if (drug.selection && known.source !== label(setId))
         known.productLabel = {
           source: label(setId),

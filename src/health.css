@@ -633,3 +633,298 @@ dialog.healthSheet {
     font-size: 13px;
   }
 }
+
+/* Advanced history belongs to the saved profile, separate from label evidence. */
+.conditionHistory {
+  background: #0a1e31;
+  border: 1px solid #25425a;
+  padding: 16px;
+  margin: 17px 0;
+  border-radius: 14px;
+}
+.conditionHistory h3 {
+  margin: 0;
+  font-size: 15px;
+}
+.conditionHistory p,
+.sourceContext {
+  margin: 5px 0 10px;
+  color: #aac1d7;
+  line-height: 1.5;
+  font-size: 12px;
+}
+.conditionHistory details {
+  border-top: 1px solid #25425a;
+}
+.conditionHistory summary {
+  cursor: pointer;
+  padding: 12px 0;
+  font-size: 13px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.conditionHistory summary span {
+  color: var(--aqua);
+  float: right;
+  font-weight: 500;
+}
+.conditionHistory details > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  padding-bottom: 10px;
+  clear: both;
+}
+.conditionHistory label {
+  font-size: 12px;
+  color: #bdd0e7;
+  font-weight: 500;
+}
+.conditionHistory label:last-child {
+  grid-column: 1/-1;
+}
+.conditionHistory :is(select, textarea),
+.modal .rangeRow input[type="number"] {
+  margin-top: 5px;
+  display: block;
+  border: 1px solid #39556d;
+  background: #071527;
+  color: #eefaff;
+  padding: 9px;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 14px;
+  width: 100%;
+  resize: vertical;
+}
+.modal .rangeRow input[type="number"] {
+  width: 6.5em;
+  display: inline-block;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  padding: 6px 9px;
+}
+.pairInspect {
+  border-left: 2px solid #f9b361;
+  padding: 2px 12px;
+  margin: 10px 0;
+  background: #b77b2a12;
+}
+.pairInspect button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--primary);
+  font-weight: 620;
+  margin: 4px 12px 7px 0;
+}
+.stage .narration.drugStory {
+  pointer-events: auto;
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  scrollbar-width: thin;
+}
+.stage.touring:not(.wholeBody) .narration.drugStory {
+  max-height: min(55dvh, calc(100% - var(--dock) - 218px));
+  width: min(35vw, 495px);
+  background: linear-gradient(90deg, #040e1fd6, #040e1f40);
+  padding: 12px 16px 12px 0;
+  border-radius: 0 16px 16px 0;
+}
+.stage .drugStory h1 {
+  font-size: clamp(28px, 3.2vw, 54px);
+  margin-bottom: 10px;
+}
+.stage .drugStory .eyebrow {
+  margin-bottom: 6px;
+}
+.targetSummary strong {
+  display: block;
+  font-size: clamp(17px, 1.46vw, 22px);
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+  color: var(--aqua);
+}
+.targetSummary dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 13px;
+  margin: 14px 0;
+  line-height: 1.4;
+}
+.targetSummary dt,
+.actionSource {
+  font-size: 12px;
+  color: #adc3dc;
+}
+.targetSummary dt {
+  padding-top: 3px;
+  font-weight: 530;
+}
+.targetSummary dd {
+  margin: 0;
+  font-size: clamp(14px, 1.14vw, 17px);
+  font-weight: 550;
+}
+.stage .narration.drugStory p {
+  max-height: none;
+  overflow: visible;
+  font-size: clamp(14px, 1.08vw, 17px);
+  line-height: 1.5;
+  margin: 0;
+  color: #d4e0ef;
+}
+.actionSource {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.actionSource a {
+  font-weight: 580;
+  color: var(--aqua);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.stage .drugStory > small {
+  margin-top: 9px;
+}
+@media (max-width: 739px), (max-height: 600px) {
+  .stage.touring:not(.wholeBody) .narration.drugStory {
+    background: linear-gradient(95deg, #030c1cf2, #031225c9);
+    padding: 11px 14px;
+    border-radius: 14px;
+    width: auto;
+    max-height: 35dvh;
+  }
+  .stage .narration.drugStory .eyebrow,
+  .stage .narration.drugStory > small {
+    display: none;
+  }
+  .stage .drugStory h1 {
+    font-size: 21px;
+    margin: 0 0 4px;
+  }
+  .targetSummary strong {
+    font-size: 15px;
+  }
+  .targetSummary dl {
+    margin: 7px 0;
+    gap: 3px 9px;
+    line-height: 1.26;
+  }
+  .targetSummary dt {
+    font-size: 11px;
+    padding-top: 1px;
+  }
+  .targetSummary dd,
+  .stage .narration.drugStory p {
+    font-size: 13px;
+    line-height: 1.38;
+  }
+  .actionSource {
+    margin-top: 7px;
+    font-size: 11px;
+  }
+  .conditionHistory :is(select, textarea) {
+    font-size: 16px;
+  }
+}
+@media (max-width: 739px) and (orientation: portrait) {
+  .stage.wholeBody:not(.cinema) .narration.drugStory {
+    height: clamp(156px, 26dvh, 230px);
+  }
+}
+@media (max-height: 600px) and (orientation: landscape) {
+  .stage.touring:not(.wholeBody) .narration.drugStory {
+    width: 36vw;
+    max-height: calc(100% - var(--dock) - 145px);
+  }
+}
+.scene .riskBeacon {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  pointer-events: none;
+  visibility: hidden;
+}
+.riskBeacon:before,
+.riskBeacon:after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border: 1.5px solid #ffc05f;
+  border-radius: 50%;
+  box-shadow:
+    0 0 9px #ff982c,
+    inset 0 0 6px #ffa0298c;
+}
+.riskBeacon:after {
+  inset: -9px;
+  animation: organAlert 1.65s ease-out infinite;
+}
+@keyframes organAlert {
+  0% {
+    opacity: 1;
+    transform: scale(0.76);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.95);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .riskBeacon:after {
+    animation: none;
+  }
+}
+.drugStory .labelDetail {
+  font-size: 13px;
+  color: var(--aqua);
+  margin: 8px 0;
+}
+.drugStory .labelDetail summary {
+  cursor: pointer;
+  padding: 5px 0;
+}
+.drugStory .labelDetail a {
+  color: inherit;
+  text-decoration: underline;
+}
+.stage .narration.drugStory .labelDetail p {
+  font-size: 12px;
+  margin: 4px 0;
+}
+
+.componentTargets {
+  display: grid;
+  gap: 6px;
+  margin: 11px 0;
+  font-size: 14px;
+  line-height: 1.4;
+  color: #cad9e8;
+}
+.componentTargets button {
+  display: inline;
+  color: var(--aqua);
+  font-weight: 600;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.drugStory .seeTarget {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+  padding: 9px 12px;
+  border: 1px solid #48edda61;
+  border-radius: 10px;
+  background: #1c70684d;
+  color: var(--aqua);
+  font-size: 14px;
+}

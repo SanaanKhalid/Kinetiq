@@ -1,0 +1,658 @@
+import drugs, { label, type Drug } from "./science.ts";
+import {
+  siteExample,
+  molecularExample,
+  type Diagram,
+  type RegionSite,
+  type Mechanism,
+} from "./targetSites.ts";
+import {
+  routeView,
+  activeNames,
+  ids,
+  rxIds,
+  type LibraryData,
+} from "./atlas.ts";
+import {
+  deliveryRoute,
+  insulinPair,
+  peptideName,
+  selectableSite,
+} from "./delivery.ts";
+import type { AtlasPart } from "./scene/anatomy.ts";
+
+// One product-linked SPL revision. Empty fields mean no suitable short excerpt.
+export type ActionData = {
+  paths?: Record<string, string[]>;
+  index: Record<string, number>;
+  groups: [
+    setId: string,
+    version: string,
+    sections: number,
+    mechanism: string,
+    kinetics: string,
+    dynamics: string,
+    purpose: string,
+  ][];
+};
+export type ActiveDrug = {
+  names: string;
+  where: string;
+  target: string;
+  effect: string;
+  organ?: AtlasPart;
+  region?: RegionSite;
+  diagram?: Diagram;
+  records?: Mechanism[];
+  penile?: boolean;
+  className?: string;
+  componentSites?: {
+    name: string;
+    site: string;
+    target: string;
+    organ?: AtlasPart;
+  }[];
+  partial?: boolean;
+  details?: {
+    terms: string;
+    sections: string;
+    excerpt?: string;
+    source?: string;
+    version?: string;
+  };
+  level:
+    | "Mechanism"
+    | "Example"
+    | "Research"
+    | "Label excerpt"
+    | "Class only"
+    | "Limited";
+  source: string;
+  citation: string;
+};
+export const viagraLabel = "d905dc8d-917f-4ea3-a4ee-a1ecf6967d4e";
+export function viagra(d: Drug) {
+  return d.selection
+    ? d.selection.display === "VIAGRA (Oral Pill)" && ids(d).join() === "136411"
+    : d.name === "Sildenafil";
+}
+type Action = Pick<
+  ActiveDrug,
+  "target" | "where" | "effect" | "organ" | "penile"
+> & { source?: string };
+function action(
+  target: string,
+  where: string,
+  effect: string,
+  organ?: AtlasPart,
+): Action {
+  return { target, where, effect, organ };
+}
+// These are example sites of action. Clearance organs, adverse effects and
+// enzyme interactions must never silently become destinations.
+const serotonin = action(
+  "Serotonin transporter",
+  "Nerve terminals in the brain",
+  "Blocks serotonin reuptake, leaving more serotonin available between nerve cells.",
+  "Brain",
+);
+const examples: Record<string, Action> = {
+  Acetaminophen: {
+    ...action(
+      "Pain and temperature signals",
+      "Brain and spinal cord",
+      "Eases pain and reduces fever. The precise mechanism is still being studied.",
+      "Brain",
+    ),
+    source: "https://www.ncbi.nlm.nih.gov/books/NBK482369/",
+  },
+  Ibuprofen: action(
+    "Cyclooxygenase enzymes",
+    "Sites of inflammation and other tissues",
+    "Reducing prostaglandin production helps relieve pain and inflammation.",
+  ),
+  Metformin: action(
+    "Glucose production",
+    "Liver and other tissues",
+    "Reduces glucose output from the liver and improves the response to insulin.",
+    "Liver",
+  ),
+  Glipizide: action(
+    "Insulin release",
+    "Beta cells in the pancreas",
+    "Stimulates cells that make insulin to release more of it.",
+    "Pancreas",
+  ),
+  "Adderall XR": action(
+    "Dopamine and norepinephrine signaling",
+    "Brain",
+    "Changes how these chemical messengers are released and taken back up by nerve cells.",
+    "Brain",
+  ),
+  Sertraline: serotonin,
+  Escitalopram: serotonin,
+  Atorvastatin: action(
+    "HMG-CoA reductase",
+    "Liver cells",
+    "Slows cholesterol production and helps the liver remove LDL from the blood.",
+    "Liver",
+  ),
+  Amlodipine: action(
+    "Calcium channels",
+    "Arterial smooth muscle",
+    "Relaxes vessel walls, reducing resistance to blood flow.",
+    "Arteries",
+  ),
+  Cetirizine: action(
+    "Histamine H1 receptors",
+    "Peripheral tissues, including the nose and skin",
+    "Blocks histamine signals involved in itching, sneezing and a runny nose.",
+  ),
+  Omeprazole: action(
+    "Proton pumps",
+    "Acid-producing cells in the stomach",
+    "Blocks the final step of stomach acid secretion.",
+    "Stomach",
+  ),
+  Fluconazole: action(
+    "Fungal sterol synthesis",
+    "Susceptible fungi at the infection site",
+    "Disrupts production of a building block of fungal cell membranes.",
+  ),
+  Levothyroxine: action(
+    "Thyroid hormone signaling",
+    "Cells throughout the body",
+    "Replaces T4. Tissues can convert it to T3, which helps regulate metabolism.",
+  ),
+  "Calcium carbonate": action(
+    "Acid neutralization · antacid use",
+    "Stomach contents",
+    "In an antacid formulation, calcium carbonate reacts with stomach acid.",
+    "Stomach",
+  ),
+  "Ferrous sulfate": action(
+    "Iron supply",
+    "Bone marrow and other tissues",
+    "Absorbed iron helps the body make hemoglobin for red blood cells.",
+  ),
+  Insulin: action(
+    "Insulin receptors",
+    "Muscle, fat and liver",
+    "Helps muscle and fat take up glucose and reduces glucose output from the liver.",
+    "Liver",
+  ),
+  Lisinopril: action(
+    "Angiotensin-converting enzyme",
+    "Circulation and vascular tissues",
+    "Less angiotensin II forms, helping blood vessels relax.",
+    "Arteries",
+  ),
+  Losartan: action(
+    "Angiotensin II type 1 receptors",
+    "Blood vessels and other tissues",
+    "Blocks a signal that normally narrows blood vessels.",
+    "Arteries",
+  ),
+  Apixaban: action(
+    "Factor Xa",
+    "Blood and the clotting system",
+    "Inhibits a step in thrombin formation and reduces clot formation.",
+  ),
+  Donepezil: action(
+    "Acetylcholinesterase",
+    "Nerve connections in the brain",
+    "Slows the breakdown of acetylcholine, a chemical messenger.",
+    "Brain",
+  ),
+};
+const oral = new Map(
+  drugs
+    .filter(
+      (d) =>
+        rxIds[d.name]?.length === 1 &&
+        examples[d.name] &&
+        d.name !== "Calcium carbonate",
+    )
+    .map((d) => [rxIds[d.name][0], d]),
+);
+
+function specific(d: Drug): Action | undefined {
+  const peptide = peptideName(d);
+  if (peptide === "Retatrutide")
+    return action(
+      "GLP-1, GIP and glucagon receptors",
+      "Pancreas and liver, among other tissues",
+      "Investigational. Effects on insulin signaling, glucose production and appetite are under study.",
+      "Pancreas",
+    );
+  if (insulinPair(d))
+    return action(
+      "GLP-1 and insulin receptors",
+      "Pancreas, muscle, fat and liver",
+      "The GLP-1 component stimulates glucose-dependent insulin release. The insulin component promotes glucose uptake.",
+      "Pancreas",
+    );
+  if (peptide)
+    return action(
+      peptide === "Tirzepatide" ? "GIP and GLP-1 receptors" : "GLP-1 receptors",
+      "Pancreatic beta cells, among other sites",
+      "Helps release insulin as glucose rises. Signaling can also slow stomach emptying.",
+      "Pancreas",
+    );
+  if (selectableSite(d)) return examples.Insulin;
+  if (viagra(d) || (ids(d).join() === "136411" && d.name === "VYBRIQUE"))
+    return {
+      ...action(
+        "PDE5 enzyme",
+        "Penis · erectile tissue (corpora cavernosa)",
+        "Sildenafil circulates throughout the body. During sexual stimulation, it slows cGMP breakdown here, relaxing smooth muscle and increasing blood flow.",
+      ),
+      penile: true,
+      source: label(
+        d.name === "VYBRIQUE"
+          ? "9213fec1-e0c0-4ef7-9718-d97922a3f4d8"
+          : viagraLabel,
+      ),
+    };
+  if (!d.selection) return examples[d.name];
+  const key = ids(d).join();
+  if (key === "136411" && d.name === "LIQREV")
+    return {
+      ...action(
+        "PDE5 enzyme",
+        "Blood vessels in the lungs",
+        "Helps pulmonary blood vessels relax, reducing resistance to blood flow.",
+        "Lungs",
+      ),
+      source: label("3bb9363e-b28d-4019-8aae-539233dca214"),
+    };
+  if (key === "136411") {
+    if (d.name === "REVATIO")
+      return {
+        ...action(
+          "PDE5 enzyme",
+          "Blood vessels in the lungs",
+          "Relaxes pulmonary vascular smooth muscle, reducing resistance to blood flow through the lungs.",
+          "Lungs",
+        ),
+        source: label("f158fe10-d5dc-4432-b2c9-fc665401291b"),
+      };
+    return {
+      ...action(
+        "PDE5 enzyme",
+        "Varies by indication",
+        "Sildenafil can relax smooth muscle in different tissues. Choose Viagra or Revatio to see a specific example.",
+      ),
+      source: label(viagraLabel),
+    };
+  }
+  if (d.selection.display === "ADDERALL XR (Oral Pill)")
+    return {
+      ...examples["Adderall XR"],
+      source: drugs.find((g) => g.name === "Adderall XR")!.source,
+    };
+}
+
+// Apply an example only to the named active and supported route. Class
+// metadata by itself never controls the camera. Keep the representative
+// source distinct from the exact product's own label.
+const guideSource = (name: string) =>
+  drugs.find((d) => d.name === name)!.source;
+const asExample = (name: string): Action => ({
+  ...examples[name],
+  source: examples[name].source ?? guideSource(name),
+});
+const families = new Map<string, Action>();
+function group(names: string, example: Action, reference: string) {
+  for (const name of names.split("|"))
+    families.set(name, { ...example, source: reference });
+}
+group(
+  "rosuvastatin|fluvastatin|simvastatin|lovastatin|pitavastatin|pravastatin",
+  examples.Atorvastatin,
+  label("989dffcf-0254-439d-9f3f-3b0e9d32de0a"),
+);
+group(
+  "citalopram|fluoxetine|paroxetine|fluvoxamine",
+  serotonin,
+  guideSource("Sertraline"),
+);
+group(
+  "esomeprazole|rabeprazole|lansoprazole|pantoprazole|dexlansoprazole",
+  examples.Omeprazole,
+  label("6814cd6d-fbb7-4504-8c01-45b31df7b566"),
+);
+group(
+  "nifedipine|isradipine|nisoldipine|felodipine|nicardipine",
+  examples.Amlodipine,
+  guideSource("Amlodipine"),
+);
+group(
+  "olmesartan|azilsartan|irbesartan|candesartan|valsartan|telmisartan",
+  examples.Losartan,
+  guideSource("Losartan"),
+);
+group(
+  "captopril|ramipril|trandolapril|quinapril|perindopril|fosinopril|enalapril|benazepril",
+  examples.Lisinopril,
+  guideSource("Lisinopril"),
+);
+group("rivaroxaban|edoxaban", examples.Apixaban, guideSource("Apixaban"));
+group(
+  "methylphenidate|dexmethylphenidate",
+  action(
+    "Dopamine and norepinephrine transport",
+    "Nerve connections in the brain",
+    "Blocks reuptake of these messengers at nerve terminals.",
+    "Brain",
+  ),
+  label("35be77db-fbe3-487e-a220-a08a11aaec28"),
+);
+group(
+  "hydrochlorothiazide|chlorothiazide",
+  action(
+    "Salt reabsorption",
+    "Distal kidney tubules",
+    "Less sodium and chloride return to the blood. More salt and water leave in urine.",
+    "Kidneys",
+  ),
+  label("71691ccf-0ed9-4a14-8da6-7ab9b9698f52"),
+);
+group(
+  "furosemide",
+  action(
+    "Salt reabsorption",
+    "Kidney tubules, including the loop of Henle",
+    "Reduces sodium and chloride uptake, increasing urine output.",
+    "Kidneys",
+  ),
+  label("4bd1b15e-354e-051f-e063-6294a90a3f3b"),
+);
+group(
+  "dapagliflozin|empagliflozin|canagliflozin|ertugliflozin|bexagliflozin",
+  action(
+    "SGLT2 transporters",
+    "Proximal kidney tubules",
+    "Less filtered glucose returns to the blood. More glucose leaves in urine.",
+    "Kidneys",
+  ),
+  label("ac3370ae-7057-48e7-9e04-9fb406baf81c"),
+);
+function component(id: string, name: string, route: string) {
+  if (name === "acetaminophen" && ["Injectable", "Rectal"].includes(route))
+    return asExample("Acetaminophen");
+  if (route === "Oral Pill" || route === "Oral Liquid") {
+    const g = oral.get(id);
+    if (g) return asExample(g.name);
+    return families.get(name);
+  }
+  if (
+    route === "Injectable" &&
+    [
+      "insulin glargine",
+      "insulin lispro",
+      "insulin degludec",
+      "insulin detemir",
+      "insulin aspart",
+    ].includes(name)
+  )
+    return asExample("Insulin");
+  if (
+    route === "Inhalant" &&
+    [
+      "levalbuterol",
+      "formoterol",
+      "vilanterol",
+      "olodaterol",
+      "salmeterol",
+      "arformoterol",
+      "albuterol",
+    ].includes(name)
+  )
+    return {
+      ...action(
+        "Beta-2 adrenergic receptors",
+        "Smooth muscle around the airways",
+        "Relaxes bronchial smooth muscle, opening the airways.",
+        "Airways",
+      ),
+      source: label("081b7bbb-6692-4512-b135-863b73bf30a5"),
+    };
+  if (
+    [
+      "budesonide",
+      "fluticasone",
+      "mometasone",
+      "beclomethasone",
+      "triamcinolone",
+      "hydrocortisone",
+      "betamethasone",
+      "clobetasol",
+      "desonide",
+      "fluocinonide",
+    ].includes(name)
+  ) {
+    if (route === "Inhalant")
+      return {
+        ...action(
+          "Inflammatory signaling",
+          "Lining of the airways",
+          "This corticosteroid can reduce airway inflammation.",
+          "Airways",
+        ),
+        source: label("a645756c-c692-4bc6-a858-7e7e249561bd"),
+      };
+    if (route === "Topical")
+      return {
+        ...action(
+          "Inflammatory signaling",
+          "Treated area of skin",
+          "A topical corticosteroid can reduce local inflammation and itching.",
+        ),
+        region: "Skin" as const,
+        diagram: "skin" as const,
+        source: label("20c1234b-6749-422d-9420-9d5a98f5f30a"),
+      };
+    if (route.startsWith("Nasal"))
+      return {
+        ...action(
+          "Inflammatory signaling",
+          "Nasal lining",
+          "A nasal corticosteroid can reduce local inflammation.",
+        ),
+        region: "Nose" as const,
+        diagram: "lining" as const,
+        source: label("4916301d-bcc8-4cd1-86b4-7bf0aecfbf68"),
+      };
+  }
+}
+
+const sectionNames = [
+  "Mechanism",
+  "Pharmacokinetics",
+  "Pharmacodynamics",
+  "Clinical pharmacology",
+  "Interactions",
+  "Contraindications",
+  "Indications",
+  "Purpose",
+];
+export function activeDrug(d: Drug, lib?: LibraryData) {
+  const code = d.selection?.product[0];
+  const names =
+    (lib && code && activeNames(d, lib).join(" + ")) ||
+    (d.name === "Adderall XR" ? "Amphetamine + dextroamphetamine" : d.name);
+  const row =
+    code && lib?.actions
+      ? lib.actions.groups[lib.actions.index[code]]
+      : undefined;
+  const ref = row
+    ? { source: label(row[0]), citation: "DailyMed · v" + row[1] }
+    : undefined;
+  const classes =
+    code && lib
+      ? (lib.classes.byProduct[code] ?? []).map(([n]) => lib.classes.rows[n])
+      : [];
+  const exact = specific(d);
+  const components: ActiveDrug[] = [];
+  if (!exact && lib && d.selection) {
+    const ingredients = ids(d).map((id) => lib.ingredients[id].toLowerCase());
+    const swallowed = routeView(d.selection) === "Digestive tract";
+    for (const id of ids(d)) {
+      const name = lib.ingredients[id].toLowerCase();
+      const records = lib.mechanisms?.[id];
+      const tadalafil =
+        name === "tadalafil" && d.name === "CIALIS"
+          ? {
+              ...action(
+                "PDE5 enzyme",
+                "Penis · erectile tissue (erectile dysfunction example)",
+                "During sexual stimulation, slowing cGMP breakdown helps smooth muscle relax and increases blood flow. Other uses involve different tissues.",
+              ),
+              penile: true,
+              source: label("e899da81-a28e-4a7e-a0e6-ed6d557c0bcd"),
+            }
+          : name === "tadalafil" &&
+              ["ADCIRCA", "ALYQ", "TADLIQ", "OPSYNVI"].includes(d.name)
+            ? {
+                ...action(
+                  "PDE5 enzyme",
+                  "Blood vessels in the lungs",
+                  "Helps pulmonary blood vessels relax, reducing resistance to blood flow.",
+                  "Lungs",
+                ),
+                source: label("ff61b237-be8e-461b-8114-78c52a8ad0ae"),
+              }
+            : undefined;
+      const item =
+        tadalafil ??
+        siteExample(
+          name,
+          d.selection.route,
+          swallowed,
+          ingredients,
+          lib.actions?.paths?.[d.selection.product[0]] ?? [],
+        ) ??
+        component(id, name, swallowed ? "Oral Pill" : d.selection.route);
+
+      if (item?.source)
+        components.push({
+          ...item,
+          source: item.source,
+          names: name,
+          level: "Example",
+          citation: "Reference example",
+        });
+      else if (records?.length) {
+        const molecular = molecularExample(name, records);
+        if (
+          d.selection.route === "Ophthalmic" &&
+          (molecular.diagram === "wall" || molecular.diagram === "bacterium") &&
+          [
+            "ciprofloxacin",
+            "gentamicin",
+            "azithromycin",
+            "besifloxacin",
+            "erythromycin",
+            "gatifloxacin",
+            "levofloxacin",
+            "moxifloxacin",
+            "ofloxacin",
+            "sulfacetamide",
+            "tobramycin",
+            "neomycin",
+            "polymyxin b",
+          ].includes(name)
+        ) {
+          molecular.level = "Example";
+          molecular.citation = "Eye infection example";
+          molecular.source = label("b119bfa5-33b0-84eb-e053-2995a90a2cad");
+          molecular.region = "Eye";
+          molecular.where = "Susceptible bacteria at an eye infection site";
+        }
+        components.push(molecular);
+      }
+    }
+  }
+  let target: ActiveDrug;
+  if (exact) {
+    target = {
+      names,
+      ...exact,
+      source: exact.source ?? ref?.source ?? d.source,
+      citation: exact.source
+        ? "Reference"
+        : (ref?.citation ?? (code ? "Find label" : "Reference")),
+      level: d.category === "Investigational" ? "Research" : "Example",
+    };
+  } else if (components.length === 1 && ids(d).length === 1) {
+    target = components.pop()!;
+  } else {
+    const terms = [...new Set(classes.flatMap((r) => r[3]))];
+    const effects = [...new Set(classes.flatMap((r) => r[5]))];
+    const excerpt = row?.[3] || row?.[5] || row?.[6];
+    const combination = components.length > 0;
+    const mapped = combination && components.length === ids(d).length;
+    target = {
+      names,
+      level: mapped
+        ? components.some((c) => c.level === "Mechanism")
+          ? "Mechanism"
+          : "Example"
+        : excerpt
+          ? "Label excerpt"
+          : terms.length || effects.length
+            ? "Class only"
+            : "Limited",
+      className: terms.length ? terms.join(" / ") : undefined,
+      partial: combination && !mapped,
+      componentSites: combination
+        ? components.map((item) => ({
+            name: item.names,
+            site: item.where,
+            organ: item.organ,
+            target: item.target,
+          }))
+        : undefined,
+      target: mapped
+        ? "Multiple targets"
+        : combination
+          ? "Partially mapped"
+          : "Specific target unconfirmed",
+      where: mapped
+        ? "See individual drug views"
+        : combination
+          ? "Some sites unconfirmed"
+          : "No verified site mapped",
+      effect: excerpt
+        ? (row?.[6] === excerpt ? "Label purpose · " : "") + "“" + excerpt + "”"
+        : effects.length
+          ? "Indexed effects include " +
+            effects.join(", ") +
+            ". This does not predict your response."
+          : combination
+            ? "Each active drug may act at a different site. See the individual examples in the timeline."
+            : "The route shows how this product is used. Its specific site and effect haven’t been mapped here.",
+      source: ref?.source ?? d.source,
+      citation: ref?.citation ?? "Find label",
+    };
+  }
+  for (const item of [target, ...components])
+    if (item.target === "Factor Xa") item.diagram = "plasma";
+  const terms = [...new Set(classes.flatMap((c) => c[4]))].join(" · ");
+  const sections = row
+    ? sectionNames.filter((_, i) => row[2] & (1 << i)).join(", ")
+    : "";
+  if (terms || sections)
+    target.details = {
+      terms,
+      excerpt:
+        target.level === "Mechanism" || target.level === "Example"
+          ? row?.[3] || row?.[5] || row?.[6]
+          : undefined,
+      sections,
+      source: ref?.source,
+      version: row?.[1],
+    };
+  return { target, components, kinetics: row?.[4], mechanism: row?.[3], ref };
+}

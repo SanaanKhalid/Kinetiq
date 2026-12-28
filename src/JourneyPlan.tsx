@@ -10,7 +10,7 @@ import {
   Trash2,
   TriangleAlert,
 } from "lucide-react";
-import { drugKey, tabletModel, type LibraryData } from "./atlas";
+import { drugKey, type LibraryData } from "./atlas";
 import {
   commonRoute,
   deliveryRoute,
@@ -63,7 +63,7 @@ export function JourneyPlan({
   const routes = useMemo(() => variants(drug, library), [drug, library]);
   const choices = routes.get(route)!;
   const chapters = useMemo(
-    () => journey(tabletModel(drug)?.drug ?? drug, library, site),
+    () => journey(drug, library, site),
     [drug, library, site],
   );
   const isResearch = drug.category === "Investigational";

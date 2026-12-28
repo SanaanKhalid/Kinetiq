@@ -1,5 +1,10 @@
 import { defaultProfile, tones, type Profile } from "./science.ts";
-import { conditions, type Condition } from "./conditions.ts";
+import {
+  conditions,
+  statusOptions,
+  severityOptions,
+  type Condition,
+} from "./conditions.ts";
 import { atlasParts } from "./scene/anatomy.ts";
 import {
   displayMeasurements,
@@ -40,6 +45,28 @@ export function completeModel({ input, us }: Model) {
 }
 
 function restoreCondition(value: unknown): Condition | undefined {
+  const base = baseCondition(value);
+  if (!base || !value || typeof value !== "object") return base;
+  const status = statusOptions.find(
+    (s) => "status" in value && value.status === s,
+  );
+  const severity = severityOptions.find(
+    (s) => "severity" in value && value.severity === s,
+  );
+  const notes =
+    "notes" in value && typeof value.notes === "string"
+      ? value.notes.slice(0, 180)
+      : "";
+  return {
+    ...base,
+    ...(status && { status }),
+    ...(severity && { severity }),
+    ...(notes && { notes }),
+  };
+}
+function baseCondition(value: unknown): Condition | undefined {
+  if (value && typeof value === "object" && "preset" in value)
+    return conditions.find((c) => c.id === value.preset);
   if (typeof value === "string") return conditions.find((c) => c.id === value);
   if (
     !value ||
@@ -68,8 +95,13 @@ export function encodeModel({ profile, us, input }: Model) {
     tone,
     us,
     imperial: us ? modelInput(profile, true, input) : undefined,
-    conditions: profile.conditions.map(({ id, name, organ }) =>
-      id.startsWith("custom:") ? { name, organ } : id,
+    conditions: profile.conditions.map(
+      ({ id, name, organ, status, severity, notes }) =>
+        id.startsWith("custom:")
+          ? { name, organ, status, severity, notes }
+          : status || severity || notes
+            ? { preset: id, status, severity, notes }
+            : id,
     ),
   });
 }

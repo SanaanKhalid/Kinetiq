@@ -17,12 +17,23 @@ test("All catalog products and examples have bounded camera paths with consisten
   const library = JSON.parse(
     readFileSync(new URL("../public/data/library.json", import.meta.url)),
   );
+  for (const key of ["actions", "mechanisms"])
+    library[key] = JSON.parse(
+      readFileSync(new URL("../public/data/" + key + ".json", import.meta.url)),
+    );
   let checked = 0;
   const run = (drug, site) => {
     const stages = journey(drug, library, site);
     for (const [i, stage] of stages.entries()) {
       const target = microKind(stage) ?? tissueSet(stage.organ);
-      assert.ok(stage.interior || target || stage.route);
+      assert.ok(
+        stage.interior ||
+          target ||
+          stage.route ||
+          stage.diagram ||
+          stage.target?.organ ||
+          stage.target?.penile,
+      );
       if (stage.organ) assert.ok(target);
       if (stage.interior) assert.equal(target, undefined);
       const { pin } = bodyCue(stage, stages[i + 1]);

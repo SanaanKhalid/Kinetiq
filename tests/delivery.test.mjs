@@ -112,7 +112,9 @@ test("Semaglutide routes have different absorption chapters and share the recept
   assert.match(a[1].caption, /SNAC/);
   assert.ok(!tabletModel(oral));
   assert.equal(b[0].site, "Upper arm");
-  assert.deepEqual(a.slice(2), b.slice(1));
+  assert.deepEqual(a.slice(2, -1), b.slice(1, -1));
+  assert.equal(a.at(-1).target.target, b.at(-1).target.target);
+  assert.notEqual(a.at(-1).target.source, b.at(-1).target.source);
   assert.equal(a[3].interior, "receptor");
   assert.equal(variants(guide("Tirzepatide"), lib).has("Oral Pill"), false);
 });

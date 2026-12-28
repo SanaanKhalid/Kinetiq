@@ -35,8 +35,16 @@ https://clinicaltables.nlm.nih.gov/apidoc/rxterms/v3/doc.html
 https://lhncbc.nlm.nih.gov/RxNav/RxTermsAPI.html
 Medical references are linked per entry and evidence note. Product names are used for identification and search. Their owners retain their rights.
 
-Health conditions
-Kinetiq indexes selected terms and section names in the U.S. Food and Drug Administration's openFDA drug labeling export of December 25, 2026. Written educational summaries link to named DailyMed labels. The FDA has not validated this review. Do not use openFDA to make medical decisions.
+Molecular mechanism data
+ChEMBL release 37, EMBL-EBI, 2026. Retrieved via ChEMBL Web Services.
+https://www.ebi.ac.uk/chembl/
+https://www.ebi.ac.uk/chembl/api/data/
+The ChEMBL adaptation in data/mechanisms.json is distributed under Creative Commons Attribution-ShareAlike 3.0 Unported.
+https://creativecommons.org/licenses/by-sa/3.0/
+Kinetiq selected referenced direct mechanism records, normalized action names, and indexed matched active substances by RxNorm identifier. The animations are illustrative. EMBL-EBI does not endorse this application.
+
+Health conditions and drug journeys
+Kinetiq indexes selected terms, section names, short clinical pharmacology excerpts and Drug Facts purpose phrases in the U.S. Food and Drug Administration's openFDA drug labeling export of December 25, 2026. Written educational summaries link to named DailyMed labels. The FDA has not validated this review. Do not use openFDA to make medical decisions.
 https://open.fda.gov/apis/drug/label/download/
 https://open.fda.gov/terms/
 

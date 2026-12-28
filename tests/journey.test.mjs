@@ -10,7 +10,7 @@ import drugs, {
   modelRates,
 } from "../src/science.ts";
 import { directoryDrug, routeView, tabletModel } from "../src/atlas.ts";
-import { journey, locate, oralForm } from "../src/journey.ts";
+import { journey, routeJourney, locate, oralForm } from "../src/journey.ts";
 
 const library = JSON.parse(
   readFileSync(new URL("../public/data/library.json", import.meta.url)),
@@ -25,13 +25,13 @@ const product = (name, form) => {
 };
 
 test("A swallowed example changes scale, then follows the drug, not an intact tablet", () => {
-  const stages = journey(openingExample.drug);
+  const stages = routeJourney(openingExample.drug);
   assert.deepEqual(
     stages.map((s) => s.interior ?? s.organ),
     ["passage", "gastric", "villi", "Liver", "vessel", "Brain", "Kidneys"],
   );
   const tylenol = product("TYLENOL (Oral Pill)", "Oral Tablet");
-  assert.deepEqual(journey(tabletModel(tylenol).drug), stages);
+  assert.deepEqual(routeJourney(tabletModel(tylenol).drug), stages);
   assert.equal(oralForm(guide("Omeprazole")), "capsule");
   assert.equal(
     oralForm(product("TYLENOL (Oral Liquid)", "Oral Suspension")),
@@ -68,7 +68,7 @@ test("Guided peptide scenes bypass swallowing, including matching directory inje
     assert.ok(scenes.some((s) => s.organ === "Pancreas"));
     assert.ok(!scenes.some((s) => s.interior === "passage"));
   }
-  const research = journey(guide("Retatrutide"), library, "Thigh");
+  const research = routeJourney(guide("Retatrutide"), "Thigh");
   assert.equal(research[0].site, "Thigh");
   assert.match(research[0].caption, /investigational/i);
   assert.deepEqual(
@@ -84,7 +84,7 @@ test("All product options have a finite journey and unsupported routes do not in
     for (const row of term[3]) {
       const drug = directoryDrug(term, row),
         route = routeView(drug.selection);
-      const stages = journey(drug, library);
+      const stages = routeJourney(drug);
       assert.ok(stages.length);
       for (const s of stages) {
         assert.ok(s.seconds > 0 && Number.isFinite(s.seconds));
@@ -137,7 +137,7 @@ test("Curve export matches the model, including delayed and repeated examples", 
 });
 
 test("Whole-body locations stay synchronized with oral and injectable chapters", () => {
-  const oral = journey(openingExample.drug);
+  const oral = routeJourney(openingExample.drug);
   const labels = (stages) =>
     stages.map((stage, i) => bodyCue(stage, stages[i + 1]).label);
   assert.deepEqual(labels(oral), [
@@ -154,7 +154,7 @@ test("Whole-body locations stay synchronized with oral and injectable chapters",
   );
   const drug = directoryDrug(trulicity, trulicity[3][0]);
   for (const region of ["Upper arm", "Thigh", "Abdomen"]) {
-    const stages = journey(drug, library, region);
+    const stages = routeJourney(drug, region);
     assert.deepEqual(labels(stages), [
       region,
       "Circulation",
@@ -173,14 +173,14 @@ test("Whole-body locations stay synchronized with oral and injectable chapters",
   }
 });
 
-test("Whole-body cues keep unspecified locations and ingredient chapters unpinned", () => {
+test("Whole-body cues keep unspecified locations and dose events unpinned", () => {
   let checked = 0;
   for (const term of library.terms) {
     for (const row of term[3]) {
       const drug = directoryDrug(term, row);
       const route = routeView(drug.selection);
       checked++;
-      const stages = journey(drug, library);
+      const stages = routeJourney(drug);
       for (const [index, stage] of stages.entries()) {
         const cue = bodyCue(stage, stages[index + 1]);
         if (

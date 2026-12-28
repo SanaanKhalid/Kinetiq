@@ -120,9 +120,9 @@ export function RememberModel({
             ? complete
               ? editing
                 ? "Saved in this browser. Apply profile to save edits. Turn off to delete the saved copy."
-                : "Saved in this browser, including race and health conditions. Turn off to delete."
-              : "Complete the measurements to save this profile, including race and health conditions."
-            : "Save this profile, including race and health conditions, in this browser. Only use on a private device.")}
+                : "Saved in this browser, including race, conditions and notes. Turn off to delete."
+              : "Complete the measurements to save this profile, including race, conditions and notes."
+            : "Save this profile, including race, conditions and notes, in this browser. Only use on a private device.")}
       </small>
     </div>
   );

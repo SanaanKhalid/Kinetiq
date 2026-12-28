@@ -1,3 +1,4 @@
+import { compoundUrl } from "./targetSites";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   Box,
@@ -106,6 +107,14 @@ function startOf(stages: Stage[], index: number) {
   return stages.slice(0, index).reduce((sum, s) => sum + s.seconds, 0);
 }
 function preview(stage: Stage, shape: string) {
+  if (
+    stage.diagram === "plasma" ||
+    stage.target?.organ === "Arteries" ||
+    stage.target?.organ === "Veins"
+  )
+    return "Bloodstream";
+  if (stage.target) return stage.target.organ ?? "Particles";
+  if (stage.diagram) return "Particles";
   if (stage.organ) return stage.organ;
   switch (stage.interior) {
     case "receptor":
@@ -158,32 +167,55 @@ export function Body(props: Props) {
     oral,
     directory,
   } = props;
+  const product = list[index].drug;
   const stages = useMemo(
-    () => journey(drug, props.library, props.site),
-    [drug, props.library, props.site],
+    () => journey(product, props.library, props.site),
+    [product, props.library, props.site],
   );
   const total = startOf(stages, stages.length);
   const touring = seconds !== null;
   const shot = locate(stages, seconds ?? 0);
-  const { reports, explore } = useHealth();
+  const { reports, explore, risks, advanced } = useHealth();
+  const pairs = risks[index];
   const checks = reports[index];
   const warningOrgans = useMemo(
     () =>
-      checks.flatMap(({ condition, kind }) =>
-        kind === "warning" && condition.organ ? [condition.organ] : [],
+      Array.from(
+        new Set([
+          ...checks.flatMap(({ riskOrgan, kind }) =>
+            kind === "warning" && riskOrgan ? [riskOrgan] : [],
+          ),
+          ...pairs.map((r) => r.organ),
+        ]),
       ),
-    [checks],
+    [checks, pairs],
   );
   const stageCue = useMemo(
-    () => bodyCue(stages[shot.index], stages[shot.index + 1]),
-    [stages, shot.index],
+    () =>
+      bodyCue(stages[shot.index], stages[shot.index + 1], props.profile.sex),
+    [stages, shot.index, props.profile.sex],
   );
   const body = touring && whole ? stageCue : null;
-  const related = checks.find(
-    ({ condition: { organ } }) =>
-      organ && (touring ? stageCue.targets.includes(organ) : organ === focus),
-  );
+  const related = checks.find(({ riskOrgan, condition }) => {
+    const organ = riskOrgan ?? condition.organ;
+    return (
+      organ && (touring ? stageCue.targets.includes(organ) : organ === focus)
+    );
+  });
   const warning = related?.kind === "warning" ? related : undefined;
+  const pairRisk = pairs.find((r) =>
+    touring ? stageCue.targets.includes(r.organ) : r.organ === focus,
+  );
+  const target = shot.stage.target;
+  const ref = target ?? shot.stage.reference;
+  const diagram = shot.stage.diagram;
+  const sourceKind =
+    target?.level ??
+    (["In the body", "Label mechanism"].includes(shot.stage.title)
+      ? "Label excerpt"
+      : ref?.citation.startsWith("DailyMed")
+        ? "Label context"
+        : "Illustration");
   const caption =
     body && shot.stage.bodyCaption
       ? shot.stage.bodyCaption
@@ -431,13 +463,33 @@ export function Body(props: Props) {
         <i />
       </div>
       <div className="scene" ref={host}>
+        {!status &&
+          !props.setup &&
+          !minimal &&
+          (body || (!touring && mode === "Anatomy" && !focus)) &&
+          warningOrgans.flatMap((organ) =>
+            (organ === "Kidneys" || organ === "Lungs"
+              ? ["first", "other"]
+              : ["first"]
+            ).map((side) => (
+              <i
+                key={organ + side}
+                className="riskBeacon"
+                data-risk={organ}
+                data-side={side}
+                aria-hidden="true"
+              />
+            )),
+          )}
         {status ? (
           <div className="status">{status}</div>
         ) : body ? (
           <>
             {body.label && (
               <div
-                className={"journeyPin" + (warning ? " conditionPin" : "")}
+                className={
+                  "journeyPin" + (warning || pairRisk ? " conditionPin" : "")
+                }
                 aria-hidden="true"
               >
                 <span>{body.label}</span>
@@ -500,9 +552,7 @@ export function Body(props: Props) {
               key={s}
               data-point={s}
               data-warning={warningOrgans.includes(s) || undefined}
-              title={
-                warningOrgans.includes(s) ? "Label warning · " + s : undefined
-              }
+              title={warningOrgans.includes(s) ? "Risk area · " + s : undefined}
               disabled={!!props.setup}
               onClick={() => props.select(s)}
             >
@@ -526,15 +576,18 @@ export function Body(props: Props) {
               {focus ? (
                 <>
                   <div className="eyebrow">
-                    {warning
-                      ? "Label warning · " + warning.condition.name
-                      : focusCaption
-                        ? brand
-                        : "Anatomy atlas"}
+                    {pairRisk
+                      ? "Interaction · " + pairRisk.pair
+                      : warning
+                        ? "Label warning · " + warning.condition.name
+                        : focusCaption
+                          ? brand
+                          : "Anatomy atlas"}
                   </div>
                   <h1 className={focus.length > 8 ? "medium" : ""}>{focus}</h1>
                   <p>
-                    {warning?.message ??
+                    {pairRisk?.note ??
+                      warning?.message ??
                       focusCaption ??
                       "Drag to rotate the model. Zoom in to explore finer details."}
                   </p>
@@ -599,7 +652,7 @@ export function Body(props: Props) {
               )}
             </div>
           )}
-          {simple && !expanded && checks.length > 0 && (
+          {simple && !expanded && (checks.length > 0 || pairs.length > 0) && (
             <ConditionButton variant="compact" active={related} />
           )}
           <div className={"organPicker" + (focus ? " focused" : "")}>
@@ -857,10 +910,15 @@ export function Body(props: Props) {
             />
           )}
           <div
-            className={"narration" + (caption.length > 200 ? " extended" : "")}
+            key={shot.index}
+            className={
+              "narration" +
+              (caption.length > 200 ? " extended" : "") +
+              (ref ? " drugStory" : "")
+            }
           >
             <div aria-live="polite" key={shot.index}>
-              {checks.length > 0 && (
+              {(checks.length > 0 || pairs.length > 0) && (
                 <ConditionButton
                   variant="stage"
                   active={related}
@@ -884,20 +942,67 @@ export function Body(props: Props) {
                     shot.stage.route === "Airways") && (
                     <span className="tissueName">{tissueNames[detail]}</span>
                   )}
-                {body && !body.pin && !shot.stage.declining && (
-                  <span className="timelineOnly">
-                    <i
-                      style={{
-                        opacity: reduced
-                          ? 1
-                          : 0.7 + 0.3 * Math.cos(shot.progress * 8 * Math.PI),
-                      }}
-                    />
-                    Timeline only
-                  </span>
-                )}
+                {body &&
+                  !body.pin &&
+                  !body.targets.length &&
+                  !shot.stage.declining && (
+                    <span className="timelineOnly">
+                      <i
+                        style={{
+                          opacity: reduced
+                            ? 1
+                            : 0.7 + 0.3 * Math.cos(shot.progress * 8 * Math.PI),
+                        }}
+                      />
+                      {target?.level === "Mechanism"
+                        ? "No single site mapped"
+                        : "Timeline only"}
+                    </span>
+                  )}
               </div>
               <h1>{shot.stage.title}</h1>
+              {target && (
+                <div className="targetSummary">
+                  <strong>{target.names}</strong>
+                  {target.componentSites?.length ? (
+                    <div className="componentTargets">
+                      {target.componentSites.map((c) => (
+                        <div key={c.name}>
+                          <button
+                            onClick={() => {
+                              const i = stages.findIndex(
+                                (s) => s.target?.names === c.name,
+                              );
+                              if (i !== -1) seek(startOf(stages, i));
+                            }}
+                          >
+                            View {c.name} ↗
+                          </button>{" "}
+                          · {c.target}
+                          <br />
+                          {c.site}
+                        </div>
+                      ))}
+                      {target.partial && (
+                        <div>Other sites remain unconfirmed.</div>
+                      )}
+                    </div>
+                  ) : (
+                    <dl>
+                      <dt>
+                        {target.className
+                          ? "Class"
+                          : target.records
+                            ? "Example target"
+                            : "Target"}
+                      </dt>
+                      <dd>{target.className ?? target.target}</dd>
+                      <dt>Site</dt>
+                      <dd>{target.where}</dd>
+                    </dl>
+                  )}
+                </div>
+              )}
               {shot.stage.site && (
                 <span className="siteReadout">
                   {shot.stage.site} ·{" "}
@@ -912,6 +1017,86 @@ export function Body(props: Props) {
                 )}
                 {caption}
               </p>
+              {body && diagram && !body.pin && (
+                <button
+                  className="seeTarget"
+                  onClick={() => setCamera("cinematic")}
+                >
+                  <ScanLine size={16} /> See close-up
+                </button>
+              )}
+              {target?.records && (
+                <details
+                  className="labelDetail"
+                  key={target.names}
+                  onToggle={(e) => {
+                    if (e.currentTarget.open) run(false);
+                  }}
+                >
+                  <summary>Molecular targets ({target.records.length})</summary>
+                  {target.records.map(([name, action, id, compound]) => (
+                    <p key={id + action + name}>
+                      <a
+                        href={compoundUrl(compound)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        {name} ↗
+                      </a>{" "}
+                      · {action}
+                    </p>
+                  ))}
+                  <p>
+                    These are examples from ChEMBL. The first entry is shown.
+                    Order does not indicate importance or relevance to a
+                    specific use.
+                  </p>
+                </details>
+              )}
+              {advanced && target?.details && (
+                <details
+                  className="labelDetail"
+                  onToggle={(e) => {
+                    if (e.currentTarget.open) run(false);
+                  }}
+                >
+                  <summary>Product evidence</summary>
+                  {target.details.excerpt && (
+                    <p>Product label · “{target.details.excerpt}”</p>
+                  )}
+                  {target.details.terms && (
+                    <p>FDA mechanism terms · {target.details.terms}</p>
+                  )}
+                  {target.details.sections && (
+                    <p>Label sections · {target.details.sections}</p>
+                  )}
+                  {target.details.source && (
+                    <a
+                      href={target.details.source}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Product label · v{target.details.version} ↗
+                    </a>
+                  )}
+                </details>
+              )}
+              {ref && (
+                <div className="actionSource">
+                  <span>
+                    {sourceKind}
+                    {diagram && !body ? " · Schematic" : ""}
+                    {target?.penile && !body ? " · Cross-section" : ""}
+                  </span>
+                  <a
+                    href={ref.source}
+                    rel="noopener noreferrer"
+                    target="_blank"
+                  >
+                    {ref.citation} ↗
+                  </a>
+                </div>
+              )}
             </div>
             <small>
               {drug.category === "Investigational"

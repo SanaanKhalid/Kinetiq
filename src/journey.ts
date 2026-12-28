@@ -1,5 +1,5 @@
 import {
-  activeNames,
+  tabletModel,
   routeText,
   routeView,
   type LibraryData,
@@ -14,6 +14,16 @@ import {
   type Region,
 } from "./delivery.ts";
 
+import {
+  addContext,
+  addPath,
+  addSite,
+  addClearance,
+  targetScene,
+} from "./pathways.ts";
+import type { Diagram } from "./targetSites.ts";
+import type { AtlasPart } from "./scene/anatomy.ts";
+import { activeDrug, type ActiveDrug } from "./targets.ts";
 export type Interior =
   | "receptor"
   | "passage"
@@ -23,6 +33,10 @@ export type Interior =
   | "depot"
   | "suspension";
 export type Stage = {
+  diagram?: Diagram;
+  highlight?: AtlasPart;
+  target?: ActiveDrug;
+  reference?: { source: string; citation: string };
   title: string;
   caption: string;
   bodyCaption?: string;
@@ -57,30 +71,6 @@ export const journeySources = [
   ],
 ] as const;
 
-// Keep ingredient classifications independent of which tissues the camera
-// visits. Class terms do not justify an organ target or exposure curve.
-function ingredientNote(drug: Drug, library: LibraryData) {
-  const names = activeNames(drug, library);
-  if (names.length > 1) {
-    const list = names.slice(0, 3).join(", ");
-    return (
-      "This listing includes " +
-      list +
-      (names.length > 3 ? " and " + (names.length - 3) + " more" : "") +
-      ". Each can behave differently in the body."
-    );
-  }
-  const ref = library.classes.byProduct[drug.selection!.product[0]]?.[0];
-  const row = ref && library.classes.rows[ref[0]];
-  const mechanism = row?.[4][0];
-  const category = row?.[3][0];
-  const note = mechanism
-    ? "The FDA mechanism term is “" + mechanism + "”."
-    : category
-      ? "Its FDA class is “" + category + "”."
-      : "The timing and extent of its effects depend on the formulation.";
-  return "The listed ingredient is " + names[0] + ". " + note;
-}
 function peptideStages(
   name: string,
   site: Region | undefined,
@@ -245,11 +235,7 @@ function peptideStages(
   return stages;
 }
 
-export function journey(
-  drug: Drug,
-  library?: LibraryData,
-  site: Region = "Abdomen",
-): Stage[] {
+export function routeJourney(drug: Drug, site: Region = "Abdomen"): Stage[] {
   const peptide = peptideName(drug);
   if (peptide || selectableSite(drug))
     return peptideStages(
@@ -257,21 +243,82 @@ export function journey(
       inject(drug) ? site : undefined,
       insulinPair(drug)?.[1],
     );
-  const route = routeStages(drug);
-  if (!drug.selection || !library) return route;
-  const caption = ingredientNote(drug, library);
-  if (route[0].interior === "suspension") {
-    route[0].caption += " " + caption;
-    route[0].seconds = 13;
-  } else {
-    route.push({
-      title: "Ingredients",
-      interior: "suspension",
-      seconds: 10,
-      caption,
+  return routeStages(drug);
+}
+
+export function journey(
+  drug: Drug,
+  library?: LibraryData,
+  site: Region = "Abdomen",
+): Stage[] {
+  const example = tabletModel(drug)?.drug ?? drug;
+  const stages = routeJourney(example, site);
+  const { target, components, kinetics, mechanism, ref } = activeDrug(
+    drug,
+    library,
+  );
+  const paths = drug.selection
+    ? (library?.actions?.paths?.[drug.selection.product[0]] ?? [])
+    : [];
+  const directory =
+    example.selection && !selectableSite(drug) && !peptideName(drug);
+  if (directory) {
+    addPath(stages, drug, paths, ref);
+    if (
+      kinetics &&
+      !paths.some((key) =>
+        ["liver", "uptake", "transformation", "binding", "urine"].includes(key),
+      ) &&
+      target.effect !== "“" + kinetics + "”"
+    )
+      stages.push({
+        title: "In the body",
+        interior: "suspension",
+        seconds: 10,
+        caption: "“" + kinetics + "”",
+        reference: ref,
+      });
+    addSite(stages, target);
+    if (!target.organ && !target.region && !target.penile)
+      addContext(stages, target);
+    if (
+      ref &&
+      mechanism &&
+      (target.level === "Mechanism" || target.level === "Example") &&
+      !target.componentSites &&
+      !target.organ &&
+      !target.penile &&
+      !target.region
+    ) {
+      stages.push({
+        title: "Label mechanism",
+        caption: "“" + mechanism + "”",
+        seconds: 9,
+        reference: ref,
+        interior: "suspension",
+      });
+    }
+  }
+  // Separate examples for supported components. Never assign one
+  // component’s effect to every substance in a combination.
+  for (const [i, t] of components.entries()) {
+    stages.push({
+      title: "Drug " + (i + 1),
+      target: t,
+      seconds: 9,
+      caption: t.effect,
+      ...targetScene(t),
     });
   }
-  return route;
+  if (directory) addClearance(stages, paths, ref);
+  stages.push({
+    title: "Active drug",
+    target,
+    seconds: 12,
+    ...targetScene(target),
+    caption: target.effect,
+  });
+  return stages;
 }
 function routeStages(drug: Drug): Stage[] {
   if (drug.selection) {

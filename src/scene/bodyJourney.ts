@@ -27,7 +27,41 @@ export type BodyCue = {
   label?: string;
 };
 
-export function bodyCue(stage: Stage, next?: Stage): BodyCue {
+export function bodyCue(stage: Stage, next?: Stage, sex?: string): BodyCue {
+  if (stage.target?.componentSites) {
+    const targets = new Set(
+      stage.target.componentSites.flatMap((c) => (c.organ ? [c.organ] : [])),
+    );
+    return { targets: [...targets] };
+  }
+  if (stage.target?.diagram === "plasma") {
+    return { targets: ["Veins", "Arteries"], label: "Blood" };
+  }
+  if (stage.target?.penile)
+    return sex === "Female"
+      ? { targets: [] }
+      : {
+          targets: [],
+          pin: [0, 0.815, 0.107],
+          label: "Penis · erectile tissue",
+        };
+  if (stage.target?.region)
+    return {
+      targets: [],
+      pin: markersByRoute[stage.target.region],
+      label: stage.target.region,
+    };
+  const part = stage.target?.organ ?? stage.highlight;
+  if (part === "Lungs")
+    return {
+      targets: [part],
+      pin: [0.096, 1.325, 0.023],
+      label: "Pulmonary vessels",
+    };
+  if (part === "Airways")
+    return { targets: [part], pin: [0, 1.354, -0.01], label: part };
+  if (part && part !== "Gallbladder" && part !== "Veins" && part !== "Spleen")
+    return { targets: [part], pin: part, label: part };
   if (stage.site)
     return {
       targets: [],

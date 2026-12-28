@@ -62,6 +62,7 @@ import {
 } from "./Explorer";
 import {
   assess,
+  pairRisks,
   hasEvidence,
   drugKey,
   guidedMatch,
@@ -199,6 +200,7 @@ function ProfileEditor({
 }) {
   const [draft, edit] = useState(value);
   const change = (values: Partial<Profile>) => edit({ ...draft, ...values });
+  const [fields, setFields] = useState<Record<string, string>>({});
   return (
     <form
       onSubmit={(e) => {
@@ -225,7 +227,22 @@ function ProfileEditor({
           <label>
             {title}
             <strong>
-              {draft[key]} {unit}
+              <input
+                type="number"
+                aria-label={title + " in " + unit}
+                required
+                min={min}
+                max={max}
+                step={key === "age" ? 1 : 0.1}
+                value={fields[key] ?? draft[key]}
+                onChange={(e) => {
+                  const value = e.currentTarget.value;
+                  setFields({ ...fields, [key]: value });
+                  if (e.currentTarget.validity.valid)
+                    change({ [key]: Number(value) });
+                }}
+              />{" "}
+              {unit}
             </strong>
           </label>
           <input
@@ -235,7 +252,10 @@ function ProfileEditor({
             max={max}
             step={key === "age" ? 1 : 0.1}
             value={draft[key]}
-            onChange={(e) => change({ [key]: Number(e.target.value) })}
+            onChange={(e) => {
+              setFields({ ...fields, [key]: e.target.value });
+              change({ [key]: Number(e.target.value) });
+            }}
           />
         </div>
       ))}
@@ -260,8 +280,8 @@ function ProfileEditor({
       <ConditionButton draft={draft} change={edit} />
       <RememberModel memory={memory} editing />
       <p>
-        Choose skin tone independently of race. Height and weight adjust
-        proportions. Age changes posture. These settings have no effect on the
+        Height sets the upright scale. Weight approximates body shape and age
+        adjusts posture. This is an illustration. Profile settings do not change
         drug curves.
       </p>
       <button className="primary">Apply profile</button>
@@ -1201,7 +1221,12 @@ function App() {
                 </p>
               )}
             </section>
-            {profile.conditions.length > 0 && (
+            {(profile.conditions.length > 0 ||
+              interactions.some(
+                (p) =>
+                  (p.first === drug || p.second === drug) &&
+                  pairRisks(p).length,
+              )) && (
               <section>
                 <h2>Condition review</h2>
                 <ConditionButton variant="insights" />
@@ -1781,6 +1806,8 @@ function App() {
   );
   return (
     <HealthProvider
+      advanced={advanced}
+      interactions={interactions}
       profile={profile}
       save={model.save}
       list={list}

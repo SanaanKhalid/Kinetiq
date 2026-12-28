@@ -208,6 +208,6 @@ test("Each product and guided journey returns one explicit result per condition"
     for (const product of t[3]) {
       if (review(directoryDrug(t, product))) withWarning++;
     }
-  assert.equal(withWarning, 346);
-  assert.equal(drugs.filter(review).length, 15);
+  assert.equal(withWarning, 349);
+  assert.equal(drugs.filter(review).length, 16);
 });

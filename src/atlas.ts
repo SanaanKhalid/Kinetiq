@@ -1,3 +1,4 @@
+import type { AtlasPart } from "./scene/anatomy.ts";
 import drugs, { type Drug, type Entry, pairs, label } from "./science.ts";
 
 export type Product = [
@@ -22,6 +23,8 @@ export type ClassRow = [
   physiology: string[],
 ];
 export type LibraryData = {
+  mechanisms?: import("./targetSites.ts").Mechanisms;
+  actions?: import("./targets.ts").ActionData;
   classes: {
     rows: ClassRow[];
     byProduct: Record<string, [row: number, labelPosition: number][]>;
@@ -230,8 +233,14 @@ export function tabletModel(d: Drug) {
     (g.unit === "mcg" ? 1 : 1000);
   if (g.doses.includes(amount)) return { drug: g, dose: amount };
 }
-type Citation = { note: string; source: string };
-type Group = [left: string[], right: string[], source: string, note: string];
+type Citation = { note: string; source: string; organ?: AtlasPart };
+type Group = [
+  left: string[],
+  right: string[],
+  source: string,
+  note: string,
+  organ?: AtlasPart,
+];
 const list = (s: string) => s.split("|");
 const ssri = list(
   "sertraline|fluoxetine|paroxetine|fluvoxamine|citalopram|escitalopram",
@@ -289,6 +298,7 @@ const rules: Group[] = [
     nsaids,
     "https://pubmed.ncbi.nlm.nih.gov/36526813/",
     "A meta-analysis found more gastrointestinal bleeding during combined SSRI and NSAID use than with either class alone.",
+    "Stomach",
   ],
   [
     ssri,
@@ -307,30 +317,35 @@ const rules: Group[] = [
     benzos,
     "https://www.fda.gov/drugs/drug-safety-and-availability/fda-requiring-boxed-warning-updated-improve-safe-use-benzodiazepine-drug-class",
     "The FDA warns that opioids and benzodiazepines together can severely slow breathing and may be fatal.",
+    "Lungs",
   ],
   [
     opioids,
     ["gabapentin", "pregabalin"],
     "https://www.fda.gov/safety/medical-product-safety-information/neurontin-gralise-horizant-gabapentin-and-lyrica-lyrica-cr-pregabalin-drug-safety-communication",
     "Opioids can increase the risk of serious breathing problems with gabapentin or pregabalin.",
+    "Lungs",
   ],
   [
     ["nitroglycerin"],
     pde,
     label("5265648f-3062-48a2-a4e3-fea1207807a8"),
     "Sublingual nitroglycerin labeling contraindicates use with PDE5 inhibitors because blood pressure can drop severely.",
+    "Arteries",
   ],
   [
     ["isosorbide dinitrate"],
     pde,
     label("829ed058-333f-453c-9f0e-9202e03acf97"),
     "Isosorbide dinitrate labeling warns against this combination because of severe drops in blood pressure.",
+    "Arteries",
   ],
   [
     ["warfarin"],
     ["ibuprofen"],
     label("408c977c-2cf7-4175-877d-d221ed49248a"),
     "Warfarin and oral ibuprofen together increase gastrointestinal bleeding risk.",
+    "Stomach",
   ],
   [
     ["sertraline"],
@@ -357,6 +372,7 @@ const rules: Group[] = [
     ),
     nap,
     "Naproxen can reduce the blood pressure effect of ACE inhibitors or ARBs. Kidney risk can rise in susceptible people.",
+    "Kidneys",
   ],
   [
     ["tramadol"],
@@ -381,6 +397,7 @@ const rules: Group[] = [
     nsaids,
     lis,
     "NSAIDs can weaken the blood pressure effect of lisinopril and affect kidney function in susceptible people.",
+    "Kidneys",
   ],
   [
     ["metformin"],
@@ -393,6 +410,7 @@ const rules: Group[] = [
     list("ranolazine|vandetanib|dolutegravir|cimetidine"),
     met,
     "Reduced kidney clearance can increase metformin exposure and the risk of lactic acidosis.",
+    "Kidneys",
   ],
   [
     ["semaglutide"],
@@ -414,13 +432,13 @@ const rules: Group[] = [
   ],
 ];
 export const us = new Map<string, Citation[]>();
-for (const [a, b, source, note] of rules)
+for (const [a, b, source, note, organ] of rules)
   for (const x of a)
     for (const y of b) {
       const key = pairKey(x, y);
       const refs = us.get(key) ?? [];
       if (!refs.some((r) => r.source === source && r.note === note))
-        refs.push({ source, note });
+        refs.push({ source, note, organ });
       us.set(key, refs);
     }
 export type Match = {
@@ -513,4 +531,52 @@ export function searchTerms(data: LibraryData, query: string) {
           ? 2
           : 3;
   return q ? result.sort((a, b) => rank(a) - rank(b)) : result;
+}
+
+// Organ illustrations require an explicit sourced effect. A co-mention,
+// interaction topic or metabolic pathway alone is never enough.
+export type PairRisk = {
+  organ: AtlasPart;
+  source: string;
+  note: string;
+  pair: string;
+};
+export function pairRisks(p: Assessment) {
+  const risks: PairRisk[] = [];
+  const route = (d: Drug) => d.selection?.route ?? "Oral Pill";
+  const systemic = [p.first, p.second].every((d) =>
+    /^(Oral Pill|Oral Liquid|Sublingual.*|Injectable)$/.test(route(d)),
+  );
+  if (!systemic) return risks;
+  if (p.shared.some((n) => n.toLowerCase() === "acetaminophen"))
+    risks.push({
+      pair: p.first.name + " + " + p.second.name,
+      organ: "Liver",
+      source: label("201b860d-dc3c-4380-affa-e757bf2103cf"),
+      note: "Both products contain acetaminophen. Taking multiple acetaminophen products can cause severe liver damage.",
+    });
+  for (const m of p.matches) {
+    const nitro = [m.left, m.right].findIndex(
+      (n) => n.toLowerCase() === "nitroglycerin",
+    );
+    if (
+      nitro >= 0 &&
+      !route(nitro === 0 ? p.first : p.second).startsWith("Sublingual")
+    )
+      continue;
+    for (const c of m.citations) {
+      if (!c.organ || risks.some((r) => r.note === c.note)) continue;
+      if (
+        c.organ === "Stomach" &&
+        [p.first, p.second].some((d) => !route(d).startsWith("Oral"))
+      )
+        continue;
+      risks.push({
+        ...c,
+        organ: c.organ,
+        pair: [m.left, m.right].sort().join(" + "),
+      });
+    }
+  }
+  return risks;
 }

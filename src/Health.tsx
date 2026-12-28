@@ -1,3 +1,4 @@
+import { pairRisks, type Assessment, type PairRisk } from "./atlas";
 import {
   createContext,
   useContext,
@@ -26,6 +27,8 @@ import type { Entry, Profile } from "./science";
 import { atlasParts, type AtlasPart } from "./scene/anatomy";
 import {
   reviewDrug,
+  statusOptions,
+  severityOptions,
   searchConditions,
   type Condition,
   type ConditionData,
@@ -41,6 +44,8 @@ type Context = {
   data?: ConditionData | null;
   images: Record<string, string>;
   reports: Finding[][];
+  risks: PairRisk[][];
+  advanced: boolean;
   open: () => void;
   retry: () => void;
   explore?: Explore;
@@ -49,6 +54,8 @@ const Health = createContext<Context | null>(null);
 export const useHealth = () => useContext(Health)!;
 
 export function HealthProvider({
+  interactions,
+  advanced,
   profile,
   save,
   list,
@@ -60,7 +67,12 @@ export function HealthProvider({
 }: Pick<
   Context,
   "profile" | "save" | "list" | "index" | "images" | "explore"
-> & { pause: () => void; children: ReactNode }) {
+> & {
+  interactions: Assessment[];
+  advanced: boolean;
+  pause: () => void;
+  children: ReactNode;
+}) {
   const [data, setData] = useState<ConditionData | null>();
   const [request, load] = useState(() => (profile.conditions.length ? 1 : 0));
   useEffect(() => {
@@ -90,6 +102,15 @@ export function HealthProvider({
     () => list.map((e) => reviewDrug(e.drug, profile.conditions, data)),
     [profile.conditions, list, data],
   );
+  const risks = useMemo(
+    () =>
+      list.map(({ drug }) =>
+        interactions
+          .filter((p) => p.first === drug || p.second === drug)
+          .flatMap(pairRisks),
+      ),
+    [list, interactions],
+  );
   return (
     <Health.Provider
       value={{
@@ -101,6 +122,8 @@ export function HealthProvider({
         explore,
         data,
         reports,
+        risks,
+        advanced,
         open: () => {
           pause();
           if (!request) load(1);
@@ -125,6 +148,7 @@ function FindingCard({
   inspect?: () => void;
   changed: boolean;
 }) {
+  const { advanced } = useHealth();
   const { condition, kind, headline, message, source, citation } = item;
   const Icon =
     kind === "warning" ? TriangleAlert : kind === "reference" ? BookOpen : Info;
@@ -136,6 +160,9 @@ function FindingCard({
       </span>
       <h4>{condition.name}</h4>
       <p>{message}</p>
+      {advanced && item.evidence && (
+        <div className="sourceContext">Label match · {item.evidence}</div>
+      )}
       <div className="findingLinks">
         {source && (
           <a href={source} rel="noopener noreferrer" target="_blank">
@@ -156,7 +183,8 @@ function FindingCard({
         {inspect && (
           <button type="button" onClick={inspect}>
             <ScanHeart size={14} />
-            {changed ? "Save & view" : "View"} {condition.organ} in 3D
+            {changed ? "Save & view" : "View"}{" "}
+            {item.riskOrgan ?? condition.organ} in 3D
           </button>
         )}
       </div>
@@ -179,8 +207,11 @@ function HealthSheet({
   initialReview: boolean;
   inspect?: Explore;
 }) {
-  const { list, index, images, data, explore, retry } = useHealth();
+  const { list, index, images, data, explore, retry, advanced, risks } =
+    useHealth();
   const [draft, choose] = useState(selected);
+  const update = (id: string, patch: Partial<Condition>) =>
+    choose((prev) => prev.map((c) => (c.id === id ? { ...c, ...patch } : c)));
   const [query, search] = useState("");
   const [part, region] = useState<AtlasPart | "">("");
   const [review, showReview] = useState(initialReview);
@@ -192,6 +223,7 @@ function HealthSheet({
   );
   const all = reports.flat();
   const warnings = all.filter((r) => r.kind === "warning").length;
+  const alerts = warnings + risks[index].length;
   const refs = all.filter((r) => r.kind === "reference").length;
   const present = (c: Condition) => draft.some((d) => d.id === c.id);
   const toggle = (c: Condition) =>
@@ -255,7 +287,7 @@ function HealthSheet({
             aria-pressed={review}
             onClick={() => showReview(true)}
           >
-            Medication review{warnings > 0 && <b>{warnings}</b>}
+            Medication review{alerts > 0 && <b>{alerts}</b>}
           </button>
         </div>
         <div className="healthPanels">
@@ -355,10 +387,120 @@ function HealthSheet({
               Medication review
             </div>
             <p className="healthNotice">
-              Amber highlights mark label warnings. They cannot predict damage
-              or confirm safety. Review your exact product with a clinician or
-              pharmacist before changing a medicine.
+              Amber marks a potential risk or affected function. Highlights
+              cannot predict damage or confirm safety. Review your exact product
+              with a clinician or pharmacist before changing a medicine.
             </p>
+            {advanced && draft.length > 0 && (
+              <section className="conditionHistory">
+                <h3>Patient history</h3>
+                <p>
+                  For context only. These details do not change the label checks
+                  or drug curves.
+                </p>
+                {draft.map((c) => (
+                  <details key={c.id}>
+                    <summary>
+                      {c.name}
+                      <span>
+                        {[c.status, c.severity].filter(Boolean).join(" · ") ||
+                          "Add details"}
+                      </span>
+                    </summary>
+                    <div>
+                      <label>
+                        Status
+                        <select
+                          aria-label="Status"
+                          value={c.status ?? ""}
+                          onChange={(e) =>
+                            update(c.id, {
+                              status: statusOptions.find(
+                                (x) => x === e.target.value,
+                              ),
+                            })
+                          }
+                        >
+                          <option value="">Unspecified</option>
+                          {statusOptions.map((v) => (
+                            <option key={v}>{v}</option>
+                          ))}
+                        </select>
+                      </label>
+                      <label>
+                        Severity
+                        <select
+                          aria-label="Severity"
+                          value={c.severity ?? ""}
+                          onChange={(e) =>
+                            update(c.id, {
+                              severity: severityOptions.find(
+                                (x) => x === e.target.value,
+                              ),
+                            })
+                          }
+                        >
+                          <option value="">Unspecified</option>
+                          {severityOptions.map((v) => (
+                            <option key={v}>{v}</option>
+                          ))}
+                        </select>
+                      </label>
+                      <label>
+                        History notes
+                        <textarea
+                          autoComplete="off"
+                          spellCheck={false}
+                          maxLength={180}
+                          rows={2}
+                          value={c.notes ?? ""}
+                          placeholder="Onset, recent changes or relevant history"
+                          onChange={(e) =>
+                            update(c.id, { notes: e.currentTarget.value })
+                          }
+                        />
+                      </label>
+                    </div>
+                  </details>
+                ))}
+              </section>
+            )}
+            {risks[index].length > 0 && (
+              <div className="medFindings">
+                <h3>Drug interactions</h3>
+                {risks[index].map((r, i) => (
+                  <section className="finding" data-kind="warning" key={i}>
+                    <span>
+                      <TriangleAlert size={15} />
+                      Risk area · {r.organ}
+                    </span>
+                    <h4>{r.pair}</h4>
+                    <p>{r.note}</p>
+                    <div className="findingLinks">
+                      <a
+                        href={r.source}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        Read source <ExternalLink size={13} />
+                      </a>
+                      {allowExplore && inspectOrgan && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            apply(draft);
+                            inspectOrgan(index, r.organ);
+                          }}
+                        >
+                          <ScanHeart size={14} />
+                          View {r.organ} in 3D
+                        </button>
+                      )}
+                    </div>
+                  </section>
+                ))}
+              </div>
+            )}
             {data === null && (
               <p>
                 Label index unavailable.{" "}
@@ -397,7 +539,7 @@ function HealthSheet({
                         </small>
                       )}
                       {reports[i].map((item) => {
-                        const organ = item.condition.organ;
+                        const organ = item.riskOrgan ?? item.condition.organ;
                         return (
                           <FindingCard
                             key={item.condition.id}
@@ -483,16 +625,20 @@ export function ConditionButton({
         plan.find((f) => f.kind === "reference"))
       : undefined) ??
     reports[ctx.index][0];
-  const title = !selected.length
-    ? "Add health conditions"
-    : variant === "stage" && !active
-      ? "Condition review"
-      : short || variant === "insights"
-        ? first.condition.name
-        : selected.length > 1
-          ? selected.length + " health conditions"
-          : selected[0].name;
-  const warn = first?.kind === "warning";
+  const pair = ctx.risks[ctx.index]?.[0];
+  const title =
+    pair && !active && variant !== "profile"
+      ? "Interaction · " + pair.organ
+      : !selected.length
+        ? "Add health conditions"
+        : variant === "stage" && !active
+          ? "Condition review"
+          : short || variant === "insights"
+            ? first.condition.name
+            : selected.length > 1
+              ? selected.length + " health conditions"
+              : selected[0].name;
+  const warn = first?.kind === "warning" || (!!pair && variant !== "profile");
   const totalWarnings = plan.filter((f) => f.kind === "warning").length;
   const Icon = warn ? TriangleAlert : HeartPulse;
   return (
@@ -503,7 +649,11 @@ export function ConditionButton({
           "conditionButton health-" + variant + (warn ? " flagged" : "")
         }
         aria-label={
-          selected.length ? "Review health conditions" : "Add health conditions"
+          selected.length
+            ? "Review health conditions"
+            : pair && variant !== "profile"
+              ? "Review interaction risks"
+              : "Add health conditions"
         }
         onClick={() => {
           ctx.open();
@@ -516,23 +666,25 @@ export function ConditionButton({
           <b>{title}</b>
           {!short && (
             <small>
-              {first
-                ? variant === "insights"
-                  ? first.message
-                  : (totalWarnings > 1
-                      ? totalWarnings + " label warnings"
-                      : first.headline) + " · Review medications"
-                : "Optional · Check medications against your profile"}
+              {pair && !active && variant !== "profile"
+                ? pair.note
+                : first
+                  ? variant === "insights"
+                    ? first.message
+                    : (totalWarnings > 1
+                        ? totalWarnings + " label warnings"
+                        : first.headline) + " · Review medications"
+                  : "Optional · Check medications against your profile"}
             </small>
           )}
         </span>
-        {short && first && <small>{first.headline}</small>}
+        {short && first && (!pair || active) && <small>{first.headline}</small>}
         <ChevronRight size={16} />
       </button>
       {editing && (
         <HealthSheet
           selected={selected}
-          initialReview={!!selected.length && !draft}
+          initialReview={(!!selected.length || !!pair) && !draft}
           apply={(conditions) => {
             (change ?? ctx.save)({ ...profile, conditions });
             edit(false);

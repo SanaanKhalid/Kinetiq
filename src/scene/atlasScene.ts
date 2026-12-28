@@ -1,3 +1,6 @@
+import { createDiagrams } from "./targetDiagrams";
+import { createSection } from "./erectile";
+import { profileFit } from "./profileFit";
 import * as T from "three";
 import { AtlasAssets, AtlasShape } from "./atlasAssets";
 import { AtlasQuality } from "./quality";
@@ -82,6 +85,7 @@ export function createScene(
   const parts: Record<string, T.Mesh<T.BufferGeometry, T.ShaderMaterial>> = {};
   const uniforms = {
     strength: { value: 1 },
+    soft: { value: 0 },
     tone: { value: new T.Color() },
     age: { value: 0 },
     solid: { value: false },
@@ -89,6 +93,7 @@ export function createScene(
     bones: { value: false },
   };
   const shell = new T.ShaderMaterial({
+    defines: { BODY_SHELL: 1 },
     vertexShader,
     fragmentShader,
     uniforms,
@@ -98,6 +103,8 @@ export function createScene(
   const skeleton = boneMaterial();
   const lenses = { Male: visor(false), Female: visor(true) };
   anatomy.add(lenses.Male, lenses.Female);
+  let diagrams: ReturnType<typeof createDiagrams> | undefined;
+  let section: ReturnType<typeof createSection> | undefined;
   let interior: ReturnType<typeof createInterior> | undefined;
   let isDead = false;
   const groups: Record<string, T.Group> = {};
@@ -189,8 +196,14 @@ export function createScene(
   function approach(shot: Shot | null) {
     return shot?.stage.interior === "passage" && shot.progress < 0.25;
   }
-  const siteAnchor = (region: Region) =>
-    regionPoint(region, options.profile.sex === "Female");
+  const siteAnchor = (region: Region) => {
+    const v = regionPoint(region, options.profile.sex === "Female");
+    if (region === "Abdomen") {
+      v[2] *= 1 + uniforms.soft.value;
+      v[0] *= 1 + uniforms.soft.value * 0.47;
+    }
+    return v;
+  };
   const pulse = new T.Mesh(
     new T.PlaneGeometry(1, 1),
     new T.ShaderMaterial({
@@ -222,7 +235,11 @@ export function createScene(
   function prepare(approachProgress?: number) {
     const { mode, profile, sites, body } = options;
     const shot = body ? null : options.shot;
-    const focus = body ? null : shot ? shot.stage.organ : options.focus;
+    const focus = body
+      ? null
+      : shot
+        ? (shot.stage.target?.organ ?? shot.stage.organ)
+        : options.focus;
     // Let the surrounding anatomy recede as the camera moves in. After
     // the transition, fully hidden layers cost no vertex or shading work.
     isolated = body
@@ -313,16 +330,16 @@ export function createScene(
             ? 0.115
             : 0.052
         : 0;
+      const caution = !!options.warningOrgans?.includes(name as AtlasPart);
       const opacity =
-        body && body.targets.length && !target
+        body && body.targets.length && !target && !caution
           ? contextAlpha * 0.48
           : target
             ? 1
             : T.MathUtils.lerp(contextAlpha, nearAlpha, isolated);
       obj.material.uniforms.opacity.value = opacity;
-      obj.material.uniforms.caution.value =
-        (!body || target) &&
-        !!options.warningOrgans?.includes(name as AtlasPart);
+      obj.material.uniforms.caution.value = caution;
+      obj.material.uniforms.warningPulse.value = warningPulse;
       obj.material.uniforms.closeUp.value =
         !!focus && target && !quality.economy;
       obj.material.depthWrite = opacity > 0.5;
@@ -348,12 +365,12 @@ export function createScene(
               : 0.028;
       obj.material.uniforms.wave.value = body && target ? progress : -1;
     }
-    const height = profile.height / 175;
-    const width = T.MathUtils.clamp(
-      Math.pow(profile.weight / 75, 0.42) / Math.pow(height, 0.36),
-      0.72,
-      1.53,
+    const boundsBody = shapes.get(bodies[key])!.geometry.boundingBox!;
+    const { width, height, soft } = profileFit(
+      profile,
+      boundsBody.max.y - boundsBody.min.y,
     );
+    uniforms.soft.value = soft;
     anatomy.scale.set(width, height, width);
     const sweep = T.MathUtils.smoothstep(progress, 0, 1);
     const controls = body ? bodyOrbit : orbit;
@@ -415,7 +432,13 @@ export function createScene(
         ((profile.sex === "Female" ? 1.13 : 0.92) * width) / ratio,
       );
     const entering = approach(shot);
-    if (shot && !region && !entering && !reduced.matches) {
+    if (
+      shot &&
+      !shot.stage.target &&
+      !region &&
+      !entering &&
+      !reduced.matches
+    ) {
       if (approachProgress !== undefined) {
         const push = T.MathUtils.smootherstep(approachProgress, 0.18, 1);
         view *= 1 - 0.43 * push;
@@ -481,6 +504,27 @@ export function createScene(
     );
     anatomy.updateMatrixWorld();
     camera.updateMatrixWorld();
+    // Project even posterior risk areas through surrounding tissue.
+    // CSS animates the cue when the WebGL renderer is idle.
+    if (options.warningOrgans?.length && (!options.shot || body)) {
+      host.querySelectorAll<HTMLElement>("[data-risk]").forEach((el) => {
+        const part = el.dataset.risk as AtlasPart;
+        const anchor = anchors[part as keyof typeof anchors];
+        if (anchor) p.fromArray(anchor);
+        else parts[part].geometry.boundingBox!.getCenter(p);
+        if (part === "Lungs") p.x = 0.089;
+        if (el.dataset.side === "other") p.x *= -1;
+        p.applyMatrix4(anatomy.matrixWorld).project(camera);
+        el.style.transform =
+          "translate3d(" +
+          ((1 + p.x) * w) / 2 +
+          "px," +
+          ((1 - p.y) * h) / 2 +
+          "px,0)";
+        el.style.visibility =
+          Math.abs(p.x) > 1 || Math.abs(p.y) > 1 ? "hidden" : "visible";
+      });
+    }
     pulse.visible = !!region || !!body?.pin;
     pulse.material.uniforms.intensity.value = body ? 0.55 : 1;
     if (body) {
@@ -685,7 +729,8 @@ export function createScene(
     el.style.setProperty("--leader", length + "px");
   }
 
-  let chestTime = 0;
+  let chestTime = 0,
+    warningPulse = 0.65;
   let detail: Subject | undefined;
   function animate(now: number) {
     frame = 0;
@@ -693,6 +738,17 @@ export function createScene(
     if (!options || !host.clientWidth || !host.clientHeight) return;
 
     const { shot, body } = options;
+    const alertVisible =
+      options.mode === "Anatomy" &&
+      !options.preview &&
+      !reduced.matches &&
+      !document.hidden &&
+      options.warningOrgans?.some((o) => !options.focus || o === options.focus);
+    warningPulse =
+      alertVisible && (shot || options.movingOrgan || options.active)
+        ? 0.5 - 0.5 * Math.cos((shot ? options.journeyTime : now / 1000) * 3.85)
+        : 0.65;
+
     const dt = last ? Math.min(64, Math.max(0, now - last)) : 1000 / 60;
     const spinning = auto && !shot;
     const moving = (body ? bodyOrbit : orbit).step(
@@ -711,12 +767,17 @@ export function createScene(
     last = frame ? now : 0;
     const entering = approach(shot);
     const tissue = tissueSet(shot?.stage.organ);
-    const world = shot && !body ? microKind(shot.stage) : undefined;
+    const world =
+      shot && !body && !shot.stage.diagram ? microKind(shot.stage) : undefined;
     const cut =
       shot && !body
         ? cameraCut(shot, !!world || !!tissue, options.firstPerson)
         : undefined;
-    const inside = cut && !cut.outside && (shot?.stage.interior ?? tissue);
+    const inside =
+      !shot?.stage.diagram &&
+      cut &&
+      !cut.outside &&
+      (shot?.stage.interior ?? tissue);
     function finish(tissue?: Subject) {
       if (detail !== tissue) {
         detail = tissue;
@@ -766,6 +827,26 @@ export function createScene(
       return;
     }
     micro.suspend();
+    if (!body && shot?.stage.diagram) {
+      diagrams ??= createDiagrams();
+      diagrams.render(
+        renderer,
+        shot.stage.diagram,
+        w / h,
+        shot.progress,
+        look,
+        reduced.matches,
+        options.firstPerson,
+      );
+      finish();
+      return;
+    }
+    if (!body && shot?.stage.target?.penile) {
+      section ??= createSection();
+      section.render(renderer, w / h, shot.progress, look, reduced.matches);
+      finish();
+      return;
+    }
     if (cut && inside) {
       interior ??= createInterior(renderer, assets);
       interior.render(
@@ -802,7 +883,8 @@ export function createScene(
     );
     if (body?.pin && shot) locatePin(shot, body.pin);
     prepare(cut?.outside && (tissue || world) ? cut.progress : undefined);
-    const kind = shot?.stage.route ?? options.directory;
+    const kind =
+      shot?.stage.target?.region ?? shot?.stage.route ?? options.directory;
     const digestive = kind ? kind === "Digestive tract" : options.oral;
     track.visible =
       (!options.preview || options.planning) &&
@@ -845,7 +927,7 @@ export function createScene(
       const focus = body
         ? body.targets[0]
         : shot
-          ? shot.stage.organ
+          ? (shot.stage.target?.organ ?? shot.stage.organ)
           : options.focus;
       const mesh = focus ? parts[focus].geometry.attributes.position : null;
       for (let i = 0; i < seeds.length / 3; i++) {
@@ -878,6 +960,10 @@ export function createScene(
           const idx = Math.floor(((i * 0.3231) % 1) * mesh.count);
           p.fromBufferAttribute(mesh, idx).applyMatrix4(parts[focus!].matrix);
           p.y += 0.007 * Math.sin(clock * 8 + i);
+        } else if (body && shot?.stage.target?.penile) {
+          p.copy(pinPoint);
+          p.x += 0.014 * Math.cos(i * 2.4) * a;
+          p.y += 0.017 * Math.sin(i * 2.4) * a;
         } else if (kind === "Airways") {
           airway.getPoint(
             T.MathUtils.clamp(shot ? clock * 1.21 - a * 0.16 : a, 0, 1),
@@ -1101,6 +1187,8 @@ export function createScene(
       if (next.upcoming && next.upcoming !== previous?.upcoming)
         void assets.warm(next.upcoming);
       if (next.nextStage && previous?.nextStage !== next.nextStage) {
+        if (next.nextStage.target?.organ)
+          atlas.warm(next.nextStage.target.organ);
         const organ = next.nextStage.organ;
         if (organ) atlas.warm(organ);
         micro.warm(microKind(next.nextStage));
@@ -1135,6 +1223,10 @@ export function createScene(
         bodyOrbit = new AtlasOrbit();
         interior?.dispose();
         interior = undefined;
+        section?.dispose();
+        section = undefined;
+        diagrams?.dispose();
+        diagrams = undefined;
       }
       if (previous?.profile.sex !== next.profile.sex) ensureBody();
       redraw();
@@ -1168,6 +1260,9 @@ export function createScene(
       disposeTree(bead);
       disposeTree(track);
       interior?.dispose();
+
+      diagrams?.dispose();
+      section?.dispose();
       micro.dispose();
       continuity.dispose();
       renderer.dispose();

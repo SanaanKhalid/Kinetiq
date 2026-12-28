@@ -1,0 +1,321 @@
+import type { Stage } from "./journey.ts";
+import type { Drug } from "./science.ts";
+import type { ActiveDrug } from "./targets.ts";
+import type { Diagram } from "./targetSites.ts";
+import { diagramFor, nuclearReceptor } from "./targetSites.ts";
+
+type Ref = NonNullable<Stage["reference"]>;
+const routeGuide = {
+  citation: "MSD Manual",
+  source:
+    "https://www.msdmanuals.com/home/drugs/administration-and-kinetics-of-drugs/drug-administration",
+};
+const injections: Record<
+  string,
+  Pick<Stage, "title" | "caption" | "interior" | "diagram" | "route">
+> = {
+  iv: {
+    title: "Into a vein",
+    interior: "vessel",
+    caption:
+      "With intravenous delivery the drug enters venous blood directly. There is no separate step of absorption through the intestine.",
+  },
+  sc: {
+    title: "Beneath the skin",
+    interior: "depot",
+    caption:
+      "Subcutaneous delivery places the drug in tissue under the skin. Blood capillaries or lymphatic vessels can carry it away. No specific injection site is assumed.",
+  },
+  im: {
+    title: "Into muscle",
+    diagram: "muscle",
+    caption:
+      "Intramuscular delivery places the product between muscle fibers. Local blood flow and formulation can influence how quickly material leaves the tissue.",
+  },
+  vitreous: {
+    title: "Inside the eye",
+    route: "Eye",
+    diagram: "eye",
+    caption:
+      "Intravitreal delivery places the product in the gel-filled cavity behind the lens, close to the retina.",
+  },
+  joint: {
+    title: "Joint space",
+    interior: "suspension",
+    caption:
+      "The product enters a joint space. This view leaves the specific joint open.",
+  },
+  spinal: {
+    title: "Spinal fluid",
+    interior: "suspension",
+    caption:
+      "Intrathecal delivery places the product into the fluid around the spinal cord.",
+  },
+};
+const local: Partial<
+  Record<NonNullable<Stage["route"]>, [string, Diagram, string]>
+> = {
+  Skin: [
+    "Skin barrier",
+    "skin",
+    "The outermost layer of the skin limits what can pass through. The base of a topical product helps determine how much stays on the surface or reaches deeper tissue.",
+  ],
+  Nose: [
+    "Nasal lining",
+    "lining",
+    "The nasal passage is lined with moist tissue. Some medicines act on the lining itself and others cross it into blood vessels.",
+  ],
+  Mouth: [
+    "Oral surface",
+    "lining",
+    "Saliva spreads material across the mouth. Some products act on the surface, while others can pass across the moist lining.",
+  ],
+  Eye: [
+    "Eye surface",
+    "eye",
+    "The tear film covers the transparent cornea. For surface treatments, blinking and drainage affect how long material stays in contact with the eye.",
+  ],
+  Airways: [
+    "Airway lining",
+    "lining",
+    "The airways branch into progressively smaller passages. Particle size and airflow influence how far inhaled material travels.",
+  ],
+};
+export function addPath(
+  stages: Stage[],
+  d: Drug,
+  keys: string[],
+  reference?: Ref,
+) {
+  const s = d.selection!;
+  const route = stages[0].route;
+  const first = keys.find((k) => Object.hasOwn(injections, k));
+  if (first && (s.route === "Injectable" || s.route === "Pack") && reference) {
+    stages[0] = { ...injections[first], reference, seconds: 8 };
+  } else if (
+    route &&
+    local[route] &&
+    (route !== "Eye" ||
+      /solution|ointment|suspension|emulsion|gel/i.test(s.product[2]))
+  ) {
+    const [title, diagram, caption] = local[route];
+    stages.push({
+      title,
+      diagram,
+      route,
+      caption:
+        s.route === "Transdermal"
+          ? "A transdermal formulation releases drug across the skin barrier. Once it reaches small blood vessels beneath that barrier it can enter circulation."
+          : caption,
+      seconds: 7,
+      reference: routeGuide,
+    });
+  } else if (stages[0].interior === "passage") {
+    const form = s.product[2];
+    if (form.includes("Extended Release"))
+      stages[1].caption =
+        "This extended-release formulation is designed to release drug over time. Passage through the stomach is only part of that process.";
+    else if (form.includes("Delayed Release"))
+      stages[1].caption =
+        "This formulation is designed to delay release. The stomach moves its contents onward while the coating can protect the medicine from acid.";
+    else if (s.route === "Oral Liquid")
+      stages[1].caption =
+        "The liquid mixes with stomach contents. Dissolved molecules and suspended particles can behave differently as the stomach empties.";
+    else if (s.route === "Chewable")
+      stages[0].caption =
+        "After chewing, smaller pieces mix with saliva. Waves of muscle contraction move the swallowed material toward the stomach.";
+    if (keys.includes("uptake")) {
+      stages[2].caption =
+        "The label describes absorption or measured concentrations in blood. Villi give the intestine a large contact area. The exact site and amount absorbed can vary.";
+      stages[2].reference = reference;
+    }
+  }
+  if (!reference) return;
+  const has = (k: string) => keys.includes(k);
+  if (first !== "iv" && (has("uptake") || has("binding")))
+    stages.push({
+      title: "Bloodstream",
+      caption:
+        "The label describes uptake or the drug’s presence in blood. Circulation can carry it to different tissues. The moving points illustrate transport, with no estimate of blood levels.",
+      interior: "vessel",
+      seconds: 7,
+      reference,
+    });
+  if (has("binding"))
+    stages.push({
+      title: "Protein binding",
+      caption:
+        "Some drug in the bloodstream can associate with plasma proteins. Bound and free molecules can exchange places. The free fraction can move into tissues.",
+      diagram: "plasma",
+      interior: "vessel",
+      seconds: 7,
+      reference,
+    });
+  if (has("liver"))
+    stages.push({
+      title: "Liver metabolism",
+      organ: "Liver",
+      caption:
+        "The label discusses liver metabolism. Enzymes here can change a drug’s chemical structure. This view does not estimate how much is transformed.",
+      reference,
+      seconds: 8,
+    });
+  else if (has("transformation"))
+    stages.push({
+      title: "Metabolism",
+      diagram: "protein",
+      caption:
+        "The label describes chemical transformation. Enzymes can convert a drug into metabolites whose effects may differ from the original drug.",
+      reference,
+      seconds: 7,
+    });
+}
+export function addClearance(stages: Stage[], keys: string[], reference?: Ref) {
+  if (reference && keys.includes("urine"))
+    stages.push({
+      title: "Urinary clearance",
+      organ: "Kidneys",
+      seconds: 7,
+      caption:
+        "The label describes urinary elimination. The kidneys can remove drug or its breakdown products. Other routes may account for much of the dose.",
+      reference,
+    });
+}
+export function targetScene(t: ActiveDrug): Partial<Stage> {
+  if (t.organ || t.penile) return {};
+  if (t.diagram) return { diagram: t.diagram };
+  if (
+    t.level === "Example" &&
+    !t.componentSites &&
+    /receptors?|enzyme|factor xa|signaling|transport|synthesis/i.test(t.target)
+  )
+    return { diagram: diagramFor(t.target) };
+  return { interior: "suspension" };
+}
+export function addSite(stages: Stage[], t: ActiveDrug) {
+  const reference = { source: t.source, citation: t.citation };
+  const organ = t.organ;
+  if (
+    organ &&
+    organ !== "Gallbladder" &&
+    organ !== "Veins" &&
+    organ !== "Spleen" &&
+    organ !== "Esophagus" &&
+    organ !== "Airways" &&
+    organ !== "Lungs" &&
+    !stages.some((s) => s.organ === organ)
+  ) {
+    stages.push({
+      organ,
+      title: "Site of action",
+      caption: t.names + " · " + t.where + ". " + t.effect,
+      seconds: 8,
+      reference,
+    });
+  }
+  // Link a tissue close-up to its verified organ on the whole-body map.
+  if (
+    organ &&
+    /receptor|transporter|channel|enzyme|proton pumps|reductase|SGLT2|Extracellular DNA/i.test(
+      t.target,
+    )
+  ) {
+    stages.push({
+      title: "Molecular target",
+      diagram: t.diagram ?? diagramFor(t.target),
+      highlight: organ,
+      caption:
+        t.target +
+        " · " +
+        t.where +
+        ". " +
+        (t.diagram === "channel"
+          ? "Ion channels allow charged particles to pass across a cell membrane. Drug binding can change the flow of these particles."
+          : diagramFor(t.target) === "membrane"
+            ? "Binding here can change the signals or substances moving across the cell membrane."
+            : "The gold marker highlights the molecular target. This close-up illustrates the interaction at a smaller scale."),
+      seconds: 7,
+      reference,
+    });
+  }
+}
+
+const cellSource = {
+  citation: "Cell biology",
+  source: "https://www.ncbi.nlm.nih.gov/books/NBK9924/",
+};
+const bacterialSource = {
+  citation: "Medical Microbiology",
+  source: "https://www.ncbi.nlm.nih.gov/books/NBK7986/",
+};
+export function addContext(stages: Stage[], t: ActiveDrug) {
+  const kind = t.diagram;
+  if (kind === "channel" || kind === "membrane") {
+    stages.push({
+      diagram: "surface",
+      title: "Cell surface",
+      seconds: 7,
+      caption:
+        t.names +
+        " · " +
+        t.target +
+        ". " +
+        (kind === "channel"
+          ? "An ion channel forms a passage across a cell membrane. Changes in ion flow can affect the electrical activity of the cell."
+          : /transporter/i.test(t.target)
+            ? "Transport proteins move substances across cell membranes. The highlighted area shows where a transporter sits."
+            : "At the surface of a responsive cell, proteins translate signals outside the cell into changes inside it."),
+      reference: cellSource,
+    });
+  } else if (nuclearReceptor(t.target)) {
+    stages.push({
+      diagram: "nucleus",
+      title: "Inside the cell",
+      seconds: 8,
+      caption:
+        t.target +
+        " · Signals from these receptors can change which genes the cell reads in its nucleus. This can alter the proteins the cell makes.",
+      reference: cellSource,
+    });
+  } else if (kind === "wall" || kind === "bacterium") {
+    stages.push({
+      diagram: "protein",
+      title: "Bacterial target",
+      seconds: 7,
+      caption:
+        t.target +
+        " · " +
+        (kind === "wall"
+          ? "The highlighted protein helps build a strong cell wall. Blocking it interferes with the protective layer around susceptible bacteria."
+          : t.target.includes("ribosome")
+            ? "Bacterial ribosomes assemble amino acids into proteins. A drug that interrupts this process can keep susceptible bacteria from growing."
+            : "The highlighted machinery is a target inside susceptible bacteria. This schematic shows the target at molecular scale."),
+      reference: bacterialSource,
+    });
+  } else if (
+    t.target === "Fluid balance" ||
+    t.target === "Antigens recognized by antibodies"
+  ) {
+    stages.push({
+      interior: "vessel",
+      title: "Plasma",
+      seconds: 7,
+      caption:
+        t.names +
+        " · Plasma is the liquid surrounding the blood cells. It carries large proteins throughout the circulation.",
+      reference: { source: t.source, citation: t.citation },
+    });
+  } else if (kind === "plasma") {
+    stages.push({
+      interior: "vessel",
+      title: "Blood clotting",
+      seconds: 7,
+      caption:
+        t.names +
+        " · " +
+        t.target +
+        ". Blood carries proteins involved in making a clot. A change in one of these proteins can affect the rest of the clotting process.",
+      reference: { source: t.source, citation: t.citation },
+    });
+  }
+}

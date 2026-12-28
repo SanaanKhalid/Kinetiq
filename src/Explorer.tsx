@@ -1,3 +1,4 @@
+import { useHealth } from "./Health";
 import { useEffect, useMemo, useState } from "react";
 import {
   BookOpen,
@@ -19,6 +20,7 @@ import { regionOf } from "./delivery";
 import drugs, { label, time, type Drug, type Entry } from "./science.ts";
 import {
   activeNames,
+  pairRisks,
   tabletModel,
   directoryDrug,
   drugKey,
@@ -71,8 +73,13 @@ export function useAtlas() {
     Promise.all([
       data<LibraryData>("library"),
       data<Atlas["evidence"]>("evidence"),
+      data<LibraryData["mechanisms"]>("mechanisms").catch(() => undefined),
+      data<LibraryData["actions"]>("actions").catch(() => undefined),
     ])
-      .then(([library, evidence]) => {
+      .then(([library, evidence, mechanisms, actions]) => {
+        library.mechanisms = mechanisms;
+        if (actions?.index && Array.isArray(actions.groups))
+          library.actions = actions;
         if (library.terms.length !== 9422 || !evidence.report?.pairs)
           throw Error("incomplete");
         if (live) set({ library, evidence });
@@ -749,6 +756,7 @@ export function Interactions({
   const count = results.filter(hasEvidence).length;
   const shared = results.filter((p) => p.shared.length).length;
   const [filter, set] = useState(false);
+  const { list, explore } = useHealth();
   return (
     <>
       <Status state={state} />
@@ -794,6 +802,25 @@ export function Interactions({
                     </div>
                   )}
                   {p.note && <p>{p.note}</p>}
+                  {explore &&
+                    pairRisks(p).map((r, i) => (
+                      <div key={i} className="pairInspect">
+                        <p>{r.note}</p>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            explore(
+                              list.findIndex((e) => e.drug === p.first),
+                              r.organ,
+                            )
+                          }
+                        >
+                          <TriangleAlert size={14} />
+                          View risk area · {r.organ}
+                        </button>{" "}
+                        <Link href={r.source}>Source</Link>
+                      </div>
+                    ))}
                   {p.study && (
                     <div className="comparison">
                       <small>Acetaminophen peak in the study</small>

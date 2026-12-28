@@ -1,11 +1,15 @@
 import fs from "node:fs";
+import { journey } from "../src/journey.ts";
 import { pairKey, us, directoryDrug, tabletModel } from "../src/atlas.ts";
 
 const path = (name) =>
   new URL("../public/data/" + name + ".json", import.meta.url);
 const read = (name) => JSON.parse(fs.readFileSync(path(name)));
 const { index, report } = read("evidence");
-const { terms, ingredients } = read("library");
+const library = read("library");
+library.actions = read("actions");
+library.mechanisms = read("mechanisms");
+const { terms, ingredients } = library;
 const names = new Map(
   Object.entries(ingredients).map(([k, v]) => [v.toLowerCase(), k]),
 );
@@ -26,8 +30,143 @@ const combined = {
     0,
   ),
 };
+// Optional offline review file. No profile or simulation session data.
+const reportPath = process.argv[2];
+const review = [
+  [
+    "RxCUI",
+    "Product",
+    "Form",
+    "Route",
+    "Active substances",
+    "Mapped targets",
+    "Anatomical examples",
+    "Actives still needing an example",
+    "Stages",
+    "Label set",
+    "Version",
+  ],
+];
+const journeys = {
+  products: 0,
+  matchedLabels: 0,
+  shortPharmacology: 0,
+  shortPurpose: 0,
+  anatomicalExample: 0,
+  componentExamples: 0,
+  mechanismMatch: 0,
+  allMechanismsMatched: 0,
+  anyTarget: 0,
+  completeTargetSet: 0,
+  primaryOrgan: 0,
+  preciseInjectionRoute: 0,
+  processesShown: 0,
+  stageCounts: {},
+  finales: {},
+};
+for (const term of terms)
+  for (const product of term[3]) {
+    const { index, groups } = library.actions;
+    const row = groups[index[product[0]]];
+    const stages = journey(directoryDrug(term, product), library);
+    const level = stages.at(-1).target.level;
+    if (reportPath) {
+      const final = stages.at(-1).target;
+      const targets = stages.flatMap((s) =>
+        s.target &&
+        !s.target.componentSites &&
+        ["Mechanism", "Example"].includes(s.target.level)
+          ? [s.target]
+          : [],
+      );
+      const names = term[1].map((id) => ingredients[id]);
+      const missing = final.partial
+        ? names.filter(
+            (name) =>
+              !targets.some(
+                (t) => t.names.toLowerCase() === name.toLowerCase(),
+              ),
+          )
+        : targets.length
+          ? []
+          : names;
+      const sites = targets.filter((t) => t.organ || t.region || t.penile);
+      review.push([
+        product[0],
+        product[1],
+        product[2],
+        term[2],
+        names.join(" + "),
+        targets.map((t) => t.names + " – " + t.target).join(" | "),
+        sites.map((t) => t.names + " – " + t.where).join(" | "),
+        missing.join(" + "),
+        stages.length,
+        row?.[0] ?? "",
+        row?.[1] ?? "",
+      ]);
+    }
+    journeys.products++;
+    if (row) journeys.matchedLabels++;
+    if (row?.slice(3, 6).some(Boolean)) journeys.shortPharmacology++;
+    if (row?.[6]) journeys.shortPurpose++;
+    if (term[1].some((i) => library.mechanisms[i])) journeys.mechanismMatch++;
+    if (term[1].every((i) => library.mechanisms[i]))
+      journeys.allMechanismsMatched++;
+    if (
+      stages.some(
+        (s) => s.target?.level === "Example" || s.target?.level === "Mechanism",
+      )
+    )
+      journeys.anyTarget++;
+    if (level === "Example" || level === "Mechanism")
+      journeys.completeTargetSet++;
+    if (stages.some((s) => s.target?.organ || s.target?.penile))
+      journeys.primaryOrgan++;
+    if (term[2] === "Injectable" && library.actions.paths[product[0]])
+      journeys.preciseInjectionRoute++;
+    if (
+      stages.some(
+        (s) =>
+          [
+            "Bloodstream",
+            "Protein binding",
+            "Liver metabolism",
+            "Metabolism",
+            "Urinary clearance",
+          ].includes(s.title) && s.reference,
+      )
+    )
+      journeys.processesShown++;
+    journeys.stageCounts[stages.length] =
+      (journeys.stageCounts[stages.length] ?? 0) + 1;
+    if (
+      stages.some(
+        (s) => s.target?.organ || s.target?.penile || s.target?.region,
+      )
+    )
+      journeys.anatomicalExample++;
+    if (stages.filter((s) => s.target).length > 1) journeys.componentExamples++;
+    journeys.finales[level] = (journeys.finales[level] ?? 0) + 1;
+  }
+console.log(journeys);
 fs.writeFileSync(
   path("coverage"),
-  JSON.stringify({ ...read("coverage"), combined }) + "\n",
+  JSON.stringify({ ...read("coverage"), combined, journeys }) + "\n",
 );
 console.log(combined);
+
+if (reportPath) {
+  if (!reportPath.endsWith(".csv")) throw Error("Expected a CSV output path");
+  const quote = (v) =>
+    '"' +
+    String(v)
+      .replace(/^[+@=\-]/, "'$&")
+      .replaceAll('"', '""') +
+    '"';
+  fs.writeFileSync(
+    reportPath,
+    "\uFEFF" +
+      review.map((row) => row.map(quote).join(",")).join("\r\n") +
+      "\r\n",
+  );
+}

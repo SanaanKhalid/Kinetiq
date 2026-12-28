@@ -13,8 +13,8 @@ The [coverage report](public/data/coverage.json) describes a dated educational s
 | Products linked directly to a DailyMed label | 16,573 |
 | Products with at least one searchable section for the condition review | 16,022 |
 | Products with any condition term in a searchable section | 13,901 |
-| Directory products with a written warning for at least one preset | 346 |
-| Guided examples with a written warning for at least one preset | 15 of 24 |
+| Directory products with a written warning for at least one preset | 349 |
+| Guided examples with a written warning for at least one preset | 16 of 24 |
 | Products with one or more matching FDA classifications | 11,786 |
 | Products with a matching mechanism of action term | 7,774 |
 | Products with a matching physiologic effect term | 2,645 |
@@ -26,15 +26,49 @@ The [RxTerms December 2026 release](https://lhncbc.nlm.nih.gov/MOR/RxTerms/) sup
 
 We also link active ingredients to [FDA pharmacologic class indexing documents](https://dailymed.nlm.nih.gov/dailymed/spl-resources-all-indexing-files.cfm) via the versioned label and class mappings. A label may cover a kit with several different medicines. To exclude unrelated components, each indexed substance must match an ingredient of the selected product by name, ignoring letter case. This excludes some aliases and salts. The **Model and sources** dialog lists document IDs, versions, and an example linked label for each match. Class, mechanism and physiologic effect terms describe substances. Their presence alone supplies no basis for a concentration curve, organ exposure or an interaction warning.
 
+## What does the Active drug finale show?
+
+A journey ends with a recap of the active substances, their sites of action and their effects where known. This recap can revisit an organ already seen. It does not imply a new trip to the organ after elimination. The clock controls the illustration. Specific organ exposure and individual response cannot be measured from this animation.
+
+The [journey builder](src/journey.ts) preserves the original product while choosing a route or reference curve. The [target mapping](src/targets.ts) uses product, route and named active substances to select educational examples. For instance, the [Viagra label](https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=d905dc8d-917f-4ea3-a4ee-a1ecf6967d4e) describes the role of PDE5 in erectile tissue, shown in a transverse section. The [Revatio label](https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=f158fe10-d5dc-4432-b2c9-fc665401291b) describes pulmonary vascular smooth muscle. A generic sildenafil entry alone does not select either site. A representative reference can illustrate an action shared by a family of drugs. It is never substituted for the selected product in the label index.
+
+The [site examples](src/targetSites.ts) use exact names, known routes and selected product exceptions. A skin, mouth, nasal, eye or pelvic marker identifies a representative region. These schematic markers cannot resolve a particular patient's anatomy. Blood targets can light up the vascular network. A systemic or microbial target can be shown at microscopic scale without assigning a single organ. Switching to **Whole body** retains the stage and playhead. Where the 3D scene is microscopic, **See close-up** returns to it.
+
+| Primary finale content | Product options |
+| --- | ---: |
+| Action example | 6,309 |
+| At least one ChEMBL mechanism in a fully mapped active set | 9,151 |
+| Short label excerpt | 1,879 |
+| Classification or indexed effect | 413 |
+| Limited data | 2,582 |
+| Total | 20,334 |
+
+The [coverage report](public/data/coverage.json) counts distinct product options, including strengths. These measures overlap.
+
+- **16,489** have an action or molecular target example for at least one active drug. **15,460** have examples covering their active set. A mapped example can represent only one use, mechanism or biological process. It does not mean all targets or clinical outcomes are known.
+- **5,688** have a localized example for at least one active substance. This includes **3,384** with a dedicated organ, vascular structure or erectile tissue view. Other sites use regional markers. Entry, processing and warning markers do not contribute to the count.
+- **2,980** combination products have separate component scenes. Each component listed on the final screen links back to its own scene. **1,029** products have partial target coverage and **3,845** have no mapped target example. Unknown sites stay unassigned.
+- **4,997** products use one or more additional blood transport, binding, metabolism or urinary elimination scenes based on matched label text. **2,828** injectable product options have a resolved injection route in the label index. **6,526** journeys have six or more stages. Stage count measures playback depth only. The 24 guided examples are separate from these directory counts.
+
+### Sources and limitations
+
+The [mechanism extractor](scripts/build_mechanisms.py) uses [ChEMBL 37 from EMBL-EBI](https://www.ebi.ac.uk/chembl/) and [its web services](https://www.ebi.ac.uk/chembl/api/data/). The adapted [mechanism data](public/data/mechanisms.json) retain the [Creative Commons Attribution-ShareAlike 3.0 Unported license](https://creativecommons.org/licenses/by-sa/3.0/). We filtered phase 4 records, normalized action names, and grouped referenced mechanisms with positive disease efficacy, direct interaction and molecular mechanism flags. The case-insensitive preferred name must identify a single parent. The resulting index contains 1,477 ingredient identifiers with a match for at least one component of 14,811 products. The app prefers explicit product and route examples. Otherwise, the first sorted mechanism provides an illustration, with a named target preferred to a broad DNA or RNA entry. Expand **Molecular targets** to see the other records and open the compound references. Order has no clinical significance. The original reference may describe a different preparation of the active substance. The model cannot infer the intended use, predominant target, binding geometry, benefit or safety of a specific product from this dataset.
+
+The [schematics](src/scene/targetDiagrams.ts) illustrate concepts such as [cell signaling](https://www.ncbi.nlm.nih.gov/books/NBK9924/) and [bacterial targets](https://www.ncbi.nlm.nih.gov/books/NBK7986/). Shapes, movements and particle counts are illustrative. The [pathway extractor](scripts/pathway_facts.py) requires a matching product identifier and route. Four explicitly checked label revisions supply a missing intravenous route. Packs also require consistent injection forms. Multi-route labels are skipped. Only single-active products can receive automated process tags. The extractor looks for positive descriptions in pharmacokinetics or clinical pharmacology, filtering some negations, comparisons and study contexts. These rules can still miss context or describe a metabolite, co-medication or related formulation. The linked label is the reference. A metabolism or excretion scene does not imply that the organ is at risk, or that this is the major route.
+
+The [offline extractor](scripts/build_actions.py) matches 16,118 products to a label set and revision from the same openFDA snapshot used for conditions. For each product it selects one mapped revision, favoring a short mechanism excerpt, then more available excerpts and sections. A single revision can cover multiple products or strengths. Across all matches, 9,944 products have a short pharmacology excerpt and 1,985 have a short purpose phrase. Counts can overlap. Entries are filtered opening sentences or phrases with headings removed, subject to omission of dosing language, cross-references and long passages. They are automatically extracted and have not been individually clinically reviewed. A quotation can describe background research, uncertainty or only one component. Open the cited label for context. The linked DailyMed page may be newer. Advanced mode shows available sections and indexed mechanism terms where available. The app loads static indexes without sending the selected medication or profile to a third party.
+
 ## How do health conditions work?
 
-**Add health conditions** is optional in the body profile. The app compares all selected conditions with every medication in the plan in the current tab. Only the shared static index is fetched, on first use. Opening a source visits the external provider. Custom notes can point to any atlas part and have no automated review. With **Remember this model** off, reloading clears the profile. If enabled, [local storage](src/modelStorage.ts) holds preset IDs and custom notes alongside the body settings. On reload the app looks up the current presets and recalculates findings for the new plan. Turning the switch off removes the saved copy and keeps the current tab active. Resetting the simulation also clears the active model.
+**Add health conditions** is optional in the body profile. The app compares all selected conditions with every medication in the plan in the current tab. Only the shared static index is fetched, on first use. Opening a source visits the external provider. Custom notes can point to any atlas part and have no automated review. With **Remember this model** off, reloading clears the profile. If enabled, [local storage](src/modelStorage.ts) holds preset IDs and custom notes alongside the body settings. Advanced mode includes optional status, self-reported severity and history notes in the same saved profile. They supply context only and never change a clinical warning, exposure curve or treatment recommendation. Use a private device and avoid identifiable information. On reload the app looks up the current presets and recalculates findings for the new plan. Turning the switch off removes the saved copy and keeps the current tab active. Resetting the simulation also clears the active model.
 
-- **Label warning** means a [written summary](src/conditions.ts) matches a specific medication and condition. These examples use named DailyMed reference labels. Medication matches use a guided example or a single ingredient and a supported route. Other brands, formulations and strengths can differ. An amber highlight identifies the organ associated with the condition. Its brightness does not quantify injury. The review never adjusts a curve or predicts how a condition will progress.
+- **Label warning** means a [written summary](src/conditions.ts) matches a specific medication and condition. These examples use named DailyMed reference labels. Medication matches use a guided example or a single ingredient and a supported route. Other brands, formulations and strengths can differ. An amber highlight locates the relevant risk area, which can differ from the organ named in the history. Its brightness does not quantify injury. The review never adjusts a curve or predicts how a condition will progress.
 - **Label reference** locates a phrase in a label. It cannot resolve negation, determine who a statement concerns, distinguish an indication from an adverse effect or establish a contraindication. A label can cover several products. Read the original context.
 - **Unknown** includes an unavailable index, no matched label and no matching phrase in the indexed sections. None of these establishes safety. An investigational journey can lack a product label.
 
 The [section finder](scripts/build_conditions.py) uses the [openFDA drug labeling export](https://open.fda.gov/apis/drug/label/download/) dated December 25, 2026. For directory products it requires both the DailyMed set ID and version mapped to the exact product. Guided examples use a reference set ID. The index checks eight sections, prioritizing contraindications, do not use, boxed warning, ask a doctor, warnings and precautions, warnings, precautions and use in specific populations. It records one matching section, phrase and versioned source per product and condition. Only the terms in the [42-condition catalog](src/conditionCatalog.json) are indexed. Aliases help with the picker only. Phrase matches use whole words after lowercasing and replacing punctuation with spaces. The [local index](public/data/condition-labels.json) contains no patient records. As with the rest of Kinetiq, this feature is for education and has no clinical validation.
+
+The [profile fit](src/scene/profileFit.ts) scales upright height against the base mesh bounds in meters. Body mass adjusts frame width and abdominal contours. The surface, skeleton, markers and organs share a common coordinate frame. Age affects the illustrated posture. These measurements cannot recover an individual’s body composition, anatomy or organ function. Race is never used to infer anatomy or drug response.
 
 ## How does the app choose a route?
 
@@ -54,6 +88,8 @@ The index covers **21,304 distinct unordered ingredient pairs** involving 1,072 
 | [US labels, FDA communications and published research](src/atlas.ts) | 1,407 pairs include these records. Of these, 881 add pairs absent from FEST. Some warnings apply to whole classes. Each rule retains its citation. |
 
 We use active records that list two substance groups. Each candidate must have a full substance-level ATC code and a single unambiguous name match via a source name, English name or [explicit alias](scripts/build_atlas.py). We do not expand ATC prefixes or use approximate string matches. Group membership is taken from the source. The importer preserves agency IDs, evidence types, applicability conditions, original Norwegian clinical consequences and available PubMed links. English topic tags are keyword summaries. See the [agency's inclusion criteria](https://www.dmp.no/bivirkninger-og-sikkerhet/interaksjonsdata-fra-dmp/inklusjonskriterier).
+
+The 3D view highlights a subset of named [pair rules](src/atlas.ts) and duplicate acetaminophen exposure. An amber pulse shows a relevant region or function such as breathing, gastrointestinal bleeding risk, kidney function or vascular tone. It does not diagnose injury or quantify severity. Opening the review shows the reason and source. Generic topic matches, unknowns and unreviewed mentions cannot trigger a pulse. Missing highlights never establish safety.
 
 The additional rules include [FDA class warnings](https://www.fda.gov/media/96472/download), selected [label evidence](https://dailymed.nlm.nih.gov/dailymed/) and [observational research](https://pubmed.ncbi.nlm.nih.gov/38517440/). The interaction panel also includes 19 guided teaching notes, counted separately. The application does not model how timing, route, dose, product composition, comorbidities or higher-order combinations affect risk. It cannot establish whether a warning applies to a particular situation. Missing evidence is always unknown. Consult a pharmacist or qualified clinician for medical decisions.
 
@@ -84,14 +120,20 @@ npm run build
 
 The DailyMed inputs for this build were retrieved December 26, 2026. Downloads and upstream operational notifications are manual. Review the [FEST provider responsibilities](https://www.dmp.no/en/about-us/distribution-of-data-on-medicinal-products/electronic-prescription-support-system-fest/responsibility-when-using-fest) before operational use. Providers should subscribe to the agency’s messages, use the latest full extraction and rebuild after updates or corrections. No automatic refresh or notification subscription is configured here. Review changed names, mappings, source criteria, limitations and count assertions before publishing a refreshed build. If updating RxTerms, also review the pinned display list, dates and product-specific tests.
 
-### Rebuild the optional condition index
+### Rebuild the condition and pharmacology indexes
 
 Use Python 3.11 or later with `ijson` installed. Download [download.json](https://api.fda.gov/download.json) and all the partitions listed in `results.drug.label.partitions` from that manifest into a scratch directory. Save the archives in manifest order as `01.zip`, `02.zip` and so on. The [original hashes and URLs](scripts/condition-sources.sha256) provide a comparison for rolling exports. After rebuilding the DailyMed mappings, run the following from the repository root.
 
 ```sh
 python3 scripts/build_conditions.py ../kinetiq-labels
-node --experimental-strip-types --test tests/conditions.test.mjs
+python3 scripts/build_actions.py ../kinetiq-labels
+python3 scripts/build_mechanisms.py ../kinetiq-chembl
+python3 -B -m unittest discover -s tests -p test_pathway_facts.py
+node --experimental-strip-types scripts/coverage.mjs ../product-coverage.csv
+node --experimental-strip-types --test tests/conditions.test.mjs tests/targets.test.mjs
 ```
+
+The mechanism build needs curl and downloads the ChEMBL pages into the specified cache directory. It checks the [pinned result](scripts/chembl-sources.sha256) before writing. Use a new directory when reviewing an upstream release. The optional CSV argument exports one row per product for review, including missing components, matched examples, anatomical sites, stage counts and available label identifiers.
 
 Review the source hashes, product coverage and label versions when updating. The section finder does not generate the written warnings. Recheck those separately against their linked labels.
 

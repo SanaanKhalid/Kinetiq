@@ -60,6 +60,9 @@ const living = `
 // Blender exports set W to 1 and also supply convexity and vessel type.
 export const vertexShader = `
  ${living}
+ #ifdef BODY_SHELL
+ uniform float soft;
+ #endif
  attribute vec4 _visibility;
  varying vec3 n, pos;
  varying float sky,relief,branchKind;
@@ -91,6 +94,14 @@ export const vertexShader = `
   relief=_visibility.w>.5 ? 2.*_visibility.y-1. : 0.;
   branchKind=_visibility.w>.5 ? _visibility.z : 0.;
   vec3 p=position;
+  #ifdef BODY_SHELL
+    // Use the profile to vary abdominal depth without scaling the skull,
+    // extremities or internal organs by the same percentage.
+    float abdomen=soft*smoothstep(.67,.97,p.y)*(1.-smoothstep(1.08,1.41,p.y))*(1.-smoothstep(.13,.21,abs(p.x)));
+    p.x*=1.+.47*abdomen;
+    p.z*=1.+abdomen;
+    n=normalMatrix*(normal/vec3(1.+.47*abdomen,1.,1.+abdomen));
+  #endif
   accent=0.;
   if(life.w>0.){
     #ifdef VESSEL
@@ -403,6 +414,7 @@ export function tissue(name: string) {
       emission: { value: 0.06 },
       wave: { value: -1 },
       caution: { value: false },
+      warningPulse: { value: 0 },
       glass: { value: name === "Lungs" ? 1 : 0 },
       closeUp: { value: false },
       activity: { value: motionByPart[name as AtlasPart] },
@@ -424,6 +436,7 @@ export function tissue(name: string) {
     uniform float opacity,emission,glass,gloss,vascularity,scale;
     uniform float wave;
     uniform bool caution;
+    uniform float warningPulse;
     ${noise}
     // The exported surface is in metres. Perturb its normal using the
     // gradient of the tissue height field in the same space as the lights.
@@ -591,7 +604,7 @@ export function tissue(name: string) {
       #endif
       if(caution){
         float contour=1.-abs(N.z);
-        c+=vec3(1.,.33,.055)*(.14+1.28*contour*contour);
+        c+=vec3(1.,.34,.048)*(.095+.67*warningPulse+(.84+1.5*warningPulse)*contour*contour);
       }
       gl_FragColor=vec4(finish(c),min(1.,alpha));
       #include <colorspace_fragment>
