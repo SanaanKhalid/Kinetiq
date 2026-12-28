@@ -1007,7 +1007,7 @@
   .advanced .medTop .grow b {
     font-size: 14px;
   }
-  .advanced .stage .organPicker svg:first-child {
+  .advanced .stage .organTrigger > :first-child {
     display: none;
   }
 }
@@ -1043,7 +1043,7 @@
     white-space: nowrap;
     right: 8px;
   }
-  .advanced .stage .organPicker svg:first-child {
+  .advanced .stage .organTrigger > :first-child {
     display: none;
   }
   .advanced .stage .modebar {

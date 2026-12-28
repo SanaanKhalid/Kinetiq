@@ -92,6 +92,9 @@ import { HealthProvider, ConditionButton } from "./Health";
 import { RememberModel, useModel, type ModelSettings } from "./ModelMemory";
 import "./health.css";
 
+const landingUrl = import.meta.env.DEV
+  ? import.meta.env.VITE_LANDING_URL || "http://localhost:4321/"
+  : "/";
 const hours = (value: number) =>
   value >= 48 ? +(value / 24).toFixed(1) + " days" : value + " h";
 const color = ["#ff5267", "#bf9dff", "#ffb36c", "#7bb8ff", "#fc8fc4"];
@@ -686,10 +689,10 @@ function App() {
       }
     >
       <header className="top" inert={overlay}>
-        <div className="brand">
+        <a className="brand" href={landingUrl} aria-label="Kinetiq home">
           <img src="/mark.svg" alt="" />
           Kinetiq
-        </div>
+        </a>
         {setup && <SetupProgress step={setup} />}
         <nav>
           <button

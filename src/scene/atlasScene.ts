@@ -4,7 +4,13 @@ import { profileFit } from "./profileFit";
 import * as T from "three";
 import { AtlasAssets, AtlasShape } from "./atlasAssets";
 import { AtlasQuality } from "./quality";
-import { anchors, companion, isVessel, type AtlasPart } from "./anatomy";
+import {
+  anchors,
+  atlasParts,
+  companion,
+  isVessel,
+  type AtlasPart,
+} from "./anatomy";
 import type { Profile, Location, Drug } from "../science";
 import type { RouteView } from "../atlas";
 import { peptideName, type Region } from "../delivery";
@@ -1022,13 +1028,16 @@ export function createScene(
     const stage = new T.Scene();
     stage.add(light.clone(), edge.clone(), new T.AmbientLight(0xffeeee, 1.6));
     renderer.setSize(176, 176, false);
-    for (const name of Object.keys(anchors)) {
+    for (const name of atlasParts) {
       const mesh = parts[name].clone();
-      mesh.rotation.set(0.16, -0.28, 0.06);
+      const vessel = isVessel(name);
+      mesh.rotation.set(0.16, -0.28, name === "Esophagus" ? -0.4 : 0.06);
       const box = new T.Box3().setFromObject(mesh);
       const size = box.getSize(new T.Vector3());
-      const radius = Math.max(size.x, size.y) * 0.57;
-      let view = new T.OrthographicCamera(
+      // Frame a close-up of the branching vessels in the chest. At icon
+      // size a whole-body vessel network is thinner than a screen pixel.
+      const radius = Math.max(size.x, size.y) * (vessel ? 0.21 : 0.57);
+      const view = new T.OrthographicCamera(
         -radius,
         radius,
         radius,
@@ -1038,10 +1047,16 @@ export function createScene(
       );
       view.position.z = 3;
       mesh.position.sub(box.getCenter(new T.Vector3()));
+      if (vessel) {
+        view.position.y = size.y * 0.25;
+        mesh.material = mesh.material.clone();
+        mesh.material.uniforms.emission.value = 0.85;
+      }
       stage.add(mesh);
       renderer.render(stage, view);
       captures[name] = canvas.toDataURL();
       stage.remove(mesh);
+      if (vessel) mesh.material.dispose();
     }
     w = 0;
     thumbs(captures);

@@ -1232,77 +1232,210 @@ body:has(.overlay) {
   }
 }
 
-/* A native picker keeps the complete atlas accessible with one thumb. */
+/* The trigger stays in the viewer. The atlas floats above the stage and dock. */
 .stage .organPicker {
   position: absolute;
   z-index: 3;
   top: 16px;
   right: 16px;
-  height: 39px;
+  height: 40px;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 0;
   border: 1px solid var(--strong-line);
-  box-shadow: 0 6px 18px #00000066;
+  box-shadow: 0 6px 18px #0006;
   background: var(--glass);
   backdrop-filter: blur(14px);
-  color: var(--white);
   font-size: 13px;
-  font-weight: 400;
-  cursor: pointer;
 }
-.stage .organPicker label {
-  display: flex;
-  position: relative;
-  align-items: center;
-  gap: inherit;
-  height: 100%;
+.organTrigger {
   padding: 0 12px;
+  height: 100%;
+  min-width: 0;
   white-space: nowrap;
+}
+.organTrigger img {
+  width: 24px;
+  height: 24px;
+  margin-left: -4px;
+  object-fit: contain;
+}
+.organTrigger svg:last-child {
+  color: var(--muted);
+  margin-left: 4px;
+}
+.organTrigger[aria-expanded="true"] svg:last-child {
+  transform: rotate(180deg);
+  color: var(--pulse);
+}
+.organPicker:has([aria-expanded="true"]) {
+  border-color: var(--focus);
 }
 .stage .organMotion {
   height: 100%;
   width: 37px;
   flex-shrink: 0;
-  color: var(--white);
   border-right: 1px solid var(--strong-line);
 }
-.stage .organMotion:hover {
+.organPicker button:hover,
+.organTrigger[aria-expanded="true"] {
+  color: var(--white);
+  background: var(--raised);
+}
+.organMenu {
+  --size: clamp(36px, 5.4dvh, 52px);
+  position: fixed;
+  z-index: 20;
+  width: min(328px, 100vw - 16px);
+  padding: 12px;
+  border: 1px solid var(--strong-line);
+  background: linear-gradient(145deg, #141416fa, #09090bf7 55%);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+  box-shadow:
+    0 18px 54px #000a,
+    0 2px 8px #0005;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #505054 transparent;
+  user-select: none;
+  color: var(--white);
+  font-size: 12px;
+  font-weight: 400;
+}
+.organMenu [role="option"] {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line);
+  background: #ffffff03;
+  cursor: pointer;
+  scroll-margin: 8px;
+}
+.organMenu > [role="option"] {
+  justify-content: start;
+  height: 44px;
+  padding: 0 13px;
+  font-size: 14px;
+  gap: 10px;
+}
+.organGroup {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 14px 0 8px;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.organGroup::after {
+  content: "";
+  height: 1px;
+  flex: 1;
   background: var(--line);
 }
-.stage .organPicker label svg:first-child,
-.organPicker.focused {
-  color: var(--white);
+.organChoices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(26%, 1fr));
+  gap: 5px;
 }
-.organPicker:hover {
-  background: var(--hover);
+.organChoices [role="option"] {
+  flex-direction: column;
+  gap: 4px;
+  height: calc(var(--size) + 29px);
+  background: radial-gradient(ellipse at 50% 40%, #ffffff0e, #ffffff02 78%);
 }
-.organPicker:focus-within {
-  outline: 2px solid var(--red);
-  outline-offset: 2px;
+.organChoices img {
+  width: var(--size);
+  height: var(--size);
+  object-fit: contain;
+  filter: drop-shadow(0 3px 5px #0009);
 }
-.stage .organPicker select {
+.organMenu .organCheck {
+  color: var(--pulse);
+  margin-left: auto;
+  stroke-width: 2.2px;
+}
+.organChoices .organCheck {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  cursor: pointer;
-  font-size: 16px;
-  opacity: 0;
+  top: 5px;
+  right: 5px;
+}
+.organMenu [role="option"][aria-selected="true"] {
+  border-color: var(--focus);
+  background-color: var(--wash);
+}
+.organMenu [data-cursor]:not([aria-selected="true"]) {
+  background-color: var(--hover);
+  border-color: var(--soft);
+}
+@media (hover: hover) {
+  .organMenu [role="option"]:hover {
+    border-color: var(--pulse);
+    background-color: var(--wash);
+  }
+  .organChoices [role="option"]:hover img {
+    transform: scale(1.08);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .organTrigger svg:last-child,
+  .organChoices img {
+    transition: transform 180ms;
+  }
+  .organMenu [role="option"] {
+    transition:
+      border-color 150ms,
+      background-color 150ms;
+  }
+}
+@media (max-width: 440px) {
+  .organMenu {
+    width: calc(100vw - 20px);
+    font-size: 13px;
+  }
+}
+@media (max-height: 775px) {
+  .organMenu {
+    padding: 9px;
+  }
+  .organGroup {
+    margin: 12px 0 7px;
+  }
+  .organChoices [role="option"] {
+    height: calc(var(--size) + 26px);
+    gap: 1px;
+  }
+}
+@media (max-height: 670px) {
+  .organMenu {
+    --size: clamp(28px, 5dvh, 34px);
+    padding: 8px;
+    font-size: 12px;
+  }
+  .organMenu > [role="option"] {
+    height: 38px;
+  }
+  .organGroup {
+    margin: 7px 0 4px;
+  }
+  .organChoices [role="option"] {
+    height: calc(var(--size) + 22px);
+  }
 }
 .simple .stage:not(.expanded) .organPicker {
   right: var(--edge);
 }
 @media (max-width: 740px) {
   .stage .organPicker {
-    height: 36px;
+    height: 38px;
     font-size: 12px;
-    padding: 0;
-    gap: 5px;
   }
-  .stage .organPicker label {
+  .organTrigger {
+    gap: 5px;
     padding: 0 8px;
   }
   .stage .organMotion {

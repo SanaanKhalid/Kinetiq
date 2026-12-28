@@ -12,6 +12,7 @@ Use Node.js 24 and [install dependencies at the repository root](../README.md#ru
 
 - Start the simulator with `npm run dev` and Astro with `npm run dev:landing` in a second terminal. Open `http://localhost:4321/`.
 - If Vite uses a different address, set `PUBLIC_SIMULATOR_URL` when starting Astro. The default development address is `http://localhost:5173/`.
+- Select the Kinetiq logo or name in the simulator header to return to the landing page. If Astro uses a different address, set `VITE_LANDING_URL` when starting Vite.
 - For a production preview, run `npm run build` followed by `npm run preview`. Visit `/` on the preview server and select **Enter simulation** to open `/simulator`.
 
 ## Files

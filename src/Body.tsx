@@ -2,8 +2,6 @@ import { compoundUrl } from "./targetSites";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   Box,
-  ChevronDown,
-  ScanHeart,
   ScanLine,
   Clapperboard,
   View,
@@ -55,7 +53,8 @@ import {
 } from "./scene/atlasScene";
 import type { Subject } from "./scene/microShot";
 import { soundscape } from "./scene/sound";
-import { systems, type AtlasPart } from "./scene/anatomy";
+import type { AtlasPart } from "./scene/anatomy";
+import { OrganMenu } from "./OrganMenu";
 import { bodyCue } from "./scene/bodyJourney";
 import { JourneyMap, JourneySettings } from "./JourneyTools";
 import { ConditionButton, useHealth } from "./Health";
@@ -653,7 +652,7 @@ export function Body(props: Props) {
           {simple && !expanded && (checks.length > 0 || pairs.length > 0) && (
             <ConditionButton variant="compact" active={related} />
           )}
-          <div className={"organPicker" + (focus ? " focused" : "")}>
+          <div className="organPicker">
             {hasMotion && (
               <button
                 type="button"
@@ -673,31 +672,14 @@ export function Body(props: Props) {
                 )}
               </button>
             )}
-            <label>
-              <ScanHeart aria-hidden="true" size={17} />
-              <span>{focus ?? "Explore organs"}</span>
-              <ChevronDown aria-hidden="true" size={14} />
-              <select
-                aria-label="Explore organs"
-                value={focus ?? ""}
-                onChange={(event) => {
-                  const part = event.target.value as AtlasPart | "";
-                  props.setMode("Anatomy");
-                  props.select(part || null);
-                }}
-              >
-                <option value="">Whole body</option>
-                {Object.entries(systems).map(([system, names]) => (
-                  <optgroup label={system} key={system}>
-                    {names.map((name) => (
-                      <option key={name} value={name}>
-                        {name}
-                      </option>
-                    ))}
-                  </optgroup>
-                ))}
-              </select>
-            </label>
+            <OrganMenu
+              focus={focus}
+              images={images}
+              onSelect={(part) => {
+                props.setMode("Anatomy");
+                props.select(part);
+              }}
+            />
           </div>
           <div className="modebar">
             {modes.map((m, i) => {
