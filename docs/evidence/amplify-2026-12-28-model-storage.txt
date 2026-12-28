@@ -1,0 +1,246 @@
+Kinetiq | Remember this model | Amplify Gen 3 build and deployment checks
+2026-12-28T02:30:35Z
+The current Codex AWS plugin provides the Amplify skill. The earlier AWS Agent Toolkit installation transcript is in amplify-2026-12-27-efd845f.txt.
+Applied SKILL.md for Gen 3 project detection and local build, references/core-app.md for the build settings and references/core-git.md for automatic deployment from the production branch.
+$ grep name/version SKILL.md
+name: aws-amplify
+  version: "3"
+$ aws --version
+aws-cli/2.44.8 Python/3.14.10 Darwin/25.3.0 script-exe/arm64
+$ aws amplifygen3 app list --region us-east-2 --no-cli-pager (output restricted to count)
+AWS credentials not found. Configure credentials and try again.
+$ git branch --show-current
+main
+$ git rev-parse HEAD (parent)
+389b620e9651d0f98eabf200abd69461316d4d3c
+$ git write-tree
+28dbcb3f5ae279e26efdc2862dbf9018a3d601e3
+$ cat amplify.jsonc
+{
+  "name": "kinetiq",
+  "env": {
+    "production": {},
+    "preview": {}
+  },
+  "routes": {
+    "/landing": { "to": "/", "status": 301 },
+    "/landing/": { "to": "/", "status": 301 },
+    "/simulator": { "to": "/simulator.html" },
+    "/simulator/": { "to": "/simulator", "status": 301 }
+  },
+  "deploy": {
+    "install": "npm ci",
+    "build": "npm run build",
+    "output_directory": "dist"
+  }
+}
+$ node --version
+v24.24.0
+Clean archive of this tree in a temporary directory. Paths withheld.
+$ npm ci
+
+added 220 packages, and audited 221 packages in 2s
+
+73 packages are looking for funding
+  run `npm fund` for details
+
+5 vulnerabilities (3 moderate, 2 high)
+
+To address all issues (including breaking changes), run:
+  npm audit fix --force
+
+Run `npm audit` for details.
+$ npm audit --omit=dev --audit-level=high
+found 0 vulnerabilities
+$ npm test
+
+> kinetiq@0.1.0 test
+> node --experimental-strip-types --test tests/*.test.mjs
+
+121 products with exact form and example strength matches
+21304 indexed keys across 1072 ingredients represented in 5575 entries
+✔ All directory rows resolve to selectable, uniquely keyed products with a route and a schedule (62.596041ms)
+✔ Every direct label has a valid identifier and version (60.523208ms)
+✔ Every indexed pair resolves symmetrically to a traceable record, with source evidence categories intact (158.067792ms)
+✔ Brand, RxCUI and ingredient search work and do not conflate forms (7.668875ms)
+✔ Known interactions, unknowns, ingredient duplication and pack-specific warnings remain distinct (0.649209ms)
+✔ A missing evidence download never converts an unassessed pair into a safe result (0.077166ms)
+✔ Guided ingredient assignments remain bound to the expected IDs (0.079542ms)
+✔ FDA terms require a direct versioned label and an exact ingredient name, even for a multi-product kit (17.533792ms)
+✔ Profiles start empty. Search includes every atlas part, common abbreviations and aliases (1.545958ms)
+✔ Liver warnings follow the active medication and never assume impairment or set doses (10.062708ms)
+✔ Reference label rules respect ingredients and routes and link named sources (7.522ms)
+✔ Label mentions remain unclassified. Missing sources, notes and unavailable data stay explicit (0.579959ms)
+✔ Every indexed mention uses a catalog term, a named section and the mapped product label revision (96.490416ms)
+✔ Each product and guided journey returns one explicit result per condition (425.313ms)
+✔ The peptide shelf uses real entries and GLP-1 search excludes standalone insulins (19.935167ms)
+✔ All 20,334 products expose all listed routes for the exact ingredient set (199.919375ms)
+✔ Search favors observed common routes, preserves explicit routes and does not collapse combination products (49.563ms)
+✔ Semaglutide routes have different absorption chapters and share the receptor story (2.627708ms)
+✔ Only supported injections use regions and combinations keep both ingredients (2.023125ms)
+✔ Both Blender overviews fit the mobile budget and the high-resolution body stays aligned (249.675416ms)
+✔ Every selectable structure has a distinct, correctly positioned Blender close-up and material (134.650833ms)
+✔ Atlas quality adapts during continuous motion and ignores isolated or paused frames (0.363875ms)
+✔ A swallowed example changes scale, then follows the drug, not an intact tablet (7.216792ms)
+✔ The clock lands on exact boundaries, supports rewinding and stays at the final frame (3.685334ms)
+✔ Guided peptide scenes bypass swallowing, including matching directory injectables (4.550667ms)
+✔ All product options have a finite journey and unsupported routes do not inherit organs (87.472833ms)
+✔ Curve export matches the model, including delayed and repeated examples (1.72025ms)
+✔ Whole-body locations stay synchronized with oral and injectable chapters (1.035959ms)
+✔ Whole-body cues keep unspecified locations and ingredient chapters unpinned (78.508208ms)
+✔ Blender chapters decode with the expected meshes, coordinates and shading (104.583583ms)
+✔ Quality ignores pauses, backwards seeks, isolated stalls and tab changes (0.228375ms)
+✔ Quality reacts to sustained stutter and recovers gradually with spare time (0.251625ms)
+✔ Only model settings survive. Presets use current catalog definitions and notes stay notes (1.493625ms)
+✔ US measurements retain entered precision and follow later edits in metric units (0.317ms)
+✔ Missing, malformed and out-of-range records cannot initialize a profile (0.193917ms)
+✔ Obsolete and duplicate conditions are skipped and custom notes cannot supply an organ outside the atlas (0.092584ms)
+✔ Chest motion keeps anchors fixed and returns to rest when rewound (1.086417ms)
+✔ Orbit and zoom follow the same path at different refresh rates, then settle (0.393792ms)
+✔ Fit and focus ease between pivots, support interruption and snap with reduced motion (0.126708ms)
+✔ Auto-rotation pauses while dragging and reset takes the short arc (0.314875ms)
+✔ Label clearance follows the body outline at each height as the body turns (0.338584ms)
+✔ Position-only meshes get usable lighting without replacing packed attributes (42.567333ms)
+✔ Shared vessels follow the female limbs without moving the torso or original geometry (110.39825ms)
+✔ Packed anatomy decodes in atlas coordinates with normals and baked visibility (67.078ms)
+✔ Each single reference dose has a peak at the declared example time (0.722167ms)
+✔ Changing amount scales the reference, and a later dose cannot appear early (0.076042ms)
+✔ Closed-form repeated exposure equals an explicit sum, even at one year (1.820541ms)
+✔ Research decay has no example doses and halves in six days (0.294125ms)
+✔ Mechanism-only entries do not fabricate exposure (0.076958ms)
+✔ Every unordered pair appears once. Uncovered pairs have no safety verdict (1.914958ms)
+✔ A published observation is preserved across schedules without editing the curve (0.09175ms)
+✔ The ten starting choices all launch guided journeys, including oral and injectable forms (2.031833ms)
+✔ Search includes brands, ingredients and examples outside the featured ten (1.2275ms)
+✔ Incomplete and unsupported fields cannot change the preview (0.416917ms)
+✔ Metric and US profiles use the same model limits and correctly combine feet and inches (0.165292ms)
+ℹ tests 55
+ℹ suites 0
+ℹ pass 55
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 735.868917
+$ npm run build
+
+> kinetiq@0.1.0 build
+> tsc --noEmit && node scripts/build-simulator.mjs && astro build --root landing
+
+vite v7.3.8 building client environment for production...
+transforming...
+✓ 1748 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                                0.68 kB │ gzip:   0.41 kB
+dist/assets/inter-vietnamese-wght-normal-DhWuCktV.woff2       10.30 kB
+dist/assets/inter-greek-ext-wght-normal-B3KD7d9_.woff2        11.33 kB
+dist/assets/inter-cyrillic-wght-normal-2agz58b6.woff2         18.78 kB
+dist/assets/inter-greek-wght-normal-Cya7PFu9.woff2            18.91 kB
+dist/assets/inter-cyrillic-ext-wght-normal-msQlbvh4.woff2     25.99 kB
+dist/assets/Esophagus-CqIpQt-H.glb                            36.75 kB
+dist/assets/cells-AF3DQMcg.glb                                43.83 kB
+dist/assets/inter-latin-wght-normal-B-_oQOMI.woff2            48.37 kB
+dist/assets/Gallbladder-EPR-lWAQ.glb                          83.93 kB
+dist/assets/inter-latin-ext-wght-normal-D1UEuuI2.woff2        85.16 kB
+dist/assets/Spleen-CTsqOKe0.glb                              102.63 kB
+dist/assets/receptor-NJOUn0kR.glb                            113.92 kB
+dist/assets/Stomach-CdQNT3pM.glb                             140.60 kB
+dist/assets/Pancreas-Cl0WjR0I.glb                            171.45 kB
+dist/assets/depot-eRNZRk5y.glb                               225.34 kB
+dist/assets/male-2TDdpZAj.glb                                245.26 kB
+dist/assets/female-CgUkOFe4.glb                              251.85 kB
+dist/assets/Airways-840a-sAE.glb                             293.22 kB
+dist/assets/villi-DasZNbB5.glb                               297.83 kB
+dist/assets/Liver-Bjkk9ZCU.glb                               318.55 kB
+dist/assets/vessel-IxmVvWim.glb                              352.37 kB
+dist/assets/Kidneys-ClCMnmOO.glb                             384.89 kB
+dist/assets/passage-CuNbdcBL.glb                             412.43 kB
+dist/assets/Lungs-DHhoGdb5.glb                               434.14 kB
+dist/assets/male-CsB3AkCA.glb                                447.42 kB
+dist/assets/female-bones-BZlXqa9M.glb                        462.44 kB
+dist/assets/male-bones-CBjZQhXw.glb                          478.79 kB
+dist/assets/female-ew6iHyc6.glb                              486.44 kB
+dist/assets/Intestines-BgYrUlgs.glb                          667.41 kB
+dist/assets/Heart-GoDTNnQf.glb                               673.00 kB
+dist/assets/female-bones-y8GPKi4a.glb                        678.66 kB
+dist/assets/gastric-RhzrJpGa.glb                             690.85 kB
+dist/assets/male-detail-DTmHTrEc.glb                         757.10 kB
+dist/assets/female-detail-C4P1r6_k.glb                       769.91 kB
+dist/assets/Veins-CWEZesZN.glb                               800.84 kB
+dist/assets/Arteries-DjLJx8r0.glb                            816.65 kB
+dist/assets/male-bones-Cep5wxc0.glb                          925.48 kB
+dist/assets/Brain-C9w0VItT.glb                               946.70 kB
+dist/assets/female-bones-detail-DaiIagXe.glb               1,035.60 kB
+dist/assets/male-bones-detail-CP9tbGyH.glb                 1,095.71 kB
+dist/assets/organs-Bqao-BkW.glb                            1,561.32 kB
+dist/assets/organs-BbvfMTcM.glb                            3,565.28 kB
+dist/assets/index-CTlxDp7V.css                                90.83 kB │ gzip:  21.80 kB
+dist/assets/index-BA9f-J5H.js                              1,101.63 kB │ gzip: 320.97 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 1.37s
+20:30:48 [types] Generated 67ms
+20:30:48 [build] output: "static"
+20:30:48 [build] mode: "static"
+20:30:48 [build] directory: [temporary directory]/dist/
+20:30:48 [build] Collecting build info...
+20:30:48 [build] ✓ Completed in 80ms.
+20:30:48 [build] Building static entrypoints...
+20:30:48 [vite] ✓ built in 345ms
+20:30:48 [vite] ✓ built in 20ms
+20:30:48 [build] Rearranging server assets...
+
+ generating static routes
+20:30:48   ├─ /index.html (+7ms)
+20:30:48 ✓ Completed in 15ms.
+
+20:30:48 [build] ✓ Completed in 403ms.
+20:30:48 [build] 1 page(s) built in 484ms
+20:30:48 [build] Complete!
+$ shasum -a 256 dist/simulator.html dist/assets/index-*.js dist/assets/index-*.css
+b52078189c177338c4e1d53199460a79e1f8923511cb3b574f1e210ac8715b9e  dist/simulator.html
+39ab425b6d8bd418cd74180e94f0f5463641208c1f3b7e5bb441b97f01eb4f73  dist/assets/index-BA9f-J5H.js
+2caf401729e1458ce9080c3e8ea00741484cb374bdcfb23b1e5405ee73153ecd  dist/assets/index-CTlxDp7V.css
+Local clean build checked in isolated Chrome with emulated touch and phone sizes. Inputs were synthetic.
+PASS opt-in, invalid input, US units, profile restore, automatic label load, custom notes, phone, Simple and Advanced edits, deletion and reset
+PASS
+1440 900 1440 900 853.859375
+1366 768 1366 768 743.359375
+1280 800 1280 806 785.578125
+375 667 375 872 847.59375
+320 568 320 874 849.6875
+PASS malformed storage, cross-tab deletion, narrow phone layout and storage unavailable
+PASS
+$ git rev-parse HEAD
+6041df1e61c1f4bebaf6869d2e2b7be44ebb09d1
+$ git rev-parse HEAD^{tree}
+28dbcb3f5ae279e26efdc2862dbf9018a3d601e3
+2026-12-28T02:31:10Z
+$ git push origin main
+To https://github.com/SanaanKhalid/Kinetiq.git
+   389b620..6041df1  main -> main
+2026-12-28T02:31:31Z
+Production verification via public HTTPS. Compared responses against the clean build using curl -fsSL and cmp.
+200 MATCH https://kinetiq-dw8h5y.amplify.app/simulator
+b52078189c177338c4e1d53199460a79e1f8923511cb3b574f1e210ac8715b9e  simulator.html
+200 MATCH https://kinetiq-dw8h5y.amplify.app/assets/index-BA9f-J5H.js
+39ab425b6d8bd418cd74180e94f0f5463641208c1f3b7e5bb441b97f01eb4f73  assets/index-BA9f-J5H.js
+200 MATCH https://kinetiq-dw8h5y.amplify.app/assets/index-CTlxDp7V.css
+2caf401729e1458ce9080c3e8ea00741484cb374bdcfb23b1e5405ee73153ecd  assets/index-CTlxDp7V.css
+200 MATCH https://kinetiq-dw8h5y.amplify.app/data/condition-labels.json
+5df565bb117d7e83bd312a3fa219cb315dc4f13e876d591efae446b135f8fb71  data/condition-labels.json
+2026-12-28T02:32:56Z
+Chrome UI checks on the public simulator (isolated test browser, synthetic input, emulated phone viewport).
+Initial harness counted 3 matching network requests instead of 2. Follow-up trace distinguished application fetches from browser background requests. The reload used cached JSON. The restart check below counts only application fetches.
+Performance entries [ [ 'fetch', 466044, 2086810 ] ]
+Performance entries [ [ 'fetch', 0, 2086810 ] ]
+PASS opt-in, invalid input, US units, profile restore, automatic label load, custom notes, phone, Simple and Advanced edits, deletion and reset
+PASS
+PASS Opted in and saved a synthetic profile in a private test directory
+PASS Cold Chrome restart, US fields, label review, one app fetch and local deletion
+PASS Second restart, no saved model and no label index fetch
+No AWS deployment ID or console status was retrieved. The CLI session was unavailable. Production verification used the live simulator and direct HTTPS responses above.

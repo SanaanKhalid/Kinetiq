@@ -1,0 +1,166 @@
+Kinetiq | Target scene rollout | Amplify Gen 3
+2026-12-28T16:38:27Z
+Codex AWS plugin, locally supplied Amplify skill. Original Toolkit installation is recorded in amplify-2026-12-27-efd845f.txt.
+Followed SKILL.md and references/core-app.md, core-git.md, core-env.md and deployment-deploy.md for Gen 3 detection, credentials check, local build and existing Git tracking.
+$ grep name/version SKILL.md
+name: aws-amplify
+  version: "3"
+$ aws --version
+aws-cli/2.44.8 Python/3.14.10 Darwin/25.3.0 script-exe/arm64
+$ aws amplifygen3 app list --region us-east-2 (filtered; default and configured profile)
+AWS credentials not found. Configure credentials and try again.
+aws: [ERROR]: Your session has expired. Please reauthenticate using 'aws login'.
+Using existing main branch integration and public production checks. No manual deployment.
+$ git rev-parse HEAD (parent after fast-forward)
+e881ef01a32d4dfc22d0faf89e71f3c9e1a6b90c
+$ cat amplify.jsonc
+{
+  "name": "kinetiq",
+  "env": {
+    "production": {},
+    "preview": {}
+  },
+  "routes": {
+    "/landing": { "to": "/", "status": 301 },
+    "/landing/": { "to": "/", "status": 301 },
+    "/simulator": { "to": "/simulator.html" },
+    "/simulator/": { "to": "/simulator", "status": 301 }
+  },
+  "deploy": {
+    "install": "npm ci",
+    "build": "npm run build",
+    "output_directory": "dist"
+  }
+}
+$ node -v && npm test && python3 -B -m unittest discover -s tests -p test_pathway_facts.py && npm run build (selected lines)
+v24.24.0
+ℹ tests 73
+ℹ pass 73
+ℹ fail 0
+Ran 2 tests in 0.000s
+OK
+dist/assets/index-BBHZcKdb.css                               100.65 kB │ gzip:  24.46 kB
+dist/assets/index-BtijjWdX.js                              1,196.16 kB │ gzip: 355.91 kB
+✓ built in 1.48s
+10:38:12 [build] Complete!
+1d4c7ab4e814baf077bf95c0cdac3d7ab4c10819
+fatal: could not read Username for 'https://github.com': Device not configured
+$ git push origin main (with GitHub CLI credential helper)
+To https://github.com/SanaanKhalid/Kinetiq.git
+   e881ef0..1d4c7ab  main -> main
+2026-12-28T16:39:03Z
+Comparing the served simulator and data against the local production build (curl and SHA-256).
+200 MATCH https://kinetiq-dw8h5y.amplify.app/simulator
+5405a105f3f1d9bf98568aa819f60c9c4291e7fcdafac4e9b0d9ce06afe1d40e  simulator.html
+200 MATCH https://kinetiq-dw8h5y.amplify.app/assets/index-BtijjWdX.js
+4b68d28daf9d502bd368ff3e0c88f298f98ec14752a9873803dfd7b80432f8e3  assets/index-BtijjWdX.js
+200 MATCH https://kinetiq-dw8h5y.amplify.app/assets/index-BBHZcKdb.css
+544d9939eb680080407d9bb1b2ba246dd1a233f7aa9aa7d53dbd3036f38ac7ab  assets/index-BBHZcKdb.css
+200 MATCH https://kinetiq-dw8h5y.amplify.app/data/coverage.json
+7d38c27e31302da63a7dd1f6bd898477fb7c2d2667823f47a3800ce76b9a2326  data/coverage.json
+200 MATCH https://kinetiq-dw8h5y.amplify.app/data/mechanisms.json
+672a6bc058fa58e249245df46dc198196ab18e0a6fb2f639333bac51674381b6  data/mechanisms.json
+200 MATCH https://kinetiq-dw8h5y.amplify.app/data/actions.json
+92c8d1909d9f879a88e646f5104569ae452a7f9341c95dbed572485678d1132c  data/actions.json
+Public Chrome smoke tests using Playwright with a synthetic profile, desktop and emulated phone viewports
+doxycycline Doxycycline
+Oral pill · 25 products
+Swallowing / Stomach / Small intestine / Bloodstream / Protein binding / Bacterial target / Label mechanism / Urinary clearance / Active drug
+lamotrigine lamoTRIgine
+Oral pill · 6 products
+Swallowing / Stomach / Small intestine / In the body / Site of action / Molecular target / Active drug
+latanoprost Latanoprost
+Ophthalmic · 2 products
+Eye / Eye surface / In the body / Active drug
+dexamethasone dexAMETHasone
+Oral pill · 9 products
+Swallowing / Stomach / Small intestine / Bloodstream / Inside the cell / Active drug
+benzoyl peroxide Benzoyl peroxide
+Soap · 17 products
+Skin / Skin barrier / Active drug
+amlodipine valsartan amLODIPine/hydroCHLOROthiazide/Valsartan
+Oral pill · 5 products
+Swallowing / Stomach / Small intestine / Drug 1 / Drug 2 / Drug 3 / Active drug
+PASS
+
+Additional tissue and label-context rollout
+Same Gen 3 skill session and connected production branch. No changes to app settings or permissions.
+$ python -B scripts/build_actions.py [redacted local directory containing hash-checked label archives]
+14.zip 89211
+16118 products 7700 labels
+$ node -v && node --experimental-strip-types scripts/coverage.mjs [local CSV] && npm test && python3 -B -m unittest discover -s tests -p "test_*.py" && npm run build (selected lines)
+2026-12-28T17:01:41Z
+v24.24.0
+  products: 20334,
+  anatomicalExample: 12508,
+  allActivesLocalized: 11285,
+  labelSiteExamples: 1405,
+  componentExamples: 3229,
+  primaryOrgan: 5492,
+ℹ tests 76
+ℹ pass 76
+ℹ fail 0
+Ran 4 tests in 0.000s
+OK
+dist/assets/index-BBHZcKdb.css                               100.65 kB │ gzip:  24.46 kB
+dist/assets/index-BDS9JKwk.js                              1,241.07 kB │ gzip: 371.79 kB
+✓ built in 1.48s
+11:01:47 [vite] ✓ built in 129ms
+11:01:47 [vite] ✓ built in 78ms
+11:01:47 [build] Complete!
+$ Local Chrome smoke test with synthetic profile and desktop and phone viewports (selected output)
+adalimumab [ 'Joint lining' ]
+filgrastim [ 'Bone marrow' ]
+denosumab [ 'Bone' ]
+fingolimod [ 'Lymph node' ]
+baclofen [ 'Spinal cord' ]
+levothyroxine [ 'Heart' ]
+docusate [ 'Colon' ]
+jylamvo [ 'Joint lining' ]
+vemlidy [ 'Liver' ]
+SOLIQUA 1 Pancreas
+SOLIQUA 2 Liver
+PASS
+$ git rev-parse HEAD
+f78c0bd3682b60ee498fd56aad77b6dbb671d4fa
+$ git push origin main (with GitHub CLI credential helper)
+To https://github.com/SanaanKhalid/Kinetiq.git
+   1d4c7ab..f78c0bd  main -> main
+2026-12-28T17:03:19Z
+Comparing the served simulator and data against the local production build (curl and SHA-256).
+200 MATCH https://kinetiq-dw8h5y.amplify.app/simulator
+8afecd147a90a45b0cfb5864b3523a91cc7ada02492b44adaccaa9ef44be39bf  simulator.html
+200 MATCH https://kinetiq-dw8h5y.amplify.app/assets/index-BDS9JKwk.js
+c9acc2b045d26175f148a22a89f9a94979b57c209655680aa32fe0441d2ef00b  assets/index-BDS9JKwk.js
+200 MATCH https://kinetiq-dw8h5y.amplify.app/assets/index-BBHZcKdb.css
+544d9939eb680080407d9bb1b2ba246dd1a233f7aa9aa7d53dbd3036f38ac7ab  assets/index-BBHZcKdb.css
+200 MATCH https://kinetiq-dw8h5y.amplify.app/data/coverage.json
+0d0935222fea193b421dbd7becc3dd957dce5c051c0edf9eab3d02e950168ebe  data/coverage.json
+200 MATCH https://kinetiq-dw8h5y.amplify.app/data/mechanisms.json
+672a6bc058fa58e249245df46dc198196ab18e0a6fb2f639333bac51674381b6  data/mechanisms.json
+200 MATCH https://kinetiq-dw8h5y.amplify.app/data/actions.json
+4c695f502007ec9a2caa8bb48fa68f126a7c0800c2ae72c2ef47c5c9eee9f2dd  data/actions.json
+$ Live Chrome smoke test via Playwright at https://kinetiq-dw8h5y.amplify.app/simulator
+Desktop 1440x900, phone viewport 390x844, synthetic sample profile. No physical-device performance measurement.
+adalimumab Adalimumab Injection · 59 products
+adalimumab [ 'Joint lining' ]
+filgrastim Filgrastim Injection · 22 products
+filgrastim [ 'Bone marrow' ]
+denosumab Denosumab Injection · 22 products
+denosumab [ 'Bone' ]
+fingolimod Fingolimod Oral Disintegrating · 2 products
+fingolimod [ 'Lymph node' ]
+baclofen Baclofen Oral pill · 4 products
+baclofen [ 'Spinal cord' ]
+levothyroxine Levothyroxine Synthetic T4
+levothyroxine [ 'Heart' ]
+docusate Docusate Oral pill · 6 products
+docusate [ 'Colon' ]
+jylamvo JYLAMVO Oral liquid · 1 product
+jylamvo [ 'Joint lining' ]
+vemlidy VEMLIDY Oral pill · 1 product
+vemlidy [ 'Liver' ]
+SOLIQUA 1 Pancreas
+SOLIQUA 2 Liver
+PASS
+Compared RxCUIs in the local review CSV to the initial unmapped set. 6,820 gained a location, 0 lost one. 7,826 have no anatomical example.
