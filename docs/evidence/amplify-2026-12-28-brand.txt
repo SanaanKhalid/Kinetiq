@@ -1,0 +1,86 @@
+Kinetiq | Simulator visual identity | AWS Amplify Gen 3
+2026-12-28T18:27:02Z
+Original Toolkit installation in amplify-2026-12-27-efd845f.txt. This release used the installed Codex AWS plugin.
+Followed SKILL.md and references/core-app.md, core-git.md, core-env.md and deployment-deploy.md for Gen 3 identification, credentials check, local build and connected production branch.
+$ grep name/version SKILL.md
+name: aws-amplify
+  version: "3"
+$ aws --version
+aws-cli/2.44.8 Python/3.14.10 Darwin/25.3.0 script-exe/arm64
+$ aws amplifygen3 app list --region us-east-2 (filtered)
+AWS credentials not found. Configure credentials and try again.
+$ git rev-list --left-right --count HEAD...origin/main (after fetch)
+0	0
+$ git rev-parse HEAD (parent)
+90c022af25ea1223623d1c358ab8c08e330def71
+$ cat amplify.jsonc
+{
+  "name": "kinetiq",
+  "env": {
+    "production": {},
+    "preview": {}
+  },
+  "routes": {
+    "/landing": { "to": "/", "status": 301 },
+    "/landing/": { "to": "/", "status": 301 },
+    "/simulator": { "to": "/simulator.html" },
+    "/simulator/": { "to": "/simulator", "status": 301 }
+  },
+  "deploy": {
+    "install": "npm ci",
+    "build": "npm run build",
+    "output_directory": "dist"
+  }
+}
+$ curl -fsSL https://kinetiq-dw8h5y.amplify.app/simulator (asset paths before push)
+assets/index-BDS9JKwk.js
+assets/index-BBHZcKdb.css
+$ node -v
+v24.24.0
+$ npm test (summary)
+ℹ tests 76
+ℹ suites 0
+ℹ pass 76
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1164.307458
+$ npm run build (selected output)
+> tsc --noEmit && node scripts/build-simulator.mjs && astro build --root landing
+✓ 1769 modules transformed.
+dist/assets/index-BseZfvsW.css                               100.27 kB │ gzip:  22.35 kB
+dist/assets/index-B2-ujMbx.js                              1,241.83 kB │ gzip: 372.46 kB
+(!) Some chunks are larger than 500 kB after minification. Consider:
+(!) Some chunks are larger than 500 kB after minification. Consider:
+12:27:07 [build] Complete!
+2026-12-28T18:27:21Z
+$ git rev-parse HEAD (simulator release)
+54832b4771a077f9a6b8dd8efb38719faaa37aae
+$ git push origin main
+To https://github.com/SanaanKhalid/Kinetiq.git
+   90c022a..54832b4  main -> main
+$ git ls-remote origin refs/heads/main
+54832b4771a077f9a6b8dd8efb38719faaa37aae	refs/heads/main
+$ aws amplifygen3 app list --region us-east-2 --profile [redacted] (filtered)
+aws: [ERROR]: Your session has expired. Please reauthenticate using 'aws login'.
+The connected main branch triggered publication. Verified at https://kinetiq-dw8h5y.amplify.app/simulator with curl --compressed and cmp against dist.
+Verification uses public content. No authenticated deployment ID or AWS status was available.
+2026-12-28T18:27:42Z
+HTTP 200 /simulator   identical to dist/simulator.html
+HTTP 200 /mark.svg   identical to dist/mark.svg
+HTTP 200 /assets/index-B2-ujMbx.js   identical to dist/assets/index-B2-ujMbx.js
+HTTP 200 /assets/index-BseZfvsW.css   identical to dist/assets/index-BseZfvsW.css
+$ shasum -a 256 dist/simulator.html dist/mark.svg dist/assets/index-*.js dist/assets/index-*.css
+54cf508cb1671e84da00f45e354d86127e2ec4f0ac7c28535030f8df3453faff  dist/simulator.html
+5fb7ab84abfed5629328d3bd1f25585c38ef4c6aa4ca66e2592b66e1fba5a6eb  dist/mark.svg
+7d89692a4fe2fb9d8e64c857c431302689ca7891b4ed65fdc11f6ac0d881ccfe  dist/assets/index-B2-ujMbx.js
+4a1a84b125096f812803b4363aedb43476face068b3c2b7372686bb836076b03  dist/assets/index-BseZfvsW.css
+2026-12-28T18:28:17Z
+Production Chrome checks via Playwright. Test data used the built-in sample profile. Mobile checks used emulated viewports.
+Responsive setup at 320–1920 px, six initial portraits, ten after expansion, semaglutide, profile, playback, whole body, cinematic view and Advanced mode
+PASS
+Desktop including keyboard disclosure, library, Tylenol, profile, health dialog at desktop and 320 px, journey, Surface, X-ray, Anatomy and Advanced mode
+hover 0px 0px
+health action uppercase
+PASS
