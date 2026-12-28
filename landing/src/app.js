@@ -1,95 +1,93 @@
-import { MESH } from "./model.js";
+import * as T from "three";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { creases, tissue, fragmentShader as surface } from "./materials.js";
 
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const $=id=>document.getElementById(id);
-const back=$('back'),gc=$('c'),front=$('front'),b=back.getContext('2d'),x=front.getContext('2d'),gl=gc.getContext('webgl',{alpha:true,antialias:true});
-// Unpack: vertex count, triangle count, then 16-bit positions and triangle indices
-const buf=Uint8Array.from(atob(MESH),ch=>ch.charCodeAt(0)).buffer;
-const [nv,nt]=new Uint32Array(buf,0,2);
-const pos=Float32Array.from(new Int16Array(buf,8,nv*3),v=>v/30000);
-const idx=new Uint16Array(buf.slice(8+nv*6),0,nt*3);
-const nor=new Float32Array(nv*3);
-for(let t=0;t<idx.length;t+=3){
-  const [i,j,k]=[idx[t]*3,idx[t+1]*3,idx[t+2]*3];
-  const u=[0,1,2].map(a=>pos[j+a]-pos[i+a]),v=[0,1,2].map(a=>pos[k+a]-pos[i+a]);
-  const n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
-  for(const o of [i,j,k])for(let a=0;a<3;a++)nor[o+a]+=n[a];
-}
+const back=$('back'),gc=$('c'),front=$('front'),b=back.getContext('2d'),x=front.getContext('2d');
+let gl=null;try{gl=new T.WebGLRenderer({canvas:gc,alpha:true,antialias:true})}catch(e){}
+const ink3=a=>`rgba(245,245,247,${a})`; // text-coloured strokes on the canvas
 
-let light=document.documentElement.dataset.mode==='light';
-$('theme').setAttribute('aria-pressed',light);
-$('theme').onclick=()=>{
-  light=!light;
-  document.documentElement.dataset.mode=light?'light':'dark';
-  $('theme').setAttribute('aria-pressed',light);
-  try{localStorage.setItem('theme',light?'light':'dark')}catch(e){}
+// ---------- the body: anatomy meshes from the simulator ----------
+// The body is projected the same way as the 2D overlay drawn on top of it, so the two stay aligned.
+const HEIGHT=1.87/1.73,MID=.865; // model metres -> overlay units, centred on the body
+const local=(px,py,pz)=>[px*HEIGHT,(py-MID)*HEIGHT,pz*HEIGHT];
+const shared={ang:{value:0},S:{value:1},C:{value:new T.Vector2()},R:{value:new T.Vector2()},scan:{value:-9},cut:{value:2}};
+const vertexShader=`
+  attribute float cavity;uniform float ang,S;uniform vec2 C,R;varying vec3 n,pos;varying float h,occlusion;
+  void main(){
+    float c=cos(ang),s=sin(ang);
+    vec3 p=(position-vec3(0.0,${MID},0.0))*${HEIGHT.toFixed(6)};
+    vec3 q=vec3(p.x*c+p.z*s,p.y,p.z*c-p.x*s);
+    n=vec3(normal.x*c+normal.z*s,normal.y,normal.z*c-normal.x*s);h=p.y;pos=position;occlusion=cavity;
+    float k=4.0/(4.0-q.z);
+    vec2 px=C+vec2(q.x,-q.y)*S*k;
+    gl_Position=vec4(px.x/R.x*2.0-1.0,1.0-px.y/R.y*2.0,-q.z*0.5,1.0);
+  }`;
+// Colours come from the simulator's own shaders; the page only adds its projection and boot reveal.
+const reveal=src=>src.replace('void main(){','uniform float cut;varying float h;\nvoid main(){if(h>cut)discard;');
+const place=(material,extra)=>{
+  material.vertexShader=vertexShader;material.fragmentShader=reveal(material.fragmentShader);
+  Object.assign(material.uniforms,{ang:shared.ang,S:shared.S,C:shared.C,R:shared.R,cut:shared.cut},extra);
+  return material;
 };
-const ink3=a=>`rgba(${light?'11,11,13':'245,245,247'},${a})`; // text-coloured strokes on the canvas
+// The simulator's skin shader is blue; swap its colours for the page's white and grey.
+const themed=[['.003,.07,.21','.025,.028,.04'],['.025,.23,.46','.14,.15,.17'],['.08,.32,.54','.34,.35,.38'],
+  ['.14,.86,1.2','.9,.91,.95'],['.045,.6,1.','.55,.57,.62'],['.09,.28,.45','.18,.19,.22']]
+  .reduce((src,[from,to])=>src.replace(`vec3(${from})`,`vec3(${to})`),surface);
+// translucent skin, with a pale scan line
+const shell=place(new T.ShaderMaterial({
+  fragmentShader:themed.replace('uniform float strength;','uniform float strength,scan;').replace('#include <colorspace_fragment>',
+    'float line=smoothstep(.045,.0,abs(h-scan));gl_FragColor.rgb+=vec3(.8,.81,.86)*line*.6;gl_FragColor.a+=line*.18;\n  #include <colorspace_fragment>'),
+  uniforms:{tone:{value:new T.Color()},age:{value:0},solid:{value:false},bones:{value:false},strength:{value:1}},
+  transparent:true,depthWrite:false
+}),{scan:shared.scan});
+const bone=place(new T.ShaderMaterial({
+  fragmentShader:`varying vec3 n;void main(){
+    float l=max(0.0,dot(normalize(n),normalize(vec3(-.5,.6,.65))));
+    gl_FragColor=vec4(vec3(.89,.89,.92)*(.35+.65*l),.127);
+    #include <colorspace_fragment>
+  }`,uniforms:{},transparent:true,depthWrite:false
+}),{});
+// same opacity, glow and draw order as the simulator's anatomy view
+const organ=name=>{
+  const vessel=name==='Veins'||name==='Arteries';
+  const opacity=name==='Liver'?.81:name==='Lungs'?.235:name==='Airways'?.36:vessel?.75:.91;
+  const material=place(tissue(name),{});
+  material.uniforms.opacity.value=opacity;material.uniforms.emission.value=vessel?.48:.028;
+  material.depthWrite=opacity>.5;
+  return[material,name==='Liver'?10:vessel?7:opacity>.5?5:3];
+};
 
-let prog,U,mesh,solid,wires,wireCount=0;
-if(gl){
-  const sh=(type,src)=>{const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
-    if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(s));return s};
-  prog=gl.createProgram();
-  gl.attachShader(prog,sh(gl.VERTEX_SHADER,`
-    attribute vec3 p,n;uniform float ang,S;uniform vec2 C,R;varying vec3 N;varying float h;
-    void main(){
-      float c=cos(ang),s=sin(ang);
-      vec3 q=vec3(p.x*c+p.z*s,p.y,p.z*c-p.x*s);
-      N=vec3(n.x*c+n.z*s,n.y,n.z*c-n.x*s);h=p.y;
-      float k=4.0/(4.0-q.z);
-      vec2 px=C+vec2(q.x,-q.y)*S*k;
-      gl_Position=vec4(px.x/R.x*2.0-1.0,1.0-px.y/R.y*2.0,-q.z*0.5,1.0);
-    }`));
-  gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,`
-    precision mediump float;uniform float scan,wire,cut,light;varying vec3 N;varying float h;
-    void main(){
-      if(h>cut)discard;
-      vec3 red=vec3(1.0,0.12,0.24);
-      float edge=cut<0.95?smoothstep(0.07,0.0,cut-h):0.0;
-      if(light>0.5){
-        if(wire>0.5){gl_FragColor=vec4(0.0,0.0,0.0,0.13)+vec4(red*edge,edge);return;}
-        vec3 m=normalize(N);
-        float lit=max(dot(m,normalize(vec3(-0.45,0.6,0.65))),0.0),r=pow(1.0-abs(m.z),2.0);
-        vec3 base=vec3(0.66,0.68,0.73)+vec3(0.2)*lit;
-        base=mix(base,mix(vec3(0.2,0.2,0.24),red,smoothstep(0.35,0.95,r)*0.6),r*0.9);
-        base=mix(base,red,smoothstep(0.045,0.0,abs(h-scan))*0.35+edge);
-        float a=clamp(0.34+r*0.5,0.0,0.9);
-        gl_FragColor=vec4(base*a,a);return;
-      }
-      if(wire>0.5){gl_FragColor=vec4(vec3(0.11),0.11)+vec4(red*edge,edge);return;}
-      vec3 n=normalize(N);
-      float key=max(dot(n,normalize(vec3(-0.45,0.6,0.65))),0.0);
-      float rim=pow(1.0-abs(n.z),2.0);
-      vec3 col=vec3(0.025,0.028,0.04)+vec3(0.62,0.66,0.74)*key*0.2;
-      col+=mix(vec3(1.0),red,smoothstep(0.35,0.95,rim)*0.75)*rim*0.9;
-      col+=vec3(0.08)*smoothstep(0.86,1.0,sin(h*430.0));
-      col+=red*(smoothstep(0.045,0.0,abs(h-scan))*0.25+edge);
-      col=min(col,1.0);
-      gl_FragColor=vec4(col,max(0.3,max(col.r,max(col.g,col.b))))*0.75;
-    }`));
-  gl.linkProgram(prog);gl.useProgram(prog);
-  const store=(target,data)=>{const o=gl.createBuffer();gl.bindBuffer(target,o);gl.bufferData(target,data,gl.STATIC_DRAW);return o};
-  mesh=[['p',pos],['n',nor]].map(([name,data])=>[gl.getAttribLocation(prog,name),store(gl.ARRAY_BUFFER,data)]);
-  const e=[];
-  for(let t=0;t+5<idx.length;t+=6){const [p,q,r,s]=[idx[t],idx[t+1],idx[t+2],idx[t+5]];e.push(p,q,q,r,r,s,s,p)}
-  wires=store(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(e));wireCount=e.length;
-  solid=store(gl.ELEMENT_ARRAY_BUFFER,idx);
-  U=Object.fromEntries(['ang','S','C','R','scan','wire','cut','light'].map(n=>[n,gl.getUniformLocation(prog,n)]));
-  gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
-}
+const scene=new T.Scene(),camera=new T.Camera();
+let ready=false,still_points=null;
+// The page carries its own copy of the three models it draws.
+const models=`${import.meta.env.BASE_URL.replace(/\/?$/,'/')}anatomy/`;
+const loader=new GLTFLoader();
+Promise.all(['male','organs','male-bones'].map(async file=>{
+  const {scene:model}=await loader.loadAsync(models+file+'.glb');
+  const meshes=[];model.traverse(o=>o.isMesh&&meshes.push(o));
+  for(const o of meshes){
+    const g=o.geometry,name=o.name;
+    g.computeVertexNormals();
+    const skin=name==='Surface';
+    if(skin||name==='Skeleton')g.setAttribute('cavity',new T.BufferAttribute(new Float32Array(g.attributes.position.count).fill(1),1));
+    else creases(g);
+    if(skin)still_points=g.attributes.position;
+    const [material,order]=skin?[shell,12]:name==='Skeleton'?[bone,2]:organ(name);
+    const part=new T.Mesh(g,material);
+    part.frustumCulled=false;part.renderOrder=order;
+    scene.add(part);
+  }
+})).catch(e=>console.error('The body model did not load.',e)).finally(()=>{ready=true});
 const flat=gl?null:gc.getContext('2d'); // still picture if 3D is unavailable
 
 // ---------- dose route, placed from the body's own cross-sections ----------
 // [sideways (+ is the body's left), height 0 feet to 1 head, depth 0 back to 1 front, organ glow radius]
 const stops=[
-  [0,.894,.88,.035],[0,.84,.55,0],[.008,.73,.40,0],[.05,.655,.60,.085],[.015,.58,.66,.11],
-  [-.055,.66,.58,.1],[.022,.72,.62,.075],[.02,.84,.55,0],[0,.945,.50,.1]
-].map(([px,h,d,glow])=>{
-  const y=(h-.5)*1.87;let lo=9,hi=-9;
-  for(let i=0;i<nv*3;i+=3)if(Math.abs(pos[i+1]-y)<.02&&Math.abs(pos[i]-px)<.035){lo=Math.min(lo,pos[i+2]);hi=Math.max(hi,pos[i+2])}
-  return{p:[px,y,lo+(hi-lo)*d],glow};
-});
+  [0,1.537,.092,.035],[0,1.49,-.005,0],[0,1.33,-.012,0],[.06,1.18,.075,.085],[.02,1.02,.06,.11],
+  [-.06,1.19,.045,.1],[.03,1.29,.05,.075],[0,1.49,.01,0],[0,1.64,0,.1]
+].map(([px,py,pz,glow])=>({p:local(px,py,pz),glow}));
 const STEP=14,curve=[];
 for(let i=0;i<stops.length-1;i++){
   const [a,c,d,e]=[stops[Math.max(i-1,0)],stops[i],stops[i+1],stops[Math.min(i+2,stops.length-1)]].map(s=>s.p);
@@ -110,12 +108,12 @@ function size(){
   const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;
   for(const el of [back,gc,front]){el.width=W*d;el.height=H*d}
   b.setTransform(d,0,0,d,0,0);x.setTransform(d,0,0,d,0,0);
-  if(gl)gl.viewport(0,0,gc.width,gc.height);else flat.setTransform(d,0,0,d,0,0);
+  if(gl){gl.setPixelRatio(d);gl.setSize(W,H,false)}else flat.setTransform(d,0,0,d,0,0);
 }
 // where the figure stands: beside the text on wide screens, above it on tall ones
 function frame(){
   const narrow=W<1000||W<H;
-  if(!narrow)return{S:H*.72/1.87,cx:W*.69,cy:H*.535};
+  if(!narrow)return{S:H*.77/1.87,cx:W*.67,cy:H*.54};
   const top=76,textTop=document.querySelector('section.on').getBoundingClientRect().top;
   const tall=Math.max(textTop-top-24,160);
   return{S:tall/1.95,cx:W*.5,cy:top+tall*.49};
@@ -134,29 +132,21 @@ function draw(){
   b.clearRect(0,0,W,H);
   for(const [u,v,w] of dust){
     const px=(u*W+Math.sin(time*.2+w*9)*18),py=((v-time*(.008+w*.012))%1+1)%1*H;
-    b.fillStyle=w>.82?`rgba(255,31,61,${(light?.5:.35)+w*.35})`:ink3((light?.28:.14)+w*.34);
+    b.fillStyle=w>.82?`rgba(255,31,61,${.35+w*.35})`:ink3(.14+w*.34);
     b.beginPath();b.arc(px,py,.85+w*.85,0,6.283);b.fill();
   }
-  // platform rings: solid, each with a small light circling against the body's turn
-  [.25,.36,.47].forEach((r,i)=>{
-    const rx=S*r,ry=rx*.16,y=cy+S*.94,a=time*(.6-i*.1)+i*2.1;
-    b.strokeStyle=`rgba(255,31,61,${(.55-i*.14)*booted})`;b.beginPath();b.ellipse(cx,y,rx,ry,0,0,6.283);b.stroke();
-    b.fillStyle=`rgba(255,31,61,${booted})`;b.beginPath();b.arc(cx+Math.cos(a)*rx,y+Math.sin(a)*ry,2.5,0,6.283);b.fill();
-  });
+  // one thin ring under the body
+  b.strokeStyle=ink3(.6*booted);b.lineWidth=1.25;b.beginPath();b.ellipse(cx,cy+S*.94,S*.38,S*.061,0,0,6.283);
+  b.shadowColor='rgba(230,234,245,.75)';b.shadowBlur=14;b.stroke();b.shadowBlur=0;
 
   if(gl){
-    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-    gl.enable(gl.DEPTH_TEST);gl.enable(gl.BLEND);
-    for(const [loc,o] of mesh){gl.bindBuffer(gl.ARRAY_BUFFER,o);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,3,gl.FLOAT,false,0,0)}
-    gl.uniform1f(U.ang,ang);gl.uniform1f(U.S,S);gl.uniform2f(U.C,cx,cy);gl.uniform2f(U.R,W,H);gl.uniform1f(U.cut,cut);gl.uniform1f(U.light,light?1:0);
-    gl.uniform1f(U.scan,booted<1?-9:1.1-((time*.07)%1)*2.2);
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,solid);gl.uniform1f(U.wire,0);
-    gl.colorMask(false,false,false,false);gl.depthFunc(gl.LESS);gl.drawElements(gl.TRIANGLES,idx.length,gl.UNSIGNED_SHORT,0);
-    gl.colorMask(true,true,true,true);gl.depthFunc(gl.LEQUAL);gl.drawElements(gl.TRIANGLES,idx.length,gl.UNSIGNED_SHORT,0);
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,wires);gl.uniform1f(U.wire,1);gl.drawElements(gl.LINES,wireCount,gl.UNSIGNED_SHORT,0);
+    shared.ang.value=ang;shared.S.value=S;shared.C.value.set(cx,cy);shared.R.value.set(W,H);
+    shared.cut.value=cut;
+    shared.scan.value=booted<1?-9:1.1-((time*.07)%1)*2.2;
+    gl.render(scene,camera);
   }else{
     flat.clearRect(0,0,W,H);flat.fillStyle=ink3(.55);
-    for(let i=0;i<nv*3;i+=3)flat.fillRect(cx+pos[i]*S,cy-pos[i+1]*S,1.2,1.2);
+    if(still_points)for(let i=0;i<still_points.count;i+=4){const[px,py]=local(still_points.getX(i),still_points.getY(i),0);flat.fillRect(cx+px*S,cy-py*S,1.2,1.2)};
   }
 
   x.clearRect(0,0,W,H);
@@ -171,15 +161,17 @@ function draw(){
         const near=Math.max(0,1-Math.abs(at-n)*1.25);
         if(!s.glow||!near)return;
         const [ox,oy]=project(s.p),r=s.glow*S*(1+near*.35),g=x.createRadialGradient(ox,oy,0,ox,oy,r);
-        g.addColorStop(0,`rgba(255,31,61,${.6*near})`);g.addColorStop(1,'rgba(255,31,61,0)');
+        g.addColorStop(0,`rgba(255,176,30,${.6*near})`);g.addColorStop(1,'rgba(255,150,15,0)');
         x.fillStyle=g;x.beginPath();x.arc(ox,oy,r,0,6.283);x.fill();
       });
       const trace=(list,style,width)=>{x.strokeStyle=style;x.lineWidth=width;x.beginPath();list.forEach(([u,v],n)=>n?x.lineTo(u,v):x.moveTo(u,v));x.stroke()};
       trace(pts,ink3(.2),1);
-      x.shadowColor='#ff1f3d';x.shadowBlur=14;
-      trace([...pts.slice(0,i+1),[hx,hy]],'#ff1f3d',2);
-      x.fillStyle='#ff1f3d';x.beginPath();x.arc(hx,hy,5,0,6.283);x.fill();x.fill();
-      x.shadowBlur=0;x.fillStyle='#fff';x.beginPath();x.arc(hx,hy,2,0,6.283);x.fill();
+      const done=[...pts.slice(0,i+1),[hx,hy]];
+      x.shadowColor='#ff9d0f';x.shadowBlur=16;
+      trace(done,'#ffb31f',3.2);
+      x.shadowBlur=0;trace(done,'#ffef9a',1.3);
+      x.shadowBlur=16;x.fillStyle='#ffbd2e';x.beginPath();x.arc(hx,hy,5,0,6.283);x.fill();x.fill();
+      x.shadowBlur=0;x.fillStyle='#fff6cf';x.beginPath();x.arc(hx,hy,2.4,0,6.283);x.fill();
       x.strokeStyle=ink3(.85);x.lineWidth=1;
       for(let a=0;a<4;a++){const g=time*1.4+a*1.5708;x.beginPath();x.arc(hx,hy,13,g,g+.8);x.stroke()}
     }
@@ -188,7 +180,7 @@ function draw(){
 
 function tick(ms){
   const dt=prev===null?0:Math.min((ms-prev)/1000,.05);prev=ms;
-  if(!still){time+=dt;turn+=dt*.32}
+  if(!still){if(ready)time+=dt;turn+=dt*.32}
   if (entryStarted !== null) {
     zoom = Math.min(Math.max(ms - entryStarted, 0) / 1300, 1);
     $('veil').style.opacity = Math.max((zoom - 0.55) / 0.45, 0);
