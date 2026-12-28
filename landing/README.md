@@ -20,8 +20,6 @@ Use Node.js 24 and [install dependencies at the repository root](../README.md#ru
 |---|---|
 | `src/pages/index.astro` | Page structure and simulator link |
 | `src/style.css` | Layout and type |
-| `src/materials.js` | Organ and skin shaders |
-| `public/anatomy/` | The three 3D models |
 | `src/app.js` | 3D rendering, dose path and interactions |
 | `public/inter.ttf` | Typeface and [license](public/Inter-OFL.txt) |
 | `public/style-guide.html` | Logo, color, type and motion rules |
@@ -29,7 +27,7 @@ Use Node.js 24 and [install dependencies at the repository root](../README.md#ru
 ## Licenses and credits
 
 - Code and design: MIT, see `LICENSE`.
-- 3D anatomy: the models in `public/anatomy/`, a copy of an earlier version of the simulator's atlas, derived from BodyParts3D and the HuBMAP Human Reference Atlas, CC BY 4.0. Not covered by the MIT license. Full attribution: [`../public/credits.txt`](../public/credits.txt).
+- 3D anatomy: the simulator's own models in `../src/atlas-models/`, derived from BodyParts3D and the HuBMAP Human Reference Atlas, CC BY 4.0. Not covered by the MIT license. Full attribution: [`../public/credits.txt`](../public/credits.txt).
 - Font: Inter, Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter), under the [SIL Open Font License 1.1](https://openfontlicense.org). Not covered by the MIT license.
 
 The organ positions are approximate and have not been medically reviewed.

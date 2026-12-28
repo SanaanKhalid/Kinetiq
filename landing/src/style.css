@@ -6,7 +6,7 @@
 html{scroll-behavior:smooth}
 body{background:var(--black);color:var(--white);font-family:var(--ui);overflow-x:hidden;touch-action:auto}
 canvas{position:fixed;inset:0;width:100%;height:100%}
-#c{filter:drop-shadow(0 0 9px rgba(220,224,235,.22))}
+#c{filter:drop-shadow(0 0 7px rgba(220,224,235,.11))}
 
 header{background:linear-gradient(var(--black) 55%,transparent);position:fixed;top:0;left:0;right:0;z-index:3;display:flex;align-items:center;justify-content:center;padding:18px 16px}
 header::after{content:"";position:absolute;left:7vw;right:7vw;bottom:0;height:1px;background:linear-gradient(90deg,transparent,rgba(var(--fg),.22) 25%,var(--red) 50%,rgba(var(--fg),.22) 75%,transparent)}
@@ -23,8 +23,6 @@ section>*{pointer-events:auto;max-width:600px}
 #research{align-items:flex-end}
 #research>div,#about>div{max-width:440px;opacity:0;translate:0 28px;transition:opacity .8s,translate .8s cubic-bezier(.2,.8,.3,1)}
 #research.seen>div,#about.seen>div{opacity:1;translate:0 0}
-.more{position:absolute;left:7vw;bottom:28px;color:var(--soft);font-size:11px;letter-spacing:.2em;text-transform:uppercase;text-decoration:none}
-.more span{display:inline-block;margin-left:8px}
 h1{font-size:clamp(48px,7.2vw,112px);line-height:1;font-weight:200;letter-spacing:-.03em;margin-bottom:20px;min-height:1em;white-space:nowrap}
 p{color:var(--soft);line-height:1.7;max-width:430px;font-weight:300}
 #home h1::after{content:".";color:var(--red)}
@@ -43,7 +41,6 @@ p a{color:var(--white);text-underline-offset:3px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #veil{position:fixed;inset:0;z-index:4;background:var(--black);opacity:0;pointer-events:none}
 @media(max-width:999px),(orientation:portrait){section{justify-content:flex-end;align-items:center;text-align:center;padding:100px 24px 72px}#research,#about{align-items:center}.cta{margin-top:28px}
-  .more{left:0;right:0;bottom:24px}
   #research,#about{background:linear-gradient(transparent 38%,rgba(5,5,6,.82) 66%,var(--black))}}
 @media(max-width:700px){header{justify-content:flex-end;padding:14px 10px}.logo{left:16px;width:28px;height:28px}
   nav{gap:2px}nav a{font-size:12px;letter-spacing:0;padding:9px 8px}h1{font-size:52px;margin-bottom:12px}.tagline{font-size:15px}.cta{font-size:12px;padding:18px 28px}}
