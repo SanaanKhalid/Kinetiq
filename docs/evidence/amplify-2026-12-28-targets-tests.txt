@@ -1,0 +1,119 @@
+Kinetiq | Medication targeting and test consolidation | Amplify Gen 3
+2026-12-28T23:10:49Z
+Original Toolkit installation in amplify-2026-12-27-efd845f.txt. This release uses the installed Codex AWS Amplify skill.
+Read SKILL.md and references/core-git.md, core-env.md and deployment-deploy.md. Checked credentials, confirmed local Gen 3 configuration and used the existing Git connection after a local build.
+$ grep name/version SKILL.md
+name: aws-amplify
+  version: "3"
+$ cat amplify.jsonc
+{
+  "name": "kinetiq",
+  "env": {
+    "production": {},
+    "preview": {}
+  },
+  "routes": {
+    "/landing": { "to": "/", "status": 301 },
+    "/landing/": { "to": "/", "status": 301 },
+    "/simulator": { "to": "/simulator.html" },
+    "/simulator/": { "to": "/simulator", "status": 301 }
+  },
+  "deploy": {
+    "install": "npm ci",
+    "build": "npm run build",
+    "output_directory": "dist"
+  }
+}
+$ aws --version
+aws-cli/2.44.8 Python/3.14.10 Darwin/25.3.0 script-exe/arm64
+$ aws amplifygen3 app list (default profile, filtered)
+AWS credentials not found. Configure credentials and try again.
+$ aws amplifygen3 app list --profile [redacted] --region us-east-2 (filtered)
+aws: [ERROR]: Your session has expired. Please reauthenticate using 'aws login'.
+$ git fetch origin main
+From https://github.com/SanaanKhalid/Kinetiq
+ * branch            main       -> FETCH_HEAD
+$ git rev-parse HEAD
+0a9e70588559dea2eb489a16445d6d7ba3a1a6fd
+$ git rev-list --left-right --count HEAD...origin/main
+0	0
+$ curl -fsSL https://kinetiq-dw8h5y.amplify.app/simulator (asset paths before push)
+assets/index-C-ptQwXo.js
+assets/index-qJ4_Ww5r.css
+$ node --version
+v24.24.0
+$ npm run test:quick (summary)
+ℹ tests 32
+ℹ suites 0
+ℹ pass 32
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 176.208416
+$ npm test (summary)
+ℹ tests 80
+ℹ suites 0
+ℹ pass 80
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1122.544709
+$ python3 -B -m unittest discover -s tests -p 'test_*.py'
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.000s
+
+OK
+$ npm run build (selected output)
+> tsc --noEmit && node scripts/build-simulator.mjs && astro build --root landing
+✓ 1770 modules transformed.
+dist/assets/index-qJ4_Ww5r.css                               102.65 kB │ gzip:  22.88 kB
+dist/assets/index-CmSdSl4H.js                              1,258.84 kB │ gzip: 378.61 kB
+(!) Some chunks are larger than 500 kB after minification. Consider:
+(!) Some chunks are larger than 500 kB after minification. Consider:
+17:10:57 [build] Complete!
+2026-12-28T23:10:57Z
+$ git rev-parse HEAD (medication targets and tests)
+27ebe28846388398a4e2f7f74b2193cb3e8a3376
+$ git push origin main
+fatal: could not read Username for 'https://github.com': Device not configured
+$ git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin main
+To https://github.com/SanaanKhalid/Kinetiq.git
+   0a9e705..27ebe28  main -> main
+$ git ls-remote origin refs/heads/main
+27ebe28846388398a4e2f7f74b2193cb3e8a3376	refs/heads/main
+2026-12-28T23:12:36Z
+2026-12-28T23:13:01Z
+Compared public HTTPS responses with local dist using curl -fsSL --compressed and cmp.
+HTTP 200 / identical to dist/index.html
+HTTP 200 /simulator identical to dist/simulator.html
+HTTP 200 /data/actions.json identical to dist/data/actions.json
+HTTP 200 /data/coverage.json identical to dist/data/coverage.json
+HTTP 200 /mark.svg identical to dist/mark.svg
+HTTP 200 /assets/index-CmSdSl4H.js identical to dist/assets/index-CmSdSl4H.js
+HTTP 200 /assets/index-qJ4_Ww5r.css identical to dist/assets/index-qJ4_Ww5r.css
+$ shasum -a 256 (local release files)
+982acddcbc0e78cf28044421f137acd085eef7f06035d52fdbc7207ec0b60180  dist/index.html
+9cce2980380c16970fec645743ecb403f9e18e56fb53754497885b4cdd892bf1  dist/simulator.html
+240ba2f531e4052d0b7d0b81de23e259b870287fc7d3df1b670c29a108b38d36  dist/data/actions.json
+87f0753ce90123f322abad5680f80e4443b60874cd283e0f71068242f73abff1  dist/data/coverage.json
+5fb7ab84abfed5629328d3bd1f25585c38ef4c6aa4ca66e2592b66e1fba5a6eb  dist/mark.svg
+2b187617828a3da72ea4777c6c7d85bf1c1f65e7a03e52169e143b4ea85960c7  dist/assets/index-CmSdSl4H.js
+a38c2a3a8abf92a301302a08359b188e16e23e5e89c04e11b9b39ac823bf4da1  dist/assets/index-qJ4_Ww5r.css
+AWS connector requested reauthentication. Direct verification used the public production URL.
+Chrome via local Playwright harness at https://kinetiq-dw8h5y.amplify.app/simulator with a sample profile (selected output)
+Desktop 1440x900. Levothyroxine and Nuedexta screenshots also reviewed at 390x844 in Chrome.
+Checked for browser errors, no single-site pin for levothyroxine, a liver pin for metformin, and stage order for ibuprofen and Tylenol.
+Journey stages (formatted from browser output, with the selected stage number)
+Levothyroxine (06 / 07)  Swallowing > Stomach > Absorption > Liver > Bloodstream > Active drug > Urinary clearance
+Ibuprofen (06 / 08)  Swallowing > Stomach > Absorption > Liver > Bloodstream > Active drug > Stomach irritation > Kidneys
+Prednisone (06 / 08)  Swallowing > Stomach > Small intestine > Liver > Bloodstream > Active drug > Liver metabolism > Urinary clearance
+Amantadine (07 / 08)  Swallowing > Stomach > Small intestine > Liver > Bloodstream > Protein binding > Drug actions > Urinary clearance
+Glutamate (06 / 08)  Swallowing > Stomach > Absorption > Liver > Bloodstream > Liver effect > Intestines > Kidneys
+Acamprosate (05 / 05)  Swallowing > Stomach > Small intestine > In the body > Active drug
+Nuedexta (05 / 06)  Swallowing > Stomach > Small intestine > Drug 1 > Drug 2 > In the body
+Tylenol (06 / 07)  Swallowing > Stomach > Absorption > Liver > Bloodstream > Brain > Kidneys
+PASS
+2026-12-28T23:13:33Z
