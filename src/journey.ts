@@ -43,7 +43,7 @@ export type Stage = {
   highlight?: AtlasPart;
   target?: ActiveDrug;
   combination?: ActiveDrug;
-  phase?: "distribution" | "effect" | "clearance";
+  phase?: "distribution" | "effect" | "safety" | "clearance";
   reference?: { source: string; citation: string };
   title: string;
   caption: string;
@@ -315,13 +315,10 @@ export function journey(
 ): Stage[] {
   const example = tabletModel(drug)?.drug ?? drug;
   const route = routeJourney(example, site);
-  const { target, components, kinetics, mechanism, ref } = activeDrug(
+  const { target, components, kinetics, ref, paths } = activeDrug(
     drug,
     library,
   );
-  const paths = drug.selection
-    ? (library?.actions?.paths?.[drug.selection.product[0]] ?? [])
-    : [];
   const peptide = peptideName(drug);
   const directory = example.selection && !selectableSite(drug) && !peptide;
   const oral = oralReference(drug);
@@ -332,6 +329,7 @@ export function journey(
   const stages: Stage[] = [];
   for (const stage of route) {
     if (stage.phase === "clearance") clearance.push(stage);
+    else if (stage.phase === "safety") secondary.push(stage);
     else if (
       stage.phase === "effect" &&
       !components.length &&
@@ -376,24 +374,9 @@ export function journey(
     for (const component of components) addTarget(stages, component, target);
   } else {
     addTarget(stages, target);
-    if (directory) {
-      addMolecularDetail(stages, target);
-      if (
-        ref &&
-        mechanism &&
-        (target.level === "Mechanism" || target.level === "Example") &&
-        !target.organ &&
-        !target.penile
-      ) {
-        stages.push({
-          title: "Label mechanism",
-          caption: "“" + mechanism + "”",
-          seconds: 9,
-          reference: ref,
-          interior: "suspension",
-        });
-      }
-    }
+    // The product label remains available on the action itself. A detached
+    // excerpt can introduce a different use after the illustrated effect.
+    if (directory) addMolecularDetail(stages, target);
   }
   stages.push(...secondary);
   if (!clearance.length) addClearance(clearance, paths, ref);
@@ -428,22 +411,28 @@ export function journey(
 // anatomic name alone cannot distinguish those roles.
 const guidedRoles: Record<
   string,
-  Partial<Record<Location, "absorption" | "firstPass" | "clearance">>
+  Partial<
+    Record<
+      Location,
+      "absorption" | "firstPass" | "clearance" | { safety: string }
+    >
+  >
 > = {
   Levothyroxine: { Intestines: "absorption", Liver: "firstPass" },
   Apixaban: { Intestines: "absorption", Kidneys: "clearance" },
   Sertraline: { Liver: "firstPass" },
   Losartan: { Liver: "firstPass" },
-  Sildenafil: { Liver: "firstPass" },
+  Sildenafil: { Liver: "firstPass", Arteries: { safety: "Blood pressure" } },
+  Ibuprofen: { Stomach: { safety: "Stomach irritation" } },
   Glipizide: { Liver: "clearance" },
   Omeprazole: { Liver: "clearance" },
   Escitalopram: { Liver: "clearance" },
   Donepezil: { Liver: "clearance" },
   Metformin: { Kidneys: "clearance" },
-  "Adderall XR": { Kidneys: "clearance" },
-  Cetirizine: { Kidneys: "clearance" },
+  "Adderall XR": { Kidneys: "clearance", Heart: { safety: "Heart rate" } },
+  Cetirizine: { Kidneys: "clearance", Brain: { safety: "Drowsiness" } },
   Lisinopril: { Kidneys: "clearance" },
-  Fluconazole: { Kidneys: "clearance" },
+  Fluconazole: { Kidneys: "clearance", Liver: { safety: "Drug interactions" } },
 };
 
 function routeStages(drug: Drug): Stage[] {
@@ -562,6 +551,17 @@ function routeStages(drug: Drug): Stage[] {
       continue;
     }
     const role = guidedRoles[drug.name]?.[organ];
+    if (typeof role === "object") {
+      stages.push({
+        title: role.safety,
+        phase: "safety",
+        caption,
+        organ,
+        seconds: 7,
+        reference: { source: drug.source, citation: "Reference label" },
+      });
+      continue;
+    }
     if (role === "absorption") {
       const absorption = stages.find((s) => s.interior === "villi");
       if (absorption) {

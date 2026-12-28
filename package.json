@@ -8,6 +8,7 @@
     "dev:landing": "astro dev --root landing",
     "build": "tsc --noEmit && node scripts/build-simulator.mjs && astro build --root landing",
     "preview": "vite preview",
+    "test:quick": "node --experimental-strip-types --test tests/setup.test.mjs tests/science.test.mjs tests/journey.test.mjs tests/targets.test.mjs",
     "test": "node --experimental-strip-types --test tests/*.test.mjs"
   },
   "dependencies": {

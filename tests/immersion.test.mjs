@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { loadLibrary } from "./fixtures.mjs";
 import {
   cameraCut,
   createContinuity,
@@ -14,13 +14,7 @@ import { directoryDrug } from "../src/atlas.ts";
 import drugs from "../src/science.ts";
 
 test("All catalog products and examples have bounded camera paths with consistent body locations", () => {
-  const library = JSON.parse(
-    readFileSync(new URL("../public/data/library.json", import.meta.url)),
-  );
-  for (const key of ["actions", "mechanisms"])
-    library[key] = JSON.parse(
-      readFileSync(new URL("../public/data/" + key + ".json", import.meta.url)),
-    );
+  const library = loadLibrary();
   let checked = 0;
   const run = (drug, site) => {
     const stages = journey(drug, library, site);

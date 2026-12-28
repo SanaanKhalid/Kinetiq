@@ -54,6 +54,10 @@ function at(
   diagram?: Diagram,
   scope?: Site["scope"],
 ) {
+  if (scope === "multi-tissue" && location)
+    throw Error(
+      "Systemic actions cannot have a single anatomical pin: " + names,
+    );
   const local = location !== undefined && isRegion(location);
   const item: Site = {
     region: local ? location : undefined,
@@ -453,12 +457,13 @@ at(
 at(
   "Injectable",
   "somatropin|lonapegsomatropin",
-  "Liver",
-  "Liver and other tissues",
+  undefined,
+  "Bone, liver and other tissues",
   "Growth hormone receptors",
-  "Growth hormone signaling stimulates production of IGF-1 in the liver and other tissues, supporting growth.",
+  "Growth hormone stimulates production of IGF-1 in the liver and other tissues. Together these signals support growth, including bone growth in children.",
   "58d84ffa-4056-4e36-ad67-7bd4aef444a5",
   "membrane",
+  "multi-tissue",
 );
 at(
   "Injectable",
@@ -561,12 +566,13 @@ at(
 at(
   oral,
   "orforglipron",
-  "Stomach",
-  "Stomach emptying · one effect",
+  undefined,
+  "Appetite pathways and digestive tract",
   "GLP-1 receptor signaling",
-  "This oral medicine activates GLP-1 receptors. One of its effects is to slow the movement of food out of the stomach.",
+  "Orforglipron activates GLP-1 receptors and reduces food intake, likely by reducing appetite. It can also slow stomach emptying.",
   "8ac446c5-feba-474f-a103-23facb9b5c62",
   "membrane",
+  "multi-tissue",
 );
 at(
   oral,
@@ -668,7 +674,7 @@ for (const [name, substance, where, target, effect, diagram] of [
   [
     "ascorbic acid",
     "VitaminC",
-    "Skin and other connective tissues",
+    "Connective tissues throughout the body",
     "Collagen synthesis",
     "Vitamin C supports the enzymes needed to make collagen, a structural protein in connective tissue.",
     "protein",
@@ -691,13 +697,8 @@ for (const [name, substance, where, target, effect, diagram] of [
       where,
       target,
       effect,
-      region:
-        name === "vitamin b12"
-          ? "Bone marrow"
-          : name === "ascorbic acid"
-            ? "Skin"
-            : undefined,
-      diagram: name === "vitamin b12" ? "marrow" : diagram,
+      scope: "multi-tissue",
+      diagram,
     });
   }
 at(
@@ -821,6 +822,59 @@ at(
   "d8c78a7e-ff99-48f3-8952-643ec2ea0f86",
   "dna",
 );
+at(
+  "Ophthalmic",
+  "ciprofloxacin|besifloxacin|gatifloxacin|levofloxacin|moxifloxacin|ofloxacin",
+  "Eye",
+  "Susceptible bacteria in the eye",
+  "Bacterial DNA replication",
+  "These antibiotic drops block enzymes that bacteria need to copy their DNA. The example shows a bacterial eye infection.",
+  "ab0c76cc-b4dd-49d1-b5c9-7af84b2ae5fa",
+  "bacterium",
+  "indication",
+);
+at(
+  systemic,
+  "ciprofloxacin",
+  undefined,
+  "Susceptible bacteria at the infection site",
+  "DNA gyrase and topoisomerase IV",
+  "Ciprofloxacin blocks two enzymes that bacteria need to copy and repair their DNA. The site depends on the infection.",
+  "c08b37c3-5f01-47ed-9508-02813bbd008b",
+  "bacterium",
+);
+at(
+  oral,
+  "doxycycline",
+  undefined,
+  "Depends on the condition being treated",
+  "Bacterial growth or inflammation",
+  "For bacterial infections, doxycycline stops susceptible bacteria from growing. Some oral formulations treat rosacea by reducing inflammation in the skin.",
+  "https://medlineplus.gov/druginfo/meds/a682063.html",
+  "protein",
+  "indication",
+);
+at(
+  "Inhalant",
+  "glycopyrronium",
+  "Airways",
+  "Muscle around the airways",
+  "Muscarinic receptors",
+  "Blocking these receptors relaxes the muscle around the airways, allowing air to move more easily.",
+  "ae02436e-9528-490e-a844-0c0f6f2843f9",
+  "membrane",
+);
+at(
+  oral,
+  "glycopyrronium",
+  undefined,
+  "Salivary glands and stomach",
+  "Muscarinic receptors",
+  "Blocking nerve signals to glands reduces saliva and stomach acid secretion. The intended effect depends on the formulation and use.",
+  "https://medlineplus.gov/druginfo/meds/a602014.html",
+  "membrane",
+  "multi-tissue",
+);
 registerSites(at);
 const progestins = [
   "norethindrone",
@@ -831,6 +885,124 @@ const progestins = [
   "norgestrel",
   "ethynodiol",
 ];
+// Require the full pair and an applicable form. The role of an ingredient
+// in a combination can be very different from its role on its own.
+const localAnesthetics = new Map([
+  ["lidocaine", "14b55cf9-f7cd-4bb4-a7c5-aba61abadef1"],
+  ["articaine", "d18424f0-a691-11dd-ad8b-0800200c9a66"],
+  ["prilocaine", "801a4f80-397b-46c5-ad3e-a80594e7bda2"],
+  ["bupivacaine", "ee3b5bbe-4013-4682-b6ee-db86e7788077"],
+]);
+function pairedAction(
+  name: string,
+  route: string,
+  swallowed: boolean,
+  ingredients: string[],
+): Site | undefined {
+  if (ingredients.length !== 2) return;
+  if (route === "Injectable" && ingredients.includes("epinephrine")) {
+    const anesthetic = ingredients.find((n) => localAnesthetics.has(n));
+    if (!anesthetic) return;
+    const source = label(localAnesthetics.get(anesthetic)!);
+    if (name === "epinephrine")
+      return {
+        source,
+        where: "Small blood vessels near the injection",
+        target: "Local blood flow",
+        effect:
+          "Epinephrine narrows nearby blood vessels. This slows the movement of the anesthetic into the bloodstream and can prolong local numbness.",
+        diagram: "muscle",
+      };
+    return {
+      source,
+      region: "Peripheral nerve",
+      where: "Local nerve fibers · anesthetic example",
+      target: "Voltage-gated sodium channels",
+      effect:
+        "Blocking sodium channels temporarily stops nerves near the injection from transmitting pain signals.",
+      diagram: "channel",
+    };
+  }
+  if (!swallowed && route !== "Pack") return;
+  if (ingredients.includes("ritonavir")) {
+    const covid = ingredients.includes("nirmatrelvir");
+    if (!covid && !ingredients.includes("lopinavir")) return;
+    const source = label(
+      covid
+        ? "8a99d6d6-fd9e-45bb-b1bf-48c7f761232a"
+        : "8290add3-4449-4e58-6c97-8fe1eec972e3",
+    );
+    if (name === "ritonavir")
+      return {
+        source,
+        where: "Drug-metabolizing cells",
+        target: "CYP3A enzymes",
+        effect:
+          "Ritonavir slows the breakdown of " +
+          (covid ? "nirmatrelvir" : "lopinavir") +
+          ", keeping more of it in the bloodstream.",
+        diagram: "protein",
+      };
+    if (covid)
+      return {
+        source,
+        where: "Cells infected with SARS-CoV-2",
+        target: "SARS-CoV-2 main protease",
+        effect:
+          "Nirmatrelvir blocks a viral enzyme needed to process proteins that allow the virus to make copies of itself.",
+        diagram: "protein",
+      };
+  }
+  if (ingredients.includes("dextromethorphan")) {
+    const depression = ingredients.includes("bupropion");
+    if (!depression && !ingredients.includes("quinidine")) return;
+    const source = label(
+      depression
+        ? "dcefda7c-9a68-278e-e053-2995a90aec79"
+        : "484e0918-3442-49dc-8ccf-177f1f3ee9f3",
+    );
+    if (name === "dextromethorphan")
+      return {
+        source,
+        where: "Central nervous system",
+        target: "NMDA and sigma-1 receptors",
+        effect:
+          "Dextromethorphan blocks NMDA receptors and activates sigma-1 receptors. How this helps with " +
+          (depression ? "depression" : "pseudobulbar affect") +
+          " remains unclear.",
+        scope: "indication",
+        diagram: "membrane",
+      };
+    return {
+      source,
+      where: "Drug-metabolizing cells",
+      target: "CYP2D6 enzymes",
+      effect:
+        (depression ? "Bupropion" : "Quinidine") +
+        " slows the breakdown of dextromethorphan, increasing its concentration in blood." +
+        (depression
+          ? " Bupropion also affects norepinephrine and dopamine signaling."
+          : ""),
+      diagram: "protein",
+    };
+  }
+}
+const coughPartners = new Set([
+  "acetaminophen",
+  "benzocaine",
+  "brompheniramine",
+  "chlorpheniramine",
+  "dexchlorpheniramine",
+  "doxylamine",
+  "guaifenesin",
+  "hexylresorcinol",
+  "menthol",
+  "phenylephrine",
+  "promethazine",
+  "pseudoephedrine",
+  "pyrilamine",
+  "triprolidine",
+]);
 export function siteExample(
   name: string,
   route: string,
@@ -838,19 +1010,22 @@ export function siteExample(
   ingredients: string[],
   path: string[],
 ) {
+  const pair = pairedAction(name, route, swallowed, ingredients);
+  if (pair) return pair;
   if (
-    route === "Injectable" &&
-    name === "lidocaine" &&
-    ingredients.includes("epinephrine")
+    name === "dextromethorphan" &&
+    (swallowed || route === "Oral Lozenge") &&
+    ingredients.every((n) => n === name || coughPartners.has(n))
   ) {
     return {
-      region: "Peripheral nerve" as const,
-      where: "Local nerve fibers · anesthetic example",
-      target: "Voltage-gated sodium channels",
+      organ: "Brain" as const,
+      scope: "indication" as const,
+      where: "Brain · cough suppression example",
+      target: "Cough reflex",
       effect:
-        "Lidocaine can prevent nerve impulses from traveling along the affected fibers. The location illustrates one such nerve.",
-      source: label("ee3b5bbe-4013-4682-b6ee-db86e7788077"),
-      diagram: "channel" as const,
+        "In cough medicines, dextromethorphan reduces activity in the part of the brain that triggers coughing.",
+      source: "https://medlineplus.gov/druginfo/meds/a682492.html",
+      diagram: "nerve" as const,
     };
   }
   if (
@@ -905,6 +1080,7 @@ export function siteExample(
     return {
       region: "Pelvic region" as const,
       where: "Ovaries · combined contraceptive effect",
+      scope: "response" as const,
       target:
         name === "ethinyl estradiol"
           ? "Estrogen receptors"
@@ -976,13 +1152,40 @@ export function molecularExample(
   names: string,
   records: Mechanism[],
 ): ActiveDrug {
-  // Use a more informative named target in place of a broad substrate.
-  // Each list belongs to the shared index, so never sort it in place.
-  if (records.length > 1 && /^(DNA|RNA)$/.test(records[0][0]))
-    records = [...records].sort(
-      ([a], [b]) =>
-        Number(/^(DNA|RNA)$/.test(a)) - Number(/^(DNA|RNA)$/.test(b)),
-    );
+  // Database order carries no clinical priority. Even the same target can
+  // have different actions across records. Show only what they share.
+  const targets = [...new Set(records.map(([name]) => name))].sort();
+  const roles = [...new Set(records.map(([, role]) => role))];
+  if (targets.length > 1 || roles.length > 1) {
+    const diagrams = new Set(targets.map(diagramFor));
+    const sources = new Set(records.map((r) => r[3]));
+    const joined = targets.join(" · ");
+    const sharedAction = roles.length === 1 ? roles[0] : undefined;
+    return {
+      names,
+      level: "Mechanism",
+      scope: "unranked",
+      where: "Depends on the condition being treated",
+      target:
+        joined.length <= 96 ? joined : targets.length + " recorded targets",
+      diagram: diagrams.size === 1 ? diagramFor(targets[0]) : undefined,
+      effect:
+        (sharedAction === "inhibitor"
+          ? "This drug can inhibit several targets. "
+          : sharedAction === "agonist"
+            ? "This drug can activate several receptors. "
+            : sharedAction === "antagonist"
+              ? "This drug can block signals at several receptors. "
+              : "") +
+        "ChEMBL records several interactions. Which one matters most depends on how the drug is used.",
+      records,
+      source:
+        sources.size === 1
+          ? compoundUrl(records[0][3])
+          : "https://www.ebi.ac.uk/chembl/",
+      citation: "ChEMBL",
+    };
+  }
   const [target, action, , id] = records[0];
   const diagram = diagramFor(target);
   const where =

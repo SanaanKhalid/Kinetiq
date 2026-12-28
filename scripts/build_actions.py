@@ -11,7 +11,6 @@ import sys
 import zipfile
 from pathlib import Path
 
-import ijson
 from label_sites import context, indication
 from pathway_facts import evidence, pathway
 
@@ -82,7 +81,23 @@ def purpose(row):
     return text
 
 
+def shared_groups(labels, products, groups):
+    # An SPL can describe several unrelated medicines in one kit. RxCUI
+    # membership alone cannot attribute its free text to one component.
+    actives = {}
+    for code, links in labels.items():
+        names = tuple(sorted(products[code][1]))
+        for link in links:
+            actives.setdefault(tuple(link), set()).add(names)
+    return {
+        str(i): True for i, row in enumerate(groups)
+        if len(actives[tuple(row[:2])]) > 1
+    }
+
+
 def build(folder):
+    import ijson
+
     labels = json.loads((data / "labels.json").read_text())
     wanted = {tuple(pair) for links in labels.values() for pair in links}
     library = json.loads((data / "library.json").read_text())
@@ -145,7 +160,13 @@ def build(folder):
         index[code] = groups.setdefault(record, len(groups))
     with (data / "actions.json").open("w") as out:
         json.dump(
-            {"index": index, "groups": list(groups), "paths": paths, "sites": sites},
+            {
+                "index": index,
+                "groups": list(groups),
+                "paths": paths,
+                "sites": sites,
+                "shared": shared_groups(labels, products, groups),
+            },
             out,
             ensure_ascii=False,
             separators=(",", ":"),

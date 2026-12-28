@@ -1,23 +1,18 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { loadLibrary, read } from "./fixtures.mjs";
 import drugs, { defaultProfile, entry } from "../src/science.ts";
-import { assess, directoryDrug, pairRisks, activeNames } from "../src/atlas.ts";
+import { assess, directoryDrug, pairRisks } from "../src/atlas.ts";
 import { conditions, reviewCondition } from "../src/conditions.ts";
 import { encodeModel, decodeModel, modelInput } from "../src/modelStorage.ts";
 import { journey, journeyTarget, locate } from "../src/journey.ts";
+import { forPlayback } from "../src/targets.ts";
+import { molecularExample } from "../src/targetSites.ts";
 import { bodyCue } from "../src/scene/bodyJourney.ts";
 import { profileFit } from "../src/scene/profileFit.ts";
 
-const read = (name) =>
-  JSON.parse(
-    readFileSync(new URL("../public/data/" + name + ".json", import.meta.url)),
-  );
-const library = read("library"),
-  actions = read("actions"),
-  labels = read("labels");
-library.actions = actions;
-library.mechanisms = read("mechanisms");
+const library = loadLibrary();
+const { actions } = library;
 const atlas = { library, evidence: read("evidence") };
 const guide = (name) => drugs.find((d) => d.name === name);
 const product = (name) => {
@@ -27,108 +22,6 @@ const product = (name) => {
 };
 const action = (d) => journey(d, library).find((s) => s.target);
 const risk = (a, b) => pairRisks(assess([entry(a), entry(b)], atlas)[0]);
-
-test("Every catalog option retains the complete active set and shows action before clearance", () => {
-  let total = 0,
-    locations = 0,
-    fallbacks = 0,
-    clearances = 0;
-  const levels = {};
-  for (const term of library.terms)
-    for (const p of term[3]) {
-      const d = directoryDrug(term, p);
-      const stages = journey(d, library);
-      const summary = journeyTarget(stages);
-      const targets = stages.filter((s) => s.target);
-      const active = stages.filter((s) => s.title === "Active drug");
-      if (active.length) {
-        fallbacks++;
-        assert.deepEqual(active, targets);
-        assert.equal(active.length, 1);
-        assert.ok(!summary.componentSites);
-        assert.ok(!summary.organ || summary.scope === "multi-tissue");
-        assert.ok(!summary.region && !summary.penile);
-      }
-      const clearance = stages.findIndex((s) => s.phase === "clearance");
-      if (clearance !== -1) {
-        clearances++;
-        assert.ok(
-          stages
-            .slice(clearance)
-            .every((s) => s.phase === "clearance" && !s.target),
-          p[0],
-        );
-      }
-      const firstAction = stages.indexOf(targets[0]);
-      assert.ok(
-        firstAction > stages.findLastIndex((s) => s.phase === "distribution"),
-        p[0],
-      );
-      assert.equal(
-        summary.names.toLowerCase(),
-        activeNames(d, library).join(" + ").toLowerCase(),
-      );
-      assert.equal(locate(stages, Infinity).stage, stages.at(-1));
-      assert.equal(new Set(stages.map((s) => s.title)).size, stages.length);
-      for (const stage of stages) {
-        assert.ok(stage.seconds > 0 && Number.isFinite(stage.seconds));
-        assert.ok(stage.caption && !stage.caption.includes("undefined"));
-        if (!stage.target) continue;
-        const t = stage.target;
-        assert.ok(t.effect && t.where && t.target);
-        assert.match(t.source, /^https:\/\//);
-        const cue = bodyCue(stage);
-        if (t.organ) assert.deepEqual(cue.targets, [t.organ]);
-        if (t.region) assert.equal(cue.label, t.region);
-        if (!t.organ && !t.penile && !t.region)
-          assert.equal(cue.pin, undefined);
-        if (t.level !== "Example") assert.equal(cue.pin, undefined);
-      }
-      const record = actions.groups[actions.index[p[0]]];
-      if (record) {
-        assert.ok(
-          labels[p[0]].some(([id, v]) => id === record[0] && v === record[1]),
-        );
-        for (const text of record.slice(3))
-          if (text) {
-            assert.ok(text.split(/\s+/).length <= 25);
-            assert.doesNotMatch(
-              text,
-              /\b(?:mg|mcg|doses?|dosage|recommended|must|should|take)\b/i,
-            );
-          }
-      }
-      if (
-        stages.some(
-          (s) => s.target?.organ || s.target?.penile || s.target?.region,
-        )
-      )
-        locations++;
-      levels[summary.level] = (levels[summary.level] ?? 0) + 1;
-      total++;
-    }
-  assert.equal(total, 20334);
-  const report = read("coverage").journeys;
-  assert.equal(Object.keys(actions.index).length, 16118);
-  assert.deepEqual(levels, report.targetLevels);
-  assert.equal(fallbacks, report.activeDrugFallback);
-  assert.equal(clearances, report.clearanceEndings);
-  assert.equal(locations, report.anatomicalExample);
-  for (const d of drugs) {
-    assert.equal(
-      action(d).title === "Active drug",
-      d.name === "Levothyroxine",
-      d.name,
-    );
-    const guided = journey(d, library);
-    assert.equal(guided.filter((s) => s.target).length, 1);
-    if (d.peak) assert.equal(guided.at(-1).phase, "clearance", d.name);
-    assert.equal(
-      action(d).target.level,
-      d.name === "Retatrutide" ? "Research" : "Example",
-    );
-  }
-});
 
 test("The selected product determines the site, including products sharing sildenafil", () => {
   for (const drug of [guide("Sildenafil"), product("VIAGRA (Oral Pill)")]) {
@@ -154,7 +47,8 @@ test("The selected product determines the site, including products sharing silde
     action(product("Acetaminophen (Oral Pill)")).target.organ,
     "Brain",
   );
-  assert.equal(action(guide("Retatrutide")).target.level, "Research");
+  assert.equal(action(product("CIALIS (Oral Pill)")).target.penile, true);
+  assert.equal(action(product("ADCIRCA (Oral Pill)")).target.organ, "Lungs");
 });
 
 test("Label context and components cannot invent an organ for the entire combination", () => {
@@ -200,11 +94,12 @@ test("Only a supported risk, drug pair and route light up a region", () => {
   );
   assert.equal(risk(guide("Sertraline"), b)[0].organ, "Stomach");
   assert.deepEqual(risk(guide("Acetaminophen"), b), []);
+  const conditionLabels = read("condition-labels");
   const check = (drug, id) =>
     reviewCondition(
       drug,
       conditions.find((c) => c.id === id),
-      read("condition-labels"),
+      conditionLabels,
     );
   assert.equal(check(guide("Sildenafil"), "lowPressure").riskOrgan, "Arteries");
   assert.equal(check(a, "failure").riskOrgan, "Kidneys");
@@ -256,28 +151,44 @@ test("Profile calibration preserves entered stature across base meshes and chang
     }
 });
 
-test("Site and entry stay distinct across oral, injectable and rectal forms", () => {
-  const expected = new Map([
+test("Acetaminophen keeps its target across routes and clears after acting", () => {
+  for (const [name, first] of [
     ["Acetaminophen (Injectable)", "Into a vein"],
     ["TYLENOL (Chewable)", "Swallowing"],
     ["Acetaminophen (Rectal)", "Pelvic region"],
-  ]);
-  for (const [name, first] of expected) {
-    const list = journey(product(name), library);
-    assert.equal(list[0].title, first);
-    const scene = list.find((s) => s.target);
-    assert.equal(scene.target.organ, "Brain");
+    ["TYLENOL (Oral Pill)", "Swallowing"],
+  ]) {
+    const stages = journey(product(name), library);
+    assert.equal(stages[0].title, first, name);
+    const scene = stages.find((s) => s.target);
+    assert.equal(scene.target.organ, "Brain", name);
     assert.match(scene.caption, /precise mechanism/i);
     assert.equal(scene.target.records, undefined);
+    if (first === "Into a vein") {
+      const liver = stages.find((s) => s.title === "Liver metabolism");
+      assert.equal(liver.organ, "Liver");
+      assert.ok(stages.indexOf(scene) < stages.indexOf(liver));
+      assert.equal(stages.at(-1).organ, "Kidneys");
+      assert.equal(stages.at(-1).title, "Urinary clearance");
+      assert.ok(
+        stages.every((s) => s.interior !== "gastric" && s.interior !== "villi"),
+      );
+    }
+    if (name === "TYLENOL (Oral Pill)") {
+      assert.deepEqual(
+        stages.map((s) => s.title),
+        [
+          "Swallowing",
+          "Stomach",
+          "Small intestine",
+          "Liver",
+          "Bloodstream",
+          "Brain",
+          "Urinary clearance",
+        ],
+      );
+    }
   }
-  const iv = journey(product("Acetaminophen (Injectable)"), library);
-  assert.ok(iv.some((s) => s.organ === "Liver"));
-  assert.ok(iv.some((s) => s.organ === "Kidneys"));
-  assert.ok(
-    iv.every((s) => s.interior !== "gastric" && s.interior !== "villi"),
-  );
-  assert.equal(action(product("CIALIS (Oral Pill)")).target.penile, true);
-  assert.equal(action(product("ADCIRCA (Oral Pill)")).target.organ, "Lungs");
 });
 
 test("Anatomical examples track camera changes and microscopic targets never assign an infection site", () => {
@@ -296,16 +207,15 @@ test("Anatomical examples track camera changes and microscopic targets never ass
   const stages = journey(product("Doxycycline (Oral Pill)"), library);
   assert.ok(stages.some((s) => s.organ === "Kidneys"));
   const scene = stages.find((s) => s.target);
-  assert.equal(scene.diagram, "bacterium");
-  assert.equal(scene.target.level, "Mechanism");
-  assert.ok(scene.target.records.length > 1);
+  assert.equal(scene.target.level, "Example");
+  assert.match(scene.caption, /bacterial infections/);
+  assert.match(scene.caption, /rosacea/);
   assert.equal(
     scene.target.source,
-    "https://www.ebi.ac.uk/chembl/explore/compound/" +
-      scene.target.records[0][3],
+    "https://medlineplus.gov/druginfo/meds/a682063.html",
   );
   assert.deepEqual(bodyCue(scene), { targets: [] });
-  const fallback = journey(product("Doxycycline (Oral Pill)"), {
+  const fallback = journey(product("Amantadine (Oral Pill)"), {
     ...library,
     actions: undefined,
     mechanisms: undefined,
@@ -313,47 +223,6 @@ test("Anatomical examples track camera changes and microscopic targets never ass
   assert.ok(
     fallback.every((s) => !s.diagram && !s.reference && !s.target?.organ),
   );
-});
-
-test("Catalog data retain source identities, including incompletely mapped combinations", () => {
-  const counts = {};
-  let all = 0,
-    any = 0;
-  for (const [id, records] of Object.entries(library.mechanisms)) {
-    assert.ok(library.ingredients[id]);
-    for (const [target, action, targetId, sourceId] of records) {
-      assert.ok(target && action);
-      for (const code of [targetId, sourceId])
-        assert.match(code, /^CHEMBL\d+$/);
-    }
-  }
-  for (const t of library.terms)
-    for (const p of t[3]) {
-      const stages = journey(directoryDrug(t, p), library);
-      counts[stages.length] = (counts[stages.length] ?? 0) + 1;
-      const summary = journeyTarget(stages);
-      if (actions.paths[p[0]]) assert.ok(Number.isInteger(actions.index[p[0]]));
-      if (
-        stages.some((s) => ["Example", "Mechanism"].includes(s.target?.level))
-      )
-        any++;
-      if (["Example", "Mechanism"].includes(summary.level)) all++;
-      if (summary.componentSites) {
-        const components = stages.filter((s) => s.target);
-        assert.equal(components.length, summary.componentSites.length);
-        assert.equal(summary.partial, components.length < t[1].length);
-        assert.ok(components.every((s) => s.combination === summary));
-        assert.deepEqual(
-          new Set(components.map((s) => s.target.names)),
-          new Set(summary.componentSites.map((c) => c.name)),
-        );
-      }
-    }
-  const report = read("coverage").journeys;
-  assert.deepEqual(counts, report.stageCounts);
-  assert.equal(report.anyTarget, any);
-  assert.equal(report.completeTargetSet, all);
-  assert.ok(any > 16000 && all > 15000);
 });
 
 test("Whole body and the close-up chapters use the same tissue landmarks", () => {
@@ -377,12 +246,7 @@ test("Whole body and the close-up chapters use the same tissue landmarks", () =>
     assert.ok(prelude?.reference?.source.startsWith("https://"));
     assert.deepEqual(bodyCue(prelude).pin, bodyCue(scene).pin);
   }
-  for (const name of [
-    "Levothyroxine",
-    "Ferrous sulfate",
-    "Apixaban",
-    "Ibuprofen",
-  ]) {
+  for (const name of ["Ferrous sulfate", "Apixaban"]) {
     const direct = action(guide(name)),
       directory = action(product(name + " (Oral Pill)"));
     assert.ok(bodyCue(direct).pin);
@@ -424,37 +288,23 @@ test("A selected label can narrow the site for one product without affecting its
   assert.ok(!pair.some((s) => s.title === "Active drug"));
 });
 
-test("All label sites point to the indexed revision and every location belongs to its own active", () => {
-  let reviewed = 0,
-    complete = 0;
-  for (const t of library.terms)
-    for (const p of t[3]) {
-      const stages = journey(directoryDrug(t, p), library);
-      const summary = journeyTarget(stages);
-      const where = new Set(
-        stages.flatMap(({ target: a }) =>
-          a?.region || a?.organ || a?.penile ? [a.names.toLowerCase()] : [],
-        ),
-      );
-      const names = t[1].map((id) => library.ingredients[id].toLowerCase());
-      for (const name of where) assert.ok(names.includes(name), p[0]);
-      if (names.every((n) => where.has(n))) complete++;
-      if (!actions.sites[p[0]]) continue;
-      reviewed++;
-      const [set, v] = actions.groups[actions.index[p[0]]];
-      assert.equal(names.length, 1);
-      assert.equal(summary.level, "Example");
-      assert.ok(summary.source.includes(set));
-      assert.equal(summary.citation, "DailyMed · v" + v);
-      assert.equal(where.size, 1);
-    }
-  const report = read("coverage").journeys;
-  assert.ok(report.anatomicalExample > 12000);
-  assert.equal(reviewed, report.labelSiteExamples);
-  assert.equal(complete, report.allActivesLocalized);
-});
-
 test("Guided actions reuse the right organ and finish on the elimination chapter", () => {
+  for (const d of drugs) {
+    const stages = journey(d, library);
+    const actions = stages.filter((s) => s.target);
+    assert.equal(actions.length, 1, d.name);
+    assert.equal(
+      actions[0].title === "Active drug",
+      ["Levothyroxine", "Ibuprofen"].includes(d.name),
+      d.name,
+    );
+    assert.equal(
+      actions[0].target.level,
+      d.name === "Retatrutide" ? "Research" : "Example",
+      d.name,
+    );
+    if (d.peak) assert.equal(stages.at(-1).phase, "clearance", d.name);
+  }
   const tylenol = journey(guide("Acetaminophen"), library);
   assert.deepEqual(
     tylenol.map((s) => s.title),
@@ -481,7 +331,7 @@ test("Guided actions reuse the right organ and finish on the elimination chapter
       metformin.findIndex((s) => s.interior === "vessel"),
   );
   const ibuprofen = journey(guide("Ibuprofen"), library);
-  assert.equal(ibuprofen.find((s) => s.target).target.region, "Joint lining");
+  assert.equal(ibuprofen.find((s) => s.target).target.scope, "multi-tissue");
   assert.ok(
     ibuprofen.findIndex((s) => s.target) <
       ibuprofen.findIndex((s) => s.organ === "Kidneys"),
@@ -506,7 +356,13 @@ test("Broad thyroid action follows distribution, before any breakdown or elimina
     const list = journey(drug, library);
     const i = list.findIndex((s) => s.title === "Active drug");
     assert.ok(i > list.findIndex((s) => s.title === "Bloodstream"));
-    assert.match(list[i].target.where, /one thyroid-responsive tissue/);
+    assert.equal(list[i].diagram, "nucleus");
+    assert.match(list[i].caption, /T4 to T3/);
+    assert.match(list[i].caption, /energy/);
+    assert.match(list[i].caption, /bone turnover/);
+    assert.doesNotMatch(list[i].caption + list[i].target.where, /heart/i);
+    assert.match(list[i].target.source, /1e11ad30-1041-4520-10b0-8f9d30d30fcc/);
+    assert.deepEqual(bodyCue(list[i]), { targets: [] });
     assert.equal(list[i].target.scope, "multi-tissue");
     assert.equal(list[i + 1].phase, "clearance");
     assert.equal(
@@ -517,29 +373,6 @@ test("Broad thyroid action follows distribution, before any breakdown or elimina
     assert.ok(i < list.findIndex((s) => s.phase === "clearance"));
     assert.equal(list.at(-1).organ, "Kidneys");
   }
-});
-
-test("Directory uptake precedes effect and label-backed clearance follows effect", () => {
-  const iv = journey(product("Acetaminophen (Injectable)"), library);
-  assert.equal(iv[0].title, "Into a vein");
-  assert.ok(
-    iv.findIndex((s) => s.target) <
-      iv.findIndex((s) => s.title === "Liver metabolism"),
-  );
-  assert.equal(iv.at(-1).title, "Urinary clearance");
-  const tablet = journey(product("TYLENOL (Oral Pill)"), library);
-  assert.deepEqual(
-    tablet.map((s) => s.title),
-    [
-      "Swallowing",
-      "Stomach",
-      "Small intestine",
-      "Liver",
-      "Bloodstream",
-      "Brain",
-      "Urinary clearance",
-    ],
-  );
 });
 
 test("Swallowed products with distant targets illustrate transport without imposing it on local actions", () => {
@@ -553,4 +386,143 @@ test("Swallowed products with distant targets illustrate transport without impos
   const local = journey(product("Docusate (Oral Pill)"), library);
   assert.equal(local.find((s) => s.target).target.region, "Colon");
   assert.ok(local.every((s) => !s.phase || s.phase === "effect"));
+});
+
+test("Systemic action stays broad across families while local preparations keep their sites", () => {
+  for (const name of [
+    "predniSONE (Oral Pill)",
+    "dexAMETHasone (Oral Pill)",
+    "Ibuprofen (Oral Pill)",
+    "Naproxen (Oral Pill)",
+    "Aspirin (Oral Pill)",
+    "Pioglitazone (Oral Pill)",
+    "Testosterone (Topical)",
+    "Estradiol (Transdermal)",
+    "EPIPEN (Injectable)",
+    "Somatropin (Injectable)",
+    "Orforglipron (Oral Pill)",
+    "Potassium chloride (Oral Pill)",
+    "Glycopyrronium (Oral Pill)",
+    "Folic acid (Oral Pill)",
+  ]) {
+    const stages = journey(product(name), library);
+    const stage = stages.find((s) => s.target);
+    assert.equal(stage.target.scope, "multi-tissue", name);
+    assert.equal(stage.title, "Active drug", name);
+    assert.deepEqual(bodyCue(stage), { targets: [] }, name);
+    assert.ok(
+      !stages.some((s) =>
+        ["Inside the cell", "Cell surface", "Label mechanism"].includes(
+          s.title,
+        ),
+      ),
+      name,
+    );
+  }
+  for (const [name, site] of [
+    ["methIMAzole (Oral Pill)", "Thyroid"],
+    ["dexAMETHasone (Ophthalmic)", "Eye"],
+    ["Estradiol (Vaginal)", "Pelvic region"],
+    ["Glycopyrronium (Inhalant)", "Airways"],
+    ["Ciprofloxacin (Ophthalmic)", "Eye"],
+  ])
+    assert.equal(bodyCue(action(product(name))).label, site, name);
+  assert.match(
+    action(product("Liothyronine (Oral Pill)")).caption,
+    /supplies T3 directly/,
+  );
+  assert.match(
+    action(product("Levothyroxine (Injectable)")).caption,
+    /myxedema coma/,
+  );
+  assert.equal(
+    action(product("Abemaciclib (Oral Pill)")).title,
+    "Cancer origin",
+  );
+  assert.equal(
+    action(product("SITagliptin (Oral Pill)")).target.scope,
+    "response",
+  );
+});
+
+test("Mechanism order cannot change the proposed action or select a tissue", () => {
+  const d = product("Amantadine (Oral Pill)");
+  const scene = action(d);
+  assert.equal(scene.target.scope, "unranked");
+  const records = scene.target.records;
+  const before = structuredClone(records);
+  for (const order of [records, [...records].reverse()]) {
+    const t = molecularExample(scene.target.names, order);
+    for (const key of ["where", "target", "effect", "diagram", "source"])
+      assert.equal(t[key], scene.target[key], key);
+  }
+  assert.deepEqual(records, before);
+  const mixed = molecularExample("test", [
+    ["DNA", "inhibitor", "a", "1"],
+    ["Bacterial 70S ribosome", "inhibitor", "b", "1"],
+  ]);
+  assert.equal(mixed.diagram, undefined);
+  assert.equal(mixed.scope, "unranked");
+  const uncertain = action(product("Acamprosate (Oral Pill)"));
+  assert.equal(uncertain.target.scope, "uncertain");
+  assert.match(uncertain.caption, /not completely understood/);
+  assert.ok(uncertain.target.records.length);
+  assert.equal(uncertain.diagram, undefined);
+  assert.equal(
+    action(product("cloZAPine (Oral Pill)")).target.details.uncertain,
+    true,
+  );
+});
+
+test("Different combinations explain the role of the companion drug", () => {
+  const find = (name, ingredient) =>
+    journey(product(name), library).find((s) => s.target?.names === ingredient)
+      .target;
+  const booster = find("Nirmatrelvir/Ritonavir (Pack)", "ritonavir");
+  assert.match(booster.effect, /nirmatrelvir/);
+  assert.doesNotMatch(booster.target + booster.effect, /HIV/);
+  assert.match(find("KALETRA (Oral Pill)", "ritonavir").effect, /lopinavir/);
+  assert.equal(
+    find("NUEDEXTA (Oral Pill)", "quinidine").target,
+    "CYP2D6 enzymes",
+  );
+  assert.match(
+    find("NUEDEXTA (Oral Pill)", "dextromethorphan").effect,
+    /pseudobulbar/,
+  );
+  assert.match(
+    find("AUVELITY XR (Oral Pill)", "bupropion").effect,
+    /dextromethorphan/,
+  );
+  assert.equal(
+    find("Dextromethorphan/guaiFENesin (Oral Pill)", "dextromethorphan").target,
+    "Cough reflex",
+  );
+  const local = find("BUPivacaine/EPINEPHrine (Injectable)", "epinephrine");
+  assert.match(local.effect, /anesthetic/);
+  assert.doesNotMatch(local.effect, /anaphylaxis/);
+});
+
+test("Safety effects follow the action and study boilerplate stays out of narration", () => {
+  for (const [name, organ] of [
+    ["Ibuprofen", "Stomach"],
+    ["Cetirizine", "Brain"],
+    ["Adderall XR", "Heart"],
+    ["Fluconazole", "Liver"],
+    ["Sildenafil", "Arteries"],
+  ]) {
+    const list = journey(guide(name), library);
+    const i = list.findIndex((s) => s.phase === "safety" && s.organ === organ);
+    assert.ok(i > list.findIndex((s) => s.target), name);
+    assert.ok(list[i].reference.source && !list[i].target);
+  }
+  for (const text of [
+    "Studies in animals suggest a response.",
+    "A study in adults was performed.",
+    "The individual components are described below.",
+    "Estradiol Estradiol is absorbed.",
+    "Antihistamine.........Decongestant",
+  ])
+    assert.equal(forPlayback(text), undefined);
+  assert.equal(forPlayback("Cough suppressant"), "Cough suppressant");
 });

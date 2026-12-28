@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { read } from "./fixtures.mjs";
 import drugs, { entry } from "../src/science.ts";
 import {
   directoryDrug,
@@ -21,9 +21,7 @@ import {
   peptideExamples,
 } from "../src/delivery.ts";
 
-const lib = JSON.parse(
-  readFileSync(new URL("../public/data/library.json", import.meta.url)),
-);
+const lib = read("library");
 const guide = (name) => drugs.find((d) => d.name === name);
 const product = (name) => {
   const row = lib.terms.find(([n]) => n === name);

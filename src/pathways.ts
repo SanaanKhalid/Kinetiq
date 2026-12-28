@@ -27,6 +27,7 @@ const distributionGuide = {
 export function remoteOralExample(targets: ActiveDrug[]) {
   const remote = targets.some(
     (t) =>
+      t.scope === "multi-tissue" ||
       t.penile ||
       (t.organ && !["Stomach", "Intestines"].includes(t.organ)) ||
       (t.region && !["Mouth", "Throat", "Colon", "Rectum"].includes(t.region)),
@@ -272,14 +273,18 @@ export function addTarget(
     existing.combination = combination;
     return;
   }
-  // A multi-tissue example uses an organ to illustrate the action without
-  // making it the sole destination. Combinations already have named targets.
-  const broad = !combination && t.scope === "multi-tissue";
   const scene = targetScene(t);
   const site = t.penile ? "Erectile tissue" : (t.organ ?? t.region);
-  const title = broad
-    ? "Active drug"
-    : (site ?? (scene.diagram ? "Molecular target" : "Active drug"));
+  const title =
+    t.scope === "multi-tissue" || t.scope === "uncertain"
+      ? "Active drug"
+      : t.scope === "unranked" || (t.scope === "indication" && !site)
+        ? "Drug actions"
+        : t.scope === "origin"
+          ? "Cancer origin"
+          : t.scope === "response" && site
+            ? site + " response"
+            : (site ?? (scene.diagram ? "Molecular target" : "Active drug"));
   const repeated = stages.some((s) => s.title === title);
   const component = combination && stages.filter((s) => s.target).length + 1;
 
@@ -300,8 +305,8 @@ export function addTarget(
 }
 
 export function addMolecularDetail(stages: Stage[], t: ActiveDrug) {
-  // The broad action already explains receptor signaling across tissues.
-  if (t.scope === "multi-tissue") return;
+  // A disease location or downstream response does not localize binding.
+  if (t.scope === "origin" || t.scope === "response") return;
   const reference = { source: t.source, citation: t.citation };
   const organ = t.organ;
   // Link a tissue close-up to its verified organ on the whole-body map.
@@ -373,6 +378,7 @@ const tissueChapters: Partial<Record<Diagram, [string, string, string]>> = {
   ],
 };
 export function addContext(stages: Stage[], t: ActiveDrug) {
+  if (t.scope && t.scope !== "indication") return;
   const kind = t.diagram;
   const chapter = kind && tissueChapters[kind];
   if (chapter && t.region) {

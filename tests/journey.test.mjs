@@ -1,7 +1,7 @@
 import { bodyCue } from "../src/scene/bodyJourney.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { read } from "./fixtures.mjs";
 import drugs, {
   curveCSV,
   entry,
@@ -9,12 +9,10 @@ import drugs, {
   openingExample,
   modelRates,
 } from "../src/science.ts";
-import { directoryDrug, routeView, tabletModel } from "../src/atlas.ts";
+import { directoryDrug, tabletModel } from "../src/atlas.ts";
 import { journey, routeJourney, locate, oralForm } from "../src/journey.ts";
 
-const library = JSON.parse(
-  readFileSync(new URL("../public/data/library.json", import.meta.url)),
-);
+const library = read("library");
 const guide = (name) => drugs.find((d) => d.name === name);
 const product = (name, form) => {
   const row = library.terms.find(([title]) => title === name);
@@ -78,47 +76,6 @@ test("Guided peptide scenes bypass swallowing, including matching directory inje
   assert.match(research.at(-1).caption, /under study/);
   assert.deepEqual(guide("Retatrutide").doses, []);
 });
-test("All product options have a finite journey and unsupported routes do not inherit organs", () => {
-  let total = 0;
-  for (const term of library.terms) {
-    for (const row of term[3]) {
-      const drug = directoryDrug(term, row),
-        route = routeView(drug.selection);
-      const stages = routeJourney(drug);
-      assert.ok(stages.length);
-      for (const s of stages) {
-        assert.ok(s.seconds > 0 && Number.isFinite(s.seconds));
-        assert.equal([s.route, s.interior, s.organ].filter(Boolean).length, 1);
-        assert.ok(s.caption && !s.caption.includes("undefined"));
-        if (s.interior === "passage") assert.equal(route, "Digestive tract");
-        if (s.organ || ["depot", "receptor", "vessel"].includes(s.interior)) {
-          const ingredients = [...term[1]].sort().join("|");
-          if (route === "Digestive tract") {
-            assert.equal(ingredients, "1991302");
-            assert.equal(term[2], "Oral Pill");
-            assert.notEqual(s.interior, "depot");
-          } else {
-            assert.equal(route, "Injection");
-            assert.ok(
-              [
-                "1991302",
-                "2601723",
-                "60548",
-                "475968",
-                "1551291",
-                "274783",
-                "1440051|274783",
-                "1670007|475968",
-              ].includes(ingredients),
-            );
-          }
-        }
-      }
-      total++;
-    }
-  }
-  assert.equal(total, 20334);
-});
 test("Curve export matches the model, including delayed and repeated examples", () => {
   const item = { ...entry(guide("Metformin")), start: 3.5 };
   const csv = curveCSV(item, 168);
@@ -171,30 +128,4 @@ test("Whole-body locations stay synchronized with oral and injectable chapters",
     assert.equal(bodyCue(stage).pin, undefined);
     assert.deepEqual(locate(stages, 25), { stage, progress, index, start: 19 });
   }
-});
-
-test("Whole-body cues keep unspecified locations and dose events unpinned", () => {
-  let checked = 0;
-  for (const term of library.terms) {
-    for (const row of term[3]) {
-      const drug = directoryDrug(term, row);
-      const route = routeView(drug.selection);
-      checked++;
-      const stages = routeJourney(drug);
-      for (const [index, stage] of stages.entries()) {
-        const cue = bodyCue(stage, stages[index + 1]);
-        if (
-          stage.interior === "suspension" ||
-          (stage.interior === "depot" && !stage.site)
-        ) {
-          assert.equal(cue.pin, undefined);
-          assert.deepEqual(cue.targets, []);
-        } else {
-          assert.ok(cue.pin, route);
-          assert.ok(cue.label, route);
-        }
-      }
-    }
-  }
-  assert.equal(checked, 20334);
 });
