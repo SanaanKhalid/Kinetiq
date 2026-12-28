@@ -25,12 +25,6 @@ export type BodyCue = {
 };
 
 export function bodyCue(stage: Stage, next?: Stage, sex?: string): BodyCue {
-  if (stage.target?.componentSites) {
-    const targets = new Set(
-      stage.target.componentSites.flatMap((c) => (c.organ ? [c.organ] : [])),
-    );
-    return { targets: [...targets] };
-  }
   const region = stage.target?.region ?? stage.region;
   if (region === "Circulation") {
     return {

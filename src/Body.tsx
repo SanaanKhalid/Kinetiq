@@ -206,7 +206,8 @@ export function Body(props: Props) {
   const pairRisk = pairs.find((r) =>
     touring ? stageCue.targets.includes(r.organ) : r.organ === focus,
   );
-  const target = shot.stage.target;
+  const { target, combination } = shot.stage;
+  const evidence = (combination ?? target)?.details;
   const ref = target ?? shot.stage.reference;
   const diagram = shot.stage.diagram;
   const sourceKind =
@@ -400,12 +401,17 @@ export function Body(props: Props) {
     const current = host.current?.parentElement?.querySelector<HTMLElement>(
       '[aria-current="step"]',
     );
-    current?.scrollIntoView({
-      behavior: reduced ? "instant" : "smooth",
-      block: "nearest",
-      inline: "center",
-    });
-  }, [touring, shot.index, index, minimal]);
+    if (!current) return;
+    const center = () =>
+      current.scrollIntoView({
+        behavior: reduced ? "instant" : "smooth",
+        block: "nearest",
+        inline: "center",
+      });
+    center();
+    window.addEventListener("resize", center);
+    return () => window.removeEventListener("resize", center);
+  }, [touring, shot.index, index, minimal, reduced]);
   useLayoutEffect(() => {
     try {
       view.current = createScene(
@@ -956,42 +962,62 @@ export function Body(props: Props) {
               {target && (
                 <div className="targetSummary">
                   <strong>{target.names}</strong>
-                  {target.componentSites?.length ? (
-                    <div className="componentTargets">
-                      {target.componentSites.map((c) => (
-                        <div key={c.name}>
-                          <button
-                            onClick={() => {
-                              const i = stages.findIndex(
-                                (s) => s.target?.names === c.name,
-                              );
-                              if (i !== -1) seek(startOf(stages, i));
-                            }}
-                          >
-                            View {c.name} ↗
-                          </button>{" "}
-                          · {c.target}
-                          <br />
-                          {c.site}
-                        </div>
-                      ))}
-                      {target.partial && (
-                        <div>Other sites remain unconfirmed.</div>
-                      )}
-                    </div>
-                  ) : (
-                    <dl>
-                      <dt>
-                        {target.className
-                          ? "Class"
-                          : target.records
-                            ? "Example target"
-                            : "Target"}
-                      </dt>
-                      <dd>{target.className ?? target.target}</dd>
-                      <dt>Site</dt>
-                      <dd>{target.where}</dd>
-                    </dl>
+                  <dl>
+                    <dt>
+                      {target.className
+                        ? "Class"
+                        : target.records
+                          ? "Example target"
+                          : "Target"}
+                    </dt>
+                    <dd>{target.className ?? target.target}</dd>
+                    <dt>Site</dt>
+                    <dd>{target.where}</dd>
+                  </dl>
+                  {combination?.componentSites && (
+                    <details
+                      className="labelDetail"
+                      onToggle={(e) => {
+                        if (e.currentTarget.open) run(false);
+                      }}
+                    >
+                      <summary>
+                        {combination.partial
+                          ? "Partially mapped"
+                          : "Component targets"}{" "}
+                        · {combination.names}
+                      </summary>
+                      <div className="componentTargets">
+                        {combination.componentSites.map((c) => (
+                          <div key={c.name}>
+                            <button
+                              onClick={() => {
+                                const i = stages.findIndex(
+                                  (s) => s.target?.names === c.name,
+                                );
+                                if (i !== -1) seek(startOf(stages, i));
+                              }}
+                            >
+                              View {c.name} ↗
+                            </button>{" "}
+                            · {c.target}
+                            <br />
+                            {c.site}
+                          </div>
+                        ))}
+                        {combination.partial && (
+                          <div>Other sites remain unconfirmed.</div>
+                        )}
+                      </div>
+                      <p>{combination.effect}</p>
+                      <a
+                        href={combination.source}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        {combination.citation} ↗
+                      </a>
+                    </details>
                   )}
                 </div>
               )}
@@ -1045,7 +1071,7 @@ export function Body(props: Props) {
                   </p>
                 </details>
               )}
-              {advanced && target?.details && (
+              {advanced && evidence && (
                 <details
                   className="labelDetail"
                   onToggle={(e) => {
@@ -1053,22 +1079,22 @@ export function Body(props: Props) {
                   }}
                 >
                   <summary>Product evidence</summary>
-                  {target.details.excerpt && (
-                    <p>Product label · “{target.details.excerpt}”</p>
+                  {evidence.excerpt && (
+                    <p>Product label · “{evidence.excerpt}”</p>
                   )}
-                  {target.details.terms && (
-                    <p>FDA mechanism terms · {target.details.terms}</p>
+                  {evidence.terms && (
+                    <p>FDA mechanism terms · {evidence.terms}</p>
                   )}
-                  {target.details.sections && (
-                    <p>Label sections · {target.details.sections}</p>
+                  {evidence.sections && (
+                    <p>Label sections · {evidence.sections}</p>
                   )}
-                  {target.details.source && (
+                  {evidence.source && (
                     <a
-                      href={target.details.source}
+                      href={evidence.source}
                       target="_blank"
                       rel="noopener noreferrer"
                     >
-                      Product label · v{target.details.version} ↗
+                      Product label · v{evidence.version} ↗
                     </a>
                   )}
                 </details>

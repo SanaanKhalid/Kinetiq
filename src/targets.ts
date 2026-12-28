@@ -42,6 +42,7 @@ export type ActiveDrug = {
   where: string;
   target: string;
   effect: string;
+  scope?: "multi-tissue";
   organ?: AtlasPart;
   region?: RegionSite;
   diagram?: Diagram;
@@ -80,7 +81,14 @@ export function viagra(d: Drug) {
 }
 type Action = Pick<
   ActiveDrug,
-  "target" | "where" | "effect" | "organ" | "penile" | "region" | "diagram"
+  | "target"
+  | "where"
+  | "effect"
+  | "organ"
+  | "penile"
+  | "region"
+  | "diagram"
+  | "scope"
 > & { source?: string };
 function action(
   target: string,

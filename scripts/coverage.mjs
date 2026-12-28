@@ -1,5 +1,5 @@
 import fs from "node:fs";
-import { journey } from "../src/journey.ts";
+import { journey, journeyTarget } from "../src/journey.ts";
 import { pairKey, us, directoryDrug, tabletModel } from "../src/atlas.ts";
 
 const path = (name) =>
@@ -66,14 +66,20 @@ const journeys = {
   preciseInjectionRoute: 0,
   processesShown: 0,
   stageCounts: {},
-  finales: {},
+  targetLevels: {},
+  activeDrugFallback: 0,
+  clearanceEndings: 0,
 };
 for (const term of terms)
   for (const product of term[3]) {
     const { index, groups } = library.actions;
     const row = groups[index[product[0]]];
     const stages = journey(directoryDrug(term, product), library);
-    const level = stages.at(-1).target.level;
+    const summary = journeyTarget(stages);
+    const level = summary.level;
+    if (stages.some((s) => s.title === "Active drug"))
+      journeys.activeDrugFallback++;
+    if (stages.at(-1).phase === "clearance") journeys.clearanceEndings++;
     const sites = stages.flatMap(({ target: t }) =>
       t && (t.organ || t.region || t.penile) ? [t] : [],
     );
@@ -82,7 +88,6 @@ for (const term of terms)
     const rule = library.actions.sites?.[product[0]];
     if (rule) journeys.labelSiteExamples++;
     if (reportPath) {
-      const final = stages.at(-1).target;
       const targets = stages.flatMap((s) =>
         s.target &&
         !s.target.componentSites &&
@@ -91,7 +96,7 @@ for (const term of terms)
           : [],
       );
       const names = term[1].map((id) => ingredients[id]);
-      const missing = final.partial
+      const missing = summary.partial
         ? names.filter(
             (name) =>
               !targets.some(
@@ -157,8 +162,8 @@ for (const term of terms)
       journeys.processesShown++;
     journeys.stageCounts[stages.length] =
       (journeys.stageCounts[stages.length] ?? 0) + 1;
-    if (stages.filter((s) => s.target).length > 1) journeys.componentExamples++;
-    journeys.finales[level] = (journeys.finales[level] ?? 0) + 1;
+    if (summary.componentSites) journeys.componentExamples++;
+    journeys.targetLevels[level] = (journeys.targetLevels[level] ?? 0) + 1;
   }
 console.log(journeys);
 fs.writeFileSync(

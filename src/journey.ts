@@ -1,11 +1,14 @@
 import {
+  guidedMatch,
   tabletModel,
+  ids,
+  rxIds,
   routeText,
   routeView,
   type LibraryData,
   type RouteView,
 } from "./atlas.ts";
-import { inject, type Drug, type Location } from "./science.ts";
+import { inject, label, type Drug, type Location } from "./science.ts";
 
 import {
   insulinPair,
@@ -17,9 +20,11 @@ import {
 import {
   addContext,
   addPath,
-  addSite,
+  addTarget,
+  addMolecularDetail,
+  portalPass,
+  remoteOralExample,
   addClearance,
-  targetScene,
 } from "./pathways.ts";
 import type { Diagram } from "./targetSites.ts";
 import type { AtlasPart } from "./scene/anatomy.ts";
@@ -37,6 +42,8 @@ export type Stage = {
   region?: import("./scene/targetRegions.ts").RegionSite;
   highlight?: AtlasPart;
   target?: ActiveDrug;
+  combination?: ActiveDrug;
+  phase?: "distribution" | "effect" | "clearance";
   reference?: { source: string; citation: string };
   title: string;
   caption: string;
@@ -128,6 +135,7 @@ function peptideStages(
   }
   stages.push({
     title: "Bloodstream",
+    phase: "distribution",
     interior: "vessel",
     seconds: 8,
     caption:
@@ -140,6 +148,7 @@ function peptideStages(
   if (name === "Insulin glargine" || insulin) {
     stages.push({
       title: "Liver",
+      phase: "effect",
       organ: "Liver",
       seconds: 7,
       caption:
@@ -170,6 +179,7 @@ function peptideStages(
     stages.push(
       {
         title: "Pancreas",
+        phase: "effect",
         organ: "Pancreas",
         seconds: 7,
         caption:
@@ -177,6 +187,7 @@ function peptideStages(
       },
       {
         title: "Liver",
+        phase: "effect",
         organ: "Liver",
         seconds: 7,
         caption:
@@ -184,6 +195,7 @@ function peptideStages(
       },
       {
         title: "Brain",
+        phase: "effect",
         organ: "Brain",
         seconds: 7,
         caption:
@@ -191,6 +203,7 @@ function peptideStages(
       },
       {
         title: "Over time",
+        phase: "clearance",
         declining: true,
         interior: "suspension",
         seconds: 7,
@@ -202,6 +215,7 @@ function peptideStages(
     stages.push(
       {
         title: "Pancreas",
+        phase: "effect",
         organ: "Pancreas",
         seconds: 7,
         caption:
@@ -209,6 +223,7 @@ function peptideStages(
       },
       {
         title: "Stomach effect",
+        phase: "effect",
         organ: "Stomach",
         seconds: 7,
         caption:
@@ -218,6 +233,7 @@ function peptideStages(
     if (["Semaglutide", "Tirzepatide", "Liraglutide"].includes(name))
       stages.push({
         title: "Brain",
+        phase: "effect",
         organ: "Brain",
         seconds: 7,
         caption:
@@ -226,6 +242,7 @@ function peptideStages(
     if (["Semaglutide", "Tirzepatide"].includes(name))
       stages.push({
         title: "Breakdown",
+        phase: "clearance",
         declining: true,
         interior: "suspension",
         seconds: 7,
@@ -247,13 +264,57 @@ export function routeJourney(drug: Drug, site: Region = "Abdomen"): Stage[] {
   return routeStages(drug);
 }
 
+// A selected product can have several component targets, and the last
+// scene can be clearance. Reports use the product evidence at the action.
+export function journeyTarget(stages: Stage[]) {
+  const action = stages.find((s) => s.target);
+  if (!action?.target) throw new Error("Missing journey action");
+  return action.combination ?? action.target;
+}
+
+const oralExamples = {
+  Acetaminophen: {
+    clearance:
+      "The kidneys remove breakdown products from the blood. Most of the dose leaves in urine as glucuronide and sulfate conjugates.",
+    reference: {
+      source: "https://www.ncbi.nlm.nih.gov/books/NBK482369/",
+      citation: "Acetaminophen pharmacology",
+    },
+  },
+  Ibuprofen: {
+    clearance: "The kidneys remove much of the broken-down ibuprofen in urine.",
+    reference: {
+      source: label("4522b794-5c93-44cd-e063-6394a90ab39a"),
+      citation: "DailyMed · ibuprofen",
+    },
+  },
+  Levothyroxine: {
+    clearance:
+      "The kidneys help remove thyroid hormones. Some material also leaves the body in stool.",
+    reference: {
+      source: label("1e11ad30-1041-4520-10b0-8f9d30d30fcc"),
+      citation: "DailyMed · Synthroid",
+    },
+  },
+};
+
+function oralReference(drug: Drug) {
+  if (drug.selection && routeView(drug.selection) !== "Digestive tract") return;
+  const active = ids(drug);
+  if (active.length !== 1) return;
+  const name = (
+    Object.keys(oralExamples) as (keyof typeof oralExamples)[]
+  ).find((name) => rxIds[name][0] === active[0]);
+  return name ? oralExamples[name] : undefined;
+}
+
 export function journey(
   drug: Drug,
   library?: LibraryData,
   site: Region = "Abdomen",
 ): Stage[] {
   const example = tabletModel(drug)?.drug ?? drug;
-  const stages = routeJourney(example, site);
+  const route = routeJourney(example, site);
   const { target, components, kinetics, mechanism, ref } = activeDrug(
     drug,
     library,
@@ -261,64 +322,130 @@ export function journey(
   const paths = drug.selection
     ? (library?.actions?.paths?.[drug.selection.product[0]] ?? [])
     : [];
-  const directory =
-    example.selection && !selectableSite(drug) && !peptideName(drug);
+  const peptide = peptideName(drug);
+  const directory = example.selection && !selectableSite(drug) && !peptide;
+  const oral = oralReference(drug);
+  // Keep secondary effects (e.g. stomach irritation) after the main action.
+  // Peptide receptor and organ sequences already have a deliberate order.
+  const secondary: Stage[] = [];
+  const clearance: Stage[] = [];
+  const stages: Stage[] = [];
+  for (const stage of route) {
+    if (stage.phase === "clearance") clearance.push(stage);
+    else if (
+      stage.phase === "effect" &&
+      !components.length &&
+      stage.organ !== target.organ &&
+      !peptide
+    )
+      secondary.push(stage);
+    else stages.push(stage);
+  }
   if (directory) {
-    addPath(stages, drug, paths, ref);
+    // A matching guided pill can illustrate transport even when the
+    // strength does not qualify for its numerical exposure curve.
+    const guide = guidedMatch(drug);
+    const transport =
+      oral?.reference ??
+      (guide?.peak && drug.selection?.route === "Oral Pill"
+        ? { source: guide.source, citation: "Reference example" }
+        : remoteOralExample(components.length ? components : [target]));
+    addPath(stages, drug, paths, ref, transport);
     if (
       kinetics &&
       !paths.some((key) =>
         ["liver", "uptake", "transformation", "binding", "urine"].includes(key),
       ) &&
       target.effect !== "“" + kinetics + "”"
-    )
-      stages.push({
+    ) {
+      // A verbatim label excerpt can describe several processes at once.
+      // Do not interrupt the approach to the target with elimination text.
+      const later = /excret|metaboli|elimin|clearance/i.test(kinetics);
+      (later ? clearance : stages).push({
         title: "In the body",
+        phase: later ? "clearance" : undefined,
         interior: "suspension",
         seconds: 10,
         caption: "“" + kinetics + "”",
         reference: ref,
       });
-    addSite(stages, target);
+    }
     if (!target.organ && !target.penile) addContext(stages, target);
-    if (
-      ref &&
-      mechanism &&
-      (target.level === "Mechanism" || target.level === "Example") &&
-      !target.componentSites &&
-      !target.organ &&
-      !target.penile
-    ) {
-      stages.push({
-        title: "Label mechanism",
-        caption: "“" + mechanism + "”",
-        seconds: 9,
-        reference: ref,
-        interior: "suspension",
-      });
+  }
+  if (components.length) {
+    for (const component of components) addTarget(stages, component, target);
+  } else {
+    addTarget(stages, target);
+    if (directory) {
+      addMolecularDetail(stages, target);
+      if (
+        ref &&
+        mechanism &&
+        (target.level === "Mechanism" || target.level === "Example") &&
+        !target.organ &&
+        !target.penile
+      ) {
+        stages.push({
+          title: "Label mechanism",
+          caption: "“" + mechanism + "”",
+          seconds: 9,
+          reference: ref,
+          interior: "suspension",
+        });
+      }
     }
   }
-  // Separate examples for supported components. Never assign one
-  // component’s effect to every substance in a combination.
-  for (const [i, t] of components.entries()) {
-    stages.push({
-      title: "Drug " + (i + 1),
-      target: t,
-      seconds: 9,
-      caption: t.effect,
-      ...targetScene(t),
+  stages.push(...secondary);
+  if (!clearance.length) addClearance(clearance, paths, ref);
+  if (oral && !clearance.some((s) => s.organ === "Kidneys")) {
+    clearance.push({
+      phase: "clearance",
+      title: "Urinary clearance",
+      organ: "Kidneys",
+      caption: oral.clearance,
+      seconds: 7,
+      reference: oral.reference,
     });
   }
-  if (directory) addClearance(stages, paths, ref);
-  stages.push({
-    title: "Active drug",
-    target,
-    seconds: 12,
-    ...targetScene(target),
-    caption: target.effect,
-  });
-  return stages;
+  if (!clearance.length && stages.some((s) => s.phase === "distribution")) {
+    clearance.push({
+      title: "Elimination",
+      phase: "clearance",
+      declining: true,
+      interior: "suspension",
+      seconds: 7,
+      caption:
+        "As the body clears material from the blood, less remains in circulation. The fading particles illustrate this process. The route and timing of elimination vary.",
+      reference: {
+        citation: journeySources[4][0],
+        source: journeySources[4][1],
+      },
+    });
+  }
+  return [...stages, ...clearance];
 }
+// A site can describe travel, action, a side effect or elimination. Its
+// anatomic name alone cannot distinguish those roles.
+const guidedRoles: Record<
+  string,
+  Partial<Record<Location, "absorption" | "firstPass" | "clearance">>
+> = {
+  Levothyroxine: { Intestines: "absorption", Liver: "firstPass" },
+  Apixaban: { Intestines: "absorption", Kidneys: "clearance" },
+  Sertraline: { Liver: "firstPass" },
+  Losartan: { Liver: "firstPass" },
+  Sildenafil: { Liver: "firstPass" },
+  Glipizide: { Liver: "clearance" },
+  Omeprazole: { Liver: "clearance" },
+  Escitalopram: { Liver: "clearance" },
+  Donepezil: { Liver: "clearance" },
+  Metformin: { Kidneys: "clearance" },
+  "Adderall XR": { Kidneys: "clearance" },
+  Cetirizine: { Kidneys: "clearance" },
+  Lisinopril: { Kidneys: "clearance" },
+  Fluconazole: { Kidneys: "clearance" },
+};
+
 function routeStages(drug: Drug): Stage[] {
   if (drug.selection) {
     const route = routeView(drug.selection);
@@ -397,6 +524,12 @@ function routeStages(drug: Drug): Stage[] {
     );
   }
   if (drug.peak && !inject(drug)) {
+    const firstPass = portalPass();
+    if (acetaminophen) {
+      firstPass.caption =
+        "Blood from the intestine reaches the liver first. Over time, liver enzymes convert most acetaminophen into forms the kidneys can remove.";
+      firstPass.reference = oralExamples.Acetaminophen.reference;
+    }
     stages.push(
       {
         title: "Absorption",
@@ -406,38 +539,71 @@ function routeStages(drug: Drug): Stage[] {
           ? "Finger-like projections called villi increase the surface area of the small intestine. Most acetaminophen enters the blood through this lining."
           : "Finger-like villi give the small intestine more surface area. Dissolved drug can cross the lining into tiny blood vessels.",
       },
-      {
-        title: "Liver",
-        organ: "Liver",
-        seconds: 8,
-        caption: acetaminophen
-          ? "Blood from the intestine reaches the liver first. Over time, liver enzymes convert most acetaminophen into forms the kidneys can remove."
-          : "The portal vein carries absorbed drug to the liver before it reaches the wider circulation. How much the liver processes varies by drug.",
-      },
+      firstPass,
     );
   }
   if (drug.peak)
     stages.push({
       title: "Bloodstream",
+      phase: "distribution",
       interior: "vessel",
       seconds: 7,
       caption:
         "The heart pumps blood around the body. The gold points represent dissolved drug traveling in plasma among red blood cells.",
     });
+  const clearance: Stage[] = [];
   for (const [organ, caption] of Object.entries(drug.sites) as [
     Location,
     string,
   ][]) {
     if (acetaminophen && organ !== "Brain") continue;
-    const shown = stages.find((s) => s.organ === organ);
-    if (shown) {
-      shown.caption =
-        "The portal vein carries blood from the intestine to the liver. " +
-        caption;
+    if (organ === "Intestines" && !drug.peak) {
+      stages.push({ title: "Intestines", organ, caption, seconds: 7 });
       continue;
     }
-    stages.push({
-      title: organ === "Stomach" && !inject(drug) ? "Stomach effect" : organ,
+    const role = guidedRoles[drug.name]?.[organ];
+    if (role === "absorption") {
+      const absorption = stages.find((s) => s.interior === "villi");
+      if (absorption) {
+        absorption.caption = caption + " " + absorption.caption;
+        continue;
+      }
+    }
+    if (role === "firstPass") {
+      const firstPass = stages.find((s) => s.organ === "Liver");
+      if (firstPass) {
+        firstPass.caption =
+          "The portal vein carries blood from the intestine to the liver. " +
+          (drug.name === "Levothyroxine"
+            ? "The liver is one of several tissues that can convert T4 to T3."
+            : drug.name === "Sertraline"
+              ? "Sertraline undergoes extensive first-pass metabolism."
+              : caption);
+        firstPass.reference = { source: drug.source, citation: "Reference" };
+        continue;
+      }
+    }
+    if (organ === "Kidneys" && drug.name === "Ibuprofen") {
+      clearance.push({
+        title: "Kidneys",
+        organ,
+        phase: "clearance",
+        seconds: 9,
+        caption: caption + " " + oralExamples.Ibuprofen.clearance,
+        reference: oralExamples.Ibuprofen.reference,
+      });
+      continue;
+    }
+    const elimination = role === "clearance";
+    const title =
+      organ === "Liver" && elimination
+        ? "Liver metabolism"
+        : (organ === "Stomach" || organ === "Liver") && !inject(drug)
+          ? organ + " effect"
+          : organ;
+    (elimination ? clearance : stages).push({
+      phase: elimination ? "clearance" : "effect",
+      title,
       organ,
       seconds: 7,
       caption: acetaminophen
@@ -446,13 +612,15 @@ function routeStages(drug: Drug): Stage[] {
     });
   }
   if (acetaminophen)
-    stages.push({
+    clearance.push({
+      phase: "clearance",
       title: "Kidneys",
       organ: "Kidneys",
       seconds: 8,
-      caption:
-        "The kidneys remove breakdown products from the blood. Most of the dose leaves in urine as glucuronide and sulfate conjugates.",
+      caption: oralExamples.Acetaminophen.clearance,
+      reference: oralExamples.Acetaminophen.reference,
     });
+  stages.push(...clearance);
   return stages;
 }
 export function oralForm(d: Drug) {

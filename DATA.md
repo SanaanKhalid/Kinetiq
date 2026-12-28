@@ -26,9 +26,13 @@ The [RxTerms December 2026 release](https://lhncbc.nlm.nih.gov/MOR/RxTerms/) sup
 
 We also link active ingredients to [FDA pharmacologic class indexing documents](https://dailymed.nlm.nih.gov/dailymed/spl-resources-all-indexing-files.cfm) via the versioned label and class mappings. A label may cover a kit with several different medicines. To exclude unrelated components, each indexed substance must match an ingredient of the selected product by name, ignoring letter case. This excludes some aliases and salts. The **Model and sources** dialog lists document IDs, versions, and an example linked label for each match. Class, mechanism and physiologic effect terms describe substances. Their presence alone supplies no basis for a concentration curve, organ exposure or an interaction warning.
 
-## What does the Active drug finale show?
+<a id="what-does-the-active-drug-finale-show"></a>
 
-A journey ends with a recap of the active substances, their sites of action and their effects where known. This recap can revisit an organ already seen. It does not imply a new trip to the organ after elimination. The clock controls the illustration. Specific organ exposure and individual response cannot be measured from this animation.
+## When does a journey show the active drug?
+
+The target, site and source appear in the scene that shows the drug's action. A journey with a specific target skips the separate **Active drug** recap. For a broad action such as [levothyroxine](https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=1e11ad30-1041-4520-10b0-8f9d30d30fcc), **Active drug** illustrates one responsive tissue and explains that others respond too. If no specific target is mapped, the same scene explains what is known and leaves the location open.
+
+When a swallowed product has a distant anatomical target, the illustration can follow an absorbed fraction through the [liver on its first pass](https://www.msdmanuals.com/professional/clinical-pharmacology/pharmacokinetics/drug-bioavailability) and into [circulation](https://www.msdmanuals.com/home/drugs/administration-and-kinetics-of-drugs/drug-distribution-within-the-body). Local gut action alone does not add those steps. An early liver visit is distinct from a later liver effect or metabolism scene. Where shown, clearance follows the action. If the route of elimination is unknown, a general decline in circulating material can illustrate clearance without naming an organ. The chapter order helps explain processes that can overlap in the body. Playback time cannot measure organ exposure or predict an individual response.
 
 The [journey builder](src/journey.ts) preserves the original product while choosing a route or reference curve. The [target mapping](src/targets.ts) uses product, route and named active substances to select educational examples. For instance, the [Viagra label](https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=d905dc8d-917f-4ea3-a4ee-a1ecf6967d4e) describes the role of PDE5 in erectile tissue, shown in a transverse section. The [Revatio label](https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=f158fe10-d5dc-4432-b2c9-fc665401291b) describes pulmonary vascular smooth muscle. A generic sildenafil entry alone does not select either site. A representative reference can illustrate an action shared by a family of drugs. It is never substituted for the selected product in the label index.
 
@@ -38,7 +42,7 @@ For **1,405** options, the [label rules](scripts/label_sites.py) select a [speci
 
 Some markers show a downstream response, a site of immune activity or the tissue where a cancer can originate. Read the named example to distinguish these from a direct molecular binding site. They do not establish a tumor location, an injection site, or where a drug will concentrate in a particular person.
 
-| Primary finale content | Product options |
+| Product target evidence | Product options |
 | --- | ---: |
 | Action example | 11,457 |
 | At least one ChEMBL mechanism in a fully mapped active set | 5,406 |
@@ -51,8 +55,10 @@ The [coverage report](public/data/coverage.json) counts distinct product options
 
 - **17,504** have an action or molecular target example for at least one active drug. **16,863** have examples covering their active set. A mapped example can represent only one use, mechanism or biological process. It does not mean all targets or clinical outcomes are known.
 - **12,508** have a localized example for at least one active substance. This includes **5,492** with a dedicated organ, vascular structure or erectile tissue view. Other sites use regional markers. Entry, processing and warning markers do not contribute to the count. **11,285** have a location for each active drug, **1,223** have partial anatomical coverage and **7,826** have no location assigned.
-- **3,229** combination products have separate component scenes. Each component listed on the final screen links back to its own scene. **641** products have partial target coverage and **2,830** have no mapped target example. Unknown sites stay unassigned.
-- **4,997** products use one or more additional blood transport, binding, metabolism or urinary elimination scenes based on matched label text. **2,828** injectable product options have a resolved injection route in the label index. **7,268** journeys have six or more stages. Stage count measures playback depth only. The 24 guided examples are separate from these directory counts.
+- **3,229** combination products have component scenes. Expand **Component targets** or **Partially mapped** during an action scene to jump to a mapped component. **641** products have partial target coverage.
+- **3,087** products use **Active drug**. Of those, **257** illustrate broad thyroid hormone signaling and **2,830** have no mapped target example. Unknown sites stay unassigned.
+- **8,137** products include a referenced blood transport, binding, metabolism or urinary clearance scene. References include general distribution examples as well as matched product labels. **2,828** injectable options have a resolved injection route in the label index.
+- **9,858** journeys end with a clearance scene, including general illustrations of declining exposure. **7,991** journeys have six or more stages. Stage count measures playback depth only. The 24 guided examples are separate from these directory counts.
 
 ### Sources and limitations
 

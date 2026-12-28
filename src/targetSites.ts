@@ -40,7 +40,7 @@ export const compoundUrl = (id: string) =>
 // to a single route unless the individual forms support that route.
 type Site = Pick<
   ActiveDrug,
-  "where" | "effect" | "target" | "organ" | "region" | "diagram"
+  "where" | "effect" | "target" | "organ" | "region" | "diagram" | "scope"
 > & { source: string };
 const sites = new Map<string, Site>();
 function at(
@@ -52,6 +52,7 @@ function at(
   effect: string,
   id: string,
   diagram?: Diagram,
+  scope?: Site["scope"],
 ) {
   const local = location !== undefined && isRegion(location);
   const item: Site = {
@@ -62,6 +63,7 @@ function at(
     effect,
     source: id.startsWith("https://") ? id : label(id),
     diagram,
+    scope,
   };
   for (const route of routes.split("|"))
     for (const name of names.split("|")) {

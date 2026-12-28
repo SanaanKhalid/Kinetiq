@@ -112,9 +112,14 @@ test("Semaglutide routes have different absorption chapters and share the recept
   assert.match(a[1].caption, /SNAC/);
   assert.ok(!tabletModel(oral));
   assert.equal(b[0].site, "Upper arm");
-  assert.deepEqual(a.slice(2, -1), b.slice(1, -1));
-  assert.equal(a.at(-1).target.target, b.at(-1).target.target);
-  assert.notEqual(a.at(-1).target.source, b.at(-1).target.source);
+  const scenes = (list) => list.map(({ target, ...stage }) => stage);
+  assert.deepEqual(scenes(a.slice(2)), scenes(b.slice(1)));
+  const oralTarget = a.find((s) => s.target).target;
+  const injectedTarget = b.find((s) => s.target).target;
+  assert.equal(oralTarget.target, injectedTarget.target);
+  assert.notEqual(oralTarget.source, injectedTarget.source);
+  assert.equal(a.at(-1).title, "Breakdown");
+  assert.equal(b.at(-1).title, "Breakdown");
   assert.equal(a[3].interior, "receptor");
   assert.equal(variants(guide("Tirzepatide"), lib).has("Oral Pill"), false);
 });

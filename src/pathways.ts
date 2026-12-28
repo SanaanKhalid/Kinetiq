@@ -10,12 +10,48 @@ const routeGuide = {
   source:
     "https://www.msdmanuals.com/home/drugs/administration-and-kinetics-of-drugs/drug-administration",
 };
+const absorptionGuide = {
+  citation: "MSD Manual",
+  source:
+    "https://www.msdmanuals.com/professional/clinical-pharmacology/pharmacokinetics/drug-bioavailability",
+};
+const distributionGuide = {
+  citation: "Distribution example",
+  source:
+    "https://www.msdmanuals.com/home/drugs/administration-and-kinetics-of-drugs/drug-distribution-within-the-body",
+};
+
+// A remote anatomical example can illustrate the journey of an absorbed
+// fraction without claiming product-specific uptake. A mechanism alone or
+// an action in the gut doesn't establish systemic exposure.
+export function remoteOralExample(targets: ActiveDrug[]) {
+  const remote = targets.some(
+    (t) =>
+      t.penile ||
+      (t.organ && !["Stomach", "Intestines"].includes(t.organ)) ||
+      (t.region && !["Mouth", "Throat", "Colon", "Rectum"].includes(t.region)),
+  );
+  return remote ? distributionGuide : undefined;
+}
+
+export function portalPass(): Stage {
+  return {
+    title: "Liver",
+    organ: "Liver",
+    seconds: 8,
+    caption:
+      "Blood from the intestine flows through the portal vein to the liver. Some drugs are changed here before reaching the wider circulation.",
+    reference: absorptionGuide,
+  };
+}
+
 const injections: Record<
   string,
-  Pick<Stage, "title" | "caption" | "interior" | "diagram" | "route">
+  Pick<Stage, "title" | "caption" | "interior" | "diagram" | "route" | "phase">
 > = {
   iv: {
     title: "Into a vein",
+    phase: "distribution",
     interior: "vessel",
     caption:
       "With intravenous delivery the drug enters venous blood directly. There is no separate step of absorption through the intestine.",
@@ -86,6 +122,7 @@ export function addPath(
   d: Drug,
   keys: string[],
   reference?: Ref,
+  oralExample?: Ref,
 ) {
   const s = d.selection!;
   const route = stages[0].route;
@@ -130,17 +167,22 @@ export function addPath(
       stages[2].reference = reference;
     }
   }
-  if (!reference) return;
-  const has = (k: string) => keys.includes(k);
-  if (first !== "iv" && (has("uptake") || has("binding")))
+  const has = (k: string) => !!reference && keys.includes(k);
+  const uptake = has("uptake") || has("binding");
+  const swallowed = stages[0].interior === "passage";
+  if (first !== "iv" && (uptake || (swallowed && oralExample))) {
+    if (swallowed) stages.push(portalPass());
     stages.push({
       title: "Bloodstream",
-      caption:
-        "The label describes uptake or the drug’s presence in blood. Circulation can carry it to different tissues. The moving points illustrate transport, with no estimate of blood levels.",
+      phase: "distribution",
+      caption: uptake
+        ? "The label describes uptake or the drug’s presence in blood. Circulation can carry it to different tissues. The moving points illustrate transport, with no estimate of blood levels."
+        : "Blood can carry absorbed molecules from the digestive tract to distant tissues. The gold markers show this pathway without estimating how much reaches the target.",
       interior: "vessel",
       seconds: 7,
-      reference,
+      reference: uptake ? reference : oralExample,
     });
+  }
   if (has("binding"))
     stages.push({
       title: "Protein binding",
@@ -151,8 +193,13 @@ export function addPath(
       seconds: 7,
       reference,
     });
-  if (has("liver"))
+}
+
+export function addClearance(stages: Stage[], keys: string[], reference?: Ref) {
+  if (!reference) return;
+  if (keys.includes("liver"))
     stages.push({
+      phase: "clearance",
       title: "Liver metabolism",
       organ: "Liver",
       caption:
@@ -160,8 +207,9 @@ export function addPath(
       reference,
       seconds: 8,
     });
-  else if (has("transformation"))
+  else if (keys.includes("transformation"))
     stages.push({
+      phase: "clearance",
       title: "Metabolism",
       diagram: "protein",
       caption:
@@ -169,10 +217,9 @@ export function addPath(
       reference,
       seconds: 7,
     });
-}
-export function addClearance(stages: Stage[], keys: string[], reference?: Ref) {
-  if (reference && keys.includes("urine"))
+  if (keys.includes("urine"))
     stages.push({
+      phase: "clearance",
       title: "Urinary clearance",
       organ: "Kidneys",
       seconds: 7,
@@ -182,37 +229,81 @@ export function addClearance(stages: Stage[], keys: string[], reference?: Ref) {
     });
 }
 export function targetScene(t: ActiveDrug): Partial<Stage> {
-  if (t.organ || t.penile) return {};
+  const organ = t.organ;
+  if (organ || t.penile) {
+    // Keep the guided organ close-ups available when the directory supplies
+    // the target. Other atlas structures use the full 3D target view.
+    if (
+      organ === "Brain" ||
+      organ === "Heart" ||
+      organ === "Liver" ||
+      organ === "Kidneys" ||
+      organ === "Pancreas" ||
+      organ === "Stomach" ||
+      organ === "Intestines" ||
+      organ === "Arteries"
+    )
+      return { organ };
+    return {};
+  }
   if (t.diagram) return { diagram: t.diagram };
   if (
     t.level === "Example" &&
     !t.componentSites &&
-    /receptors?|enzyme|factor xa|signaling|transport|synthesis/i.test(t.target)
+    /receptors?|enzyme|decarboxylase|factor xa|signaling|transport|synthesis/i.test(
+      t.target,
+    )
   )
     return { diagram: diagramFor(t.target) };
   return { interior: "suspension" };
 }
-export function addSite(stages: Stage[], t: ActiveDrug) {
+// Put evidence on the scene that demonstrates the effect. An earlier
+// pass through the same organ during uptake is not a therapeutic target.
+export function addTarget(
+  stages: Stage[],
+  t: ActiveDrug,
+  combination?: ActiveDrug,
+) {
+  const existing = stages.find(
+    (s) => s.phase === "effect" && t.organ && s.organ === t.organ && !s.target,
+  );
+  if (existing) {
+    existing.target = t;
+    existing.combination = combination;
+    return;
+  }
+  // A multi-tissue example uses an organ to illustrate the action without
+  // making it the sole destination. Combinations already have named targets.
+  const broad = !combination && t.scope === "multi-tissue";
+  const scene = targetScene(t);
+  const site = t.penile ? "Erectile tissue" : (t.organ ?? t.region);
+  const title = broad
+    ? "Active drug"
+    : (site ?? (scene.diagram ? "Molecular target" : "Active drug"));
+  const repeated = stages.some((s) => s.title === title);
+  const component = combination && stages.filter((s) => s.target).length + 1;
+
+  stages.push({
+    title:
+      component && (!site || repeated)
+        ? "Drug " + component
+        : repeated
+          ? title + " effect"
+          : title,
+    phase: "effect",
+    target: t,
+    combination,
+    seconds: 10,
+    ...scene,
+    caption: t.effect,
+  });
+}
+
+export function addMolecularDetail(stages: Stage[], t: ActiveDrug) {
+  // The broad action already explains receptor signaling across tissues.
+  if (t.scope === "multi-tissue") return;
   const reference = { source: t.source, citation: t.citation };
   const organ = t.organ;
-  if (
-    organ &&
-    organ !== "Gallbladder" &&
-    organ !== "Veins" &&
-    organ !== "Spleen" &&
-    organ !== "Esophagus" &&
-    organ !== "Airways" &&
-    organ !== "Lungs" &&
-    !stages.some((s) => s.organ === organ)
-  ) {
-    stages.push({
-      organ,
-      title: "Site of action",
-      caption: t.names + " · " + t.where + ". " + t.effect,
-      seconds: 8,
-      reference,
-    });
-  }
   // Link a tissue close-up to its verified organ on the whole-body map.
   if (
     organ &&
@@ -222,6 +313,7 @@ export function addSite(stages: Stage[], t: ActiveDrug) {
   ) {
     stages.push({
       title: "Molecular target",
+      phase: "effect",
       diagram: t.diagram ?? diagramFor(t.target),
       highlight: organ,
       caption:

@@ -13,6 +13,7 @@ type Register = (
   effect: string,
   reference: string,
   diagram?: Diagram,
+  scope?: "multi-tissue",
 ) => void;
 const oral = "swallowed",
   systemic = oral + "|Injectable";
@@ -172,6 +173,7 @@ export function registerSites(at: Register) {
     "Thyroid hormone signals help regulate contraction and energy use in heart muscle. Many other tissues also respond to these hormones.",
     "https://pmc.ncbi.nlm.nih.gov/articles/PMC6794474/",
     "nucleus",
+    "multi-tissue",
   );
   at(
     oral,
