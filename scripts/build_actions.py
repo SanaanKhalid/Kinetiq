@@ -12,6 +12,7 @@ import zipfile
 from pathlib import Path
 
 import ijson
+from label_sites import context, indication
 from pathway_facts import evidence, pathway
 
 root = Path(__file__).resolve().parents[1]
@@ -84,7 +85,8 @@ def purpose(row):
 def build(folder):
     labels = json.loads((data / "labels.json").read_text())
     wanted = {tuple(pair) for links in labels.values() for pair in links}
-    terms = json.loads((data / "library.json").read_text())["terms"]
+    library = json.loads((data / "library.json").read_text())
+    terms = library["terms"]
     products = {p[0]: t for t in terms for p in t[3]}
     selected = {}
     found = {}
@@ -117,9 +119,9 @@ def build(folder):
                     if row.get(k)
                 )
                 found[key] = (lines, mask)
-                selected[key] = evidence(row)
+                selected[key] = evidence(row), indication(row)
         print(file.name, len(found), flush=True)
-    groups, index, paths = {}, {}, {}
+    groups, index, paths, sites = {}, {}, {}, {}
     for code, links in sorted(labels.items()):
         # A single revision per product. Never import from an ingredient match.
         candidates = [tuple(link) for link in links if tuple(link) in found]
@@ -132,14 +134,18 @@ def build(folder):
 
         best = max(candidates, key=score)
         lines, mask = found[best]
-        tags = pathway(code, products[code], selected[best])
+        facts, info = selected[best]
+        tags = pathway(code, products[code], facts)
+        site = context(code, products[code], library["ingredients"], info)
+        if site:
+            sites[code] = site
         if tags:
             paths[code] = tags
         record = (*best, mask, *lines)
         index[code] = groups.setdefault(record, len(groups))
     with (data / "actions.json").open("w") as out:
         json.dump(
-            {"index": index, "groups": list(groups), "paths": paths},
+            {"index": index, "groups": list(groups), "paths": paths, "sites": sites},
             out,
             ensure_ascii=False,
             separators=(",", ":"),

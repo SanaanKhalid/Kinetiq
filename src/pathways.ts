@@ -248,11 +248,54 @@ const bacterialSource = {
   citation: "Medical Microbiology",
   source: "https://www.ncbi.nlm.nih.gov/books/NBK7986/",
 };
+const tissueChapters: Partial<Record<Diagram, [string, string, string]>> = {
+  bone: [
+    "Bone turnover",
+    "Bone is constantly renewed. Cells called osteoclasts remove old material while osteoblasts build new bone.",
+    "https://www.ncbi.nlm.nih.gov/books/NBK499863/",
+  ],
+  marrow: [
+    "Blood cell formation",
+    "Soft tissue inside bones contains developing blood cells. Different cell lineages produce red cells, white cells and platelets.",
+    "https://www.cancer.gov/publications/dictionaries/cancer-terms/def/bone-marrow",
+  ],
+  node: [
+    "Lymph circulation",
+    "Immune cells move between blood, tissues and lymph nodes. Exit signals help determine which cells return to circulation.",
+    "https://www.ncbi.nlm.nih.gov/books/NBK27092/",
+  ],
+  joint: [
+    "Inside a joint",
+    "The synovium lines the joint capsule. Its cells help maintain fluid that allows cartilage surfaces to glide past each other.",
+    "https://www.ncbi.nlm.nih.gov/books/NBK507893/",
+  ],
+  nerve: [
+    "Nerve signaling",
+    "Nerve cells carry electrical impulses along their fibers and can pass messages to other cells at synapses.",
+    "https://www.ncbi.nlm.nih.gov/books/NBK526047/",
+  ],
+  muscle: [
+    "Muscle signaling",
+    "Signals reaching a muscle cell can change how it contracts, uses energy or makes proteins.",
+    "https://www.ncbi.nlm.nih.gov/books/NBK537140/",
+  ],
+};
 export function addContext(stages: Stage[], t: ActiveDrug) {
   const kind = t.diagram;
-  if (kind === "channel" || kind === "membrane") {
+  const chapter = kind && tissueChapters[kind];
+  if (chapter && t.region) {
+    stages.push({
+      title: chapter[0],
+      seconds: 7,
+      diagram: "surface",
+      region: t.region,
+      caption: chapter[1],
+      reference: { source: chapter[2], citation: "Tissue anatomy" },
+    });
+  } else if (kind === "channel" || kind === "membrane") {
     stages.push({
       diagram: "surface",
+      region: t.region,
       title: "Cell surface",
       seconds: 7,
       caption:
@@ -270,6 +313,7 @@ export function addContext(stages: Stage[], t: ActiveDrug) {
   } else if (nuclearReceptor(t.target)) {
     stages.push({
       diagram: "nucleus",
+      region: t.region,
       title: "Inside the cell",
       seconds: 8,
       caption:
@@ -280,6 +324,7 @@ export function addContext(stages: Stage[], t: ActiveDrug) {
   } else if (kind === "wall" || kind === "bacterium") {
     stages.push({
       diagram: "protein",
+      region: t.region,
       title: "Bacterial target",
       seconds: 7,
       caption:
@@ -298,6 +343,7 @@ export function addContext(stages: Stage[], t: ActiveDrug) {
   ) {
     stages.push({
       interior: "vessel",
+      region: t.region,
       title: "Plasma",
       seconds: 7,
       caption:
@@ -308,6 +354,7 @@ export function addContext(stages: Stage[], t: ActiveDrug) {
   } else if (kind === "plasma") {
     stages.push({
       interior: "vessel",
+      region: t.region,
       title: "Blood clotting",
       seconds: 7,
       caption:

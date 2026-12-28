@@ -310,3 +310,95 @@ test("Catalog data retain source identities, including incompletely mapped combi
   assert.equal(report.completeTargetSet, all);
   assert.ok(any > 16000 && all > 15000);
 });
+
+test("Whole body and the close-up chapters use the same tissue landmarks", () => {
+  for (const [name, diagram, site, title] of [
+    ["Adalimumab (Injectable)", "joint", "Joint lining", "Inside a joint"],
+    [
+      "Filgrastim (Injectable)",
+      "marrow",
+      "Bone marrow",
+      "Blood cell formation",
+    ],
+    ["Denosumab (Injectable)", "bone", "Bone", "Bone turnover"],
+    ["Baclofen (Oral Pill)", "nerve", "Spinal cord", "Nerve signaling"],
+    ["Fingolimod (Oral Pill)", "node", "Lymph node", "Lymph circulation"],
+  ]) {
+    const stages = journey(product(name), library);
+    const final = stages.at(-1),
+      prelude = stages.find((s) => s.title === title);
+    assert.equal(final.diagram, diagram);
+    assert.equal(bodyCue(final).label, site);
+    assert.ok(prelude?.reference?.source.startsWith("https://"));
+    assert.deepEqual(bodyCue(prelude).pin, bodyCue(final).pin);
+  }
+  for (const name of [
+    "Levothyroxine",
+    "Ferrous sulfate",
+    "Apixaban",
+    "Ibuprofen",
+  ]) {
+    const direct = end(guide(name)),
+      directory = end(product(name + " (Oral Pill)"));
+    assert.ok(bodyCue(direct).pin);
+    assert.deepEqual(bodyCue(direct), bodyCue(directory));
+  }
+});
+
+test("A selected label can narrow the site for one product without affecting its neighbors", () => {
+  const byId = (id) => {
+    const term = library.terms.find((t) => t[3].some((p) => p[0] === id));
+    return directoryDrug(
+      term,
+      term[3].find((p) => p[0] === id),
+    );
+  };
+  assert.equal(end(byId("1234236")).target.penile, true);
+  assert.equal(bodyCue(end(byId("237212"))).pin, undefined);
+  assert.equal(bodyCue(end(byId("2671462"))).label, "Joint lining");
+  assert.equal(bodyCue(end(byId("2377333"))).pin, undefined);
+  const incomplete = { ...library, actions: { ...actions, index: {} } };
+  assert.equal(
+    bodyCue(journey(byId("2671462"), incomplete).at(-1)).pin,
+    undefined,
+  );
+  assert.equal(bodyCue(end(byId("152932"))).label, "Lymph node");
+  assert.equal(bodyCue(end(byId("1243227"))).pin, undefined);
+  assert.equal(end(product("VEMLIDY (Oral Pill)")).target.organ, "Liver");
+  const pair = journey(product("SOLIQUA (Injectable)"), library);
+  assert.deepEqual(
+    new Set(pair.flatMap((s) => s.target?.organ ?? [])),
+    new Set(["Liver", "Pancreas"]),
+  );
+  assert.equal(bodyCue(pair.at(-1)).pin, undefined);
+});
+
+test("All label sites point to the indexed revision and every location belongs to its own active", () => {
+  let reviewed = 0,
+    complete = 0;
+  for (const t of library.terms)
+    for (const p of t[3]) {
+      const stages = journey(directoryDrug(t, p), library);
+      const final = stages.at(-1).target;
+      const where = new Set(
+        stages.flatMap(({ target: a }) =>
+          a?.region || a?.organ || a?.penile ? [a.names.toLowerCase()] : [],
+        ),
+      );
+      const names = t[1].map((id) => library.ingredients[id].toLowerCase());
+      for (const name of where) assert.ok(names.includes(name), p[0]);
+      if (names.every((n) => where.has(n))) complete++;
+      if (!actions.sites[p[0]]) continue;
+      reviewed++;
+      const [set, v] = actions.groups[actions.index[p[0]]];
+      assert.equal(names.length, 1);
+      assert.equal(final.level, "Example");
+      assert.ok(final.source.includes(set));
+      assert.equal(final.citation, "DailyMed · v" + v);
+      assert.equal(where.size, 1);
+    }
+  const report = read("coverage").journeys;
+  assert.ok(report.anatomicalExample > 12000);
+  assert.equal(reviewed, report.labelSiteExamples);
+  assert.equal(complete, report.allActivesLocalized);
+});

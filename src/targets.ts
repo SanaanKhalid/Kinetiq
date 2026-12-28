@@ -1,3 +1,4 @@
+import { labelSite } from "./labelSites.ts";
 import drugs, { label, type Drug } from "./science.ts";
 import {
   siteExample,
@@ -23,6 +24,7 @@ import type { AtlasPart } from "./scene/anatomy.ts";
 
 // One product-linked SPL revision. Empty fields mean no suitable short excerpt.
 export type ActionData = {
+  sites?: Record<string, string>;
   paths?: Record<string, string[]>;
   index: Record<string, number>;
   groups: [
@@ -78,7 +80,7 @@ export function viagra(d: Drug) {
 }
 type Action = Pick<
   ActiveDrug,
-  "target" | "where" | "effect" | "organ" | "penile"
+  "target" | "where" | "effect" | "organ" | "penile" | "region" | "diagram"
 > & { source?: string };
 function action(
   target: string,
@@ -106,11 +108,16 @@ const examples: Record<string, Action> = {
     ),
     source: "https://www.ncbi.nlm.nih.gov/books/NBK482369/",
   },
-  Ibuprofen: action(
-    "Cyclooxygenase enzymes",
-    "Sites of inflammation and other tissues",
-    "Reducing prostaglandin production helps relieve pain and inflammation.",
-  ),
+  Ibuprofen: {
+    ...action(
+      "Cyclooxygenase enzymes",
+      "Inflamed joint · one pain relief example",
+      "Reducing prostaglandin production can ease pain and inflammation in a joint and in other tissues.",
+    ),
+    region: "Joint lining",
+    diagram: "joint",
+    source: label("44f5743f-8c98-dc4d-e063-6294a90a6dfa"),
+  },
   Metformin: action(
     "Glucose production",
     "Liver and other tissues",
@@ -143,11 +150,15 @@ const examples: Record<string, Action> = {
     "Relaxes vessel walls, reducing resistance to blood flow.",
     "Arteries",
   ),
-  Cetirizine: action(
-    "Histamine H1 receptors",
-    "Peripheral tissues, including the nose and skin",
-    "Blocks histamine signals involved in itching, sneezing and a runny nose.",
-  ),
+  Cetirizine: {
+    region: "Nose",
+    diagram: "lining",
+    ...action(
+      "Histamine H1 receptors",
+      "Nasal lining · allergy example",
+      "Blocks histamine signals involved in itching, sneezing and a runny nose.",
+    ),
+  },
   Omeprazole: action(
     "Proton pumps",
     "Acid-producing cells in the stomach",
@@ -159,21 +170,11 @@ const examples: Record<string, Action> = {
     "Susceptible fungi at the infection site",
     "Disrupts production of a building block of fungal cell membranes.",
   ),
-  Levothyroxine: action(
-    "Thyroid hormone signaling",
-    "Cells throughout the body",
-    "Replaces T4. Tissues can convert it to T3, which helps regulate metabolism.",
-  ),
   "Calcium carbonate": action(
     "Acid neutralization · antacid use",
     "Stomach contents",
     "In an antacid formulation, calcium carbonate reacts with stomach acid.",
     "Stomach",
-  ),
-  "Ferrous sulfate": action(
-    "Iron supply",
-    "Bone marrow and other tissues",
-    "Absorbed iron helps the body make hemoglobin for red blood cells.",
   ),
   Insulin: action(
     "Insulin receptors",
@@ -193,11 +194,14 @@ const examples: Record<string, Action> = {
     "Blocks a signal that normally narrows blood vessels.",
     "Arteries",
   ),
-  Apixaban: action(
-    "Factor Xa",
-    "Blood and the clotting system",
-    "Inhibits a step in thrombin formation and reduces clot formation.",
-  ),
+  Apixaban: {
+    region: "Circulation",
+    ...action(
+      "Factor Xa",
+      "Blood and the clotting system",
+      "Inhibits a step in thrombin formation and reduces clot formation.",
+    ),
+  },
   Donepezil: action(
     "Acetylcholinesterase",
     "Nerve connections in the brain",
@@ -225,13 +229,8 @@ function specific(d: Drug): Action | undefined {
       "Investigational. Effects on insulin signaling, glucose production and appetite are under study.",
       "Pancreas",
     );
-  if (insulinPair(d))
-    return action(
-      "GLP-1 and insulin receptors",
-      "Pancreas, muscle, fat and liver",
-      "The GLP-1 component stimulates glucose-dependent insulin release. The insulin component promotes glucose uptake.",
-      "Pancreas",
-    );
+  // Paired insulins have two distinct component stages below.
+  if (insulinPair(d)) return;
   if (peptide)
     return action(
       peptide === "Tirzepatide" ? "GIP and GLP-1 receptors" : "GLP-1 receptors",
@@ -254,7 +253,12 @@ function specific(d: Drug): Action | undefined {
           : viagraLabel,
       ),
     };
-  if (!d.selection) return examples[d.name];
+  if (!d.selection) {
+    // Guided examples bypass the directory loop. Use the same sourced
+    // tissue view as the corresponding oral ingredient where applicable.
+    const name = d.name.toLowerCase();
+    return siteExample(name, "Oral Pill", true, [name], []) ?? examples[d.name];
+  }
   const key = ids(d).join();
   if (key === "136411" && d.name === "LIQREV")
     return {
@@ -286,11 +290,6 @@ function specific(d: Drug): Action | undefined {
       source: label(viagraLabel),
     };
   }
-  if (d.selection.display === "ADDERALL XR (Oral Pill)")
-    return {
-      ...examples["Adderall XR"],
-      source: drugs.find((g) => g.name === "Adderall XR")!.source,
-    };
 }
 
 // Apply an example only to the named active and supported route. Class
@@ -501,6 +500,20 @@ export function activeDrug(d: Drug, lib?: LibraryData) {
     for (const id of ids(d)) {
       const name = lib.ingredients[id].toLowerCase();
       const records = lib.mechanisms?.[id];
+      const context =
+        ref && code && ingredients.length === 1
+          ? labelSite(lib.actions?.sites?.[code])
+          : undefined;
+      if (context && ref) {
+        components.push({
+          ...context,
+          ...ref,
+          names: name,
+          level: "Example",
+          records,
+        });
+        continue;
+      }
       const tadalafil =
         name === "tadalafil" && d.name === "CIALIS"
           ? {

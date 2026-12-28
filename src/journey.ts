@@ -34,6 +34,7 @@ export type Interior =
   | "suspension";
 export type Stage = {
   diagram?: Diagram;
+  region?: import("./scene/targetRegions.ts").RegionSite;
   highlight?: AtlasPart;
   target?: ActiveDrug;
   reference?: { source: string; citation: string };
@@ -279,16 +280,14 @@ export function journey(
         reference: ref,
       });
     addSite(stages, target);
-    if (!target.organ && !target.region && !target.penile)
-      addContext(stages, target);
+    if (!target.organ && !target.penile) addContext(stages, target);
     if (
       ref &&
       mechanism &&
       (target.level === "Mechanism" || target.level === "Example") &&
       !target.componentSites &&
       !target.organ &&
-      !target.penile &&
-      !target.region
+      !target.penile
     ) {
       stages.push({
         title: "Label mechanism",

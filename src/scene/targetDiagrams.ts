@@ -396,6 +396,222 @@ export function createDiagrams() {
       );
     }
   }
+  // All small structures share the existing particle buffer. Larger anatomy
+  // uses smooth silhouettes so the scale change stays clear on phone screens.
+  function joint() {
+    for (const sign of [-1, 1]) {
+      // A cut through the rounded femoral condyles and tibial plateau.
+      if (sign === -1) {
+        solid(new T.SphereGeometry(1, 48, 24), 0xe4bc9b, 0, -1.32, 0).scale.set(
+          1.64,
+          1.03,
+          0.76,
+        );
+        solid(
+          new T.SphereGeometry(1, 48, 20, 0, tau, 0, Math.PI / 2),
+          0x69b7c2,
+          0,
+          -0.84,
+          0,
+        ).scale.set(1.55, 0.58, 0.81);
+      } else
+        for (const x of [-0.69, 0.69]) {
+          const y = sign * 1.22;
+          solid(new T.SphereGeometry(1, 36, 24), 0xe4bc9b, x, y, 0).scale.set(
+            0.891,
+            0.911,
+            0.77,
+          );
+          // The cartilage cap ends at the equator of the condyle.
+          const cap = solid(
+            new T.SphereGeometry(1, 36, 16, 0, tau, Math.PI / 2, Math.PI / 2),
+            0x77cbce,
+            x,
+            y,
+            0,
+          );
+          cap.scale.set(0.92, 0.98, 0.81);
+        }
+      for (let i = 0; i < 270; i++) {
+        const v = rand() * 2 - 1;
+        bead(
+          sign * (1.61 - 0.21 * Math.cos(v * 2.75) + 0.06 * rand()),
+          v,
+          0.37 * (rand() - 0.5),
+          i % 3 ? 0xd4516e : 0xf88685,
+          0.08,
+          0.084,
+          0.09,
+        );
+      }
+    }
+    for (let i = 0; i < 88; i++) {
+      bead(
+        rand() * 2.7 - 1.35,
+        0.28 * rand() - 0.14,
+        0.64 * rand() - 0.15,
+        0x44cfc4,
+        0.021 + 0.016 * rand(),
+      );
+    }
+  }
+  function marrow(bone: boolean) {
+    // Branching trabeculae surround red marrow spaces.
+    const tone = bone ? 0xffd4a1 : 0xdf9c71;
+    // Offset the rings and join adjacent junctions with curved struts.
+    // Sampling the same endpoints keeps the lattice continuous as it turns.
+    const rings = Array.from({ length: 3 }, (_, ring) =>
+      Array.from({ length: 11 }, (_, i) => {
+        const a = ((i + 0.36 * ring + 0.28 * rand()) * tau) / 11,
+          d = 0.92 + 0.64 * ring + 0.36 * rand();
+        return new T.Vector3(
+          d * Math.cos(a),
+          d * Math.sin(a) * 0.83,
+          0.37 - 0.32 * ring + 0.28 * rand(),
+        );
+      }),
+    );
+    const middle = new T.Vector3(),
+      point = new T.Vector3();
+    function bridge(a: T.Vector3, b: T.Vector3) {
+      middle
+        .lerpVectors(a, b, 0.5)
+        .add(
+          new T.Vector3(
+            rand() - 0.5,
+            rand() - 0.5,
+            rand() - 0.5,
+          ).multiplyScalar(0.58),
+        );
+      const path = new T.QuadraticBezierCurve3(a, middle, b);
+      const count = Math.ceil(a.distanceTo(b) * 17);
+      for (let i = 0; i < count; i++) {
+        const v = i / count,
+          r = 0.058 + 0.066 * (1 - 4 * v * (1 - v)) + 0.022 * rand();
+        path.getPoint(v, point);
+        bead(point.x, point.y, point.z, tone, r, r * 1.1, r);
+      }
+    }
+    rings.forEach((ring, k) =>
+      ring.forEach((at, i) => {
+        bridge(at, ring[(i + 1) % ring.length]);
+        if (k > 0) bridge(at, rings[k - 1][(i + ((k + i) % 2)) % ring.length]);
+      }),
+    );
+    for (let i = 0; i < 172; i++) {
+      const a = i * 2.4,
+        r = Math.sqrt(rand()) * 1.72,
+        z = rand() * 0.53 - 0.22;
+      const x = r * Math.cos(a),
+        y = r * Math.sin(a) * 0.78,
+        c = i % 4 === 0;
+      bead(
+        x,
+        y,
+        z,
+        c ? 0xba94d4 : 0xcb3056,
+        0.126,
+        c ? 0.127 : 0.064,
+        0.112,
+        a,
+      );
+      if (c) bead(x, y, z + 0.085, 0x6e4794, 0.061);
+    }
+    if (bone)
+      for (let i = 0; i < 16; i++) {
+        bead(
+          0.102 * (i - 7),
+          0.18 * Math.cos(i * 0.4),
+          0.53,
+          0xffdda0,
+          0.129,
+          0.135,
+          0.14,
+        );
+        bead(
+          0.102 * (i - 7),
+          0.2 * Math.cos(i * 0.4) + 0.17,
+          0.53,
+          0x34b6bb,
+          0.075,
+        );
+      }
+  }
+  function nerve() {
+    for (const s of [-1, 1]) {
+      // A nerve terminal and the opposing membrane, separated by a cleft.
+      solid(
+        new T.SphereGeometry(1, 48, 30),
+        s > 0 ? 0x18789d : 0x6f5191,
+        0,
+        s * 1.22,
+        -0.1,
+      ).scale.set(s > 0 ? 1.28 : 2.1, 1.01, 0.88);
+      for (let i = 0; i < 110; i++) {
+        const a = rand() * 2.52 - 1.26,
+          r = s > 0 ? 1.28 : 2.1;
+        bead(
+          Math.sin(a) * r,
+          s * (1.22 - Math.cos(a)),
+          0.38 * rand() - 0.08,
+          s > 0 ? 0x34d7da : 0xe6abe2,
+          0.05,
+        );
+      }
+    }
+    for (let i = 0; i < 31; i++) {
+      const a = 2.4 * i,
+        r = Math.sqrt(i / 31) * 0.85;
+      globule(
+        r * Math.cos(a) * 1.2,
+        1.13 + 0.83 * r * Math.sin(a),
+        0.82 - 0.43 * r * r,
+        0.114,
+        0x81d5ec,
+        24,
+      );
+    }
+    for (let i = -4; i <= 4; i++)
+      for (const s of [-1, 1])
+        bead(
+          i * 0.32 + 0.048 * s,
+          -0.23 - i * i * 0.019,
+          0.26,
+          0x34ead1,
+          0.053,
+          0.141,
+          0.075,
+          -s * 0.32,
+        );
+    for (let i = 0; i < 70; i++)
+      bead(
+        (rand() - 0.5) * 1.85,
+        (rand() - 0.5) * 0.32,
+        rand() * 0.4,
+        0xff9773,
+        0.026,
+      );
+  }
+  function node() {
+    solid(new T.SphereGeometry(1, 40, 32), 0x176879, 0, 0, -0.48).scale.set(
+      1.6,
+      1.15,
+      0.52,
+    );
+    for (let i = 0; i < 160; i++) {
+      const a = i * 2.4,
+        r = Math.sqrt(rand());
+      const x = r * 1.47 * Math.cos(a),
+        y = r * Math.sin(a),
+        z = 0.37 - 0.56 * r * r;
+      bead(x, y, z, i % 4 === 0 ? 0xaaafff : 0x44c9be, 0.145);
+      bead(x, y, z + 0.113, 0x4354a5, 0.064);
+    }
+    for (let i = 0; i < 200; i++) {
+      const a = (i * tau) / 200;
+      bead(1.61 * Math.cos(a), 1.16 * Math.sin(a), -0.08, 0x1d949b, 0.056);
+    }
+  }
   function rebuild(next: Diagram) {
     disposeTree(specimen);
     specimen.clear();
@@ -403,6 +619,19 @@ export function createDiagrams() {
     seed = 23;
     n = 0;
     switch (kind) {
+      case "joint":
+        joint();
+        break;
+      case "bone":
+      case "marrow":
+        marrow(kind === "bone");
+        break;
+      case "nerve":
+        nerve();
+        break;
+      case "node":
+        node();
+        break;
       case "nucleus":
       case "surface":
         cell();
@@ -526,7 +755,14 @@ export function createDiagrams() {
                 : layer || membrane
                   ? 0
                   : 0.66;
-      const side = next === "eye" ? 0.69 : next === "surface" ? 1.44 : 0;
+      const side =
+        next === "eye"
+          ? 0.69
+          : next === "surface"
+            ? 1.44
+            : next === "joint"
+              ? 1.38
+              : 0;
       light.position.set(side, tip + 0.1, front + 0.22);
       light.intensity = 1.2 + 1.1 * Math.sin(t * 6) ** 2;
       for (let i = 0; i < glints.count; i++) {

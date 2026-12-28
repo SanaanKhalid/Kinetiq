@@ -884,7 +884,10 @@ export function createScene(
     if (body?.pin && shot) locatePin(shot, body.pin);
     prepare(cut?.outside && (tissue || world) ? cut.progress : undefined);
     const kind =
-      shot?.stage.target?.region ?? shot?.stage.route ?? options.directory;
+      shot?.stage.target?.region ??
+      shot?.stage.region ??
+      shot?.stage.route ??
+      options.directory;
     const digestive = kind ? kind === "Digestive tract" : options.oral;
     track.visible =
       (!options.preview || options.planning) &&
@@ -948,7 +951,9 @@ export function createScene(
           p.z += 0.051 * Math.cos(i * 16) * (1 - clock);
         } else if (
           body &&
-          (shot?.stage.interior === "vessel" || shot?.stage.declining)
+          (shot?.stage.interior === "vessel" ||
+            kind === "Circulation" ||
+            shot?.stage.declining)
         ) {
           const vessels =
             parts[i % 2 ? "Veins" : "Arteries"].geometry.attributes.position;

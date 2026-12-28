@@ -1,9 +1,17 @@
+import { registerSites } from "./regionalExamples.ts";
 import { label } from "./science.ts";
 import type { ActiveDrug } from "./targets.ts";
 import type { AtlasPart } from "./scene/anatomy.ts";
 
-export type RegionSite = "Eye" | "Skin" | "Nose" | "Mouth" | "Pelvic region";
+import { isRegion } from "./scene/targetRegions.ts";
+import type { RegionSite } from "./scene/targetRegions.ts";
+export type { RegionSite } from "./scene/targetRegions.ts";
 export type Diagram =
+  | "marrow"
+  | "joint"
+  | "nerve"
+  | "bone"
+  | "node"
   | "nucleus"
   | "surface"
   | "channel"
@@ -45,23 +53,22 @@ function at(
   id: string,
   diagram?: Diagram,
 ) {
-  const local =
-    location === "Eye" ||
-    location === "Mouth" ||
-    location === "Nose" ||
-    location === "Skin" ||
-    location === "Pelvic region";
+  const local = location !== undefined && isRegion(location);
   const item: Site = {
     region: local ? location : undefined,
     organ: local ? undefined : location,
     where,
     target,
     effect,
-    source: label(id),
+    source: id.startsWith("https://") ? id : label(id),
     diagram,
   };
   for (const route of routes.split("|"))
-    for (const name of names.split("|")) sites.set(route + ":" + name, item);
+    for (const name of names.split("|")) {
+      const key = route + ":" + name;
+      if (sites.has(key)) throw Error("Duplicate site example for " + key);
+      sites.set(key, item);
+    }
 }
 const oral = "swallowed",
   systemic = oral + "|Injectable";
@@ -96,7 +103,7 @@ at(
 );
 at(
   systemic,
-  "quetiapine|risperidone|olanzapine|paliperidone|lurasidone|ziprasidone|asenapine",
+  "quetiapine|risperidone|olanzapine|paliperidone|lurasidone|ziprasidone",
   "Brain",
   "Nerve connections in the brain",
   "Dopamine and serotonin receptors",
@@ -199,11 +206,12 @@ at(
 at(
   "Injectable|Pack",
   "adalimumab|infliximab|golimumab|certolizumab pegol|etanercept",
-  undefined,
-  "Inflamed tissues throughout the body",
+  "Joint lining",
+  "Joint lining · inflammatory arthritis example",
   "Tumor necrosis factor (TNF)",
   "Binding TNF limits the inflammatory signals it can send to nearby cells.",
   "608d4f0d-b19f-46d3-749a-7159aa5f933d",
+  "joint",
 );
 at(
   "Ophthalmic",
@@ -335,15 +343,6 @@ at(
   "110b9865-5a07-4d45-b560-e89947f12600",
   "lining",
 );
-at(
-  oral,
-  "thyroid (usp)|liothyronine|levothyroxine",
-  undefined,
-  "Cells throughout the body",
-  "Thyroid hormone signaling",
-  "Provides thyroid hormone activity that helps regulate how cells use energy.",
-  "4e9adc35-3aba-4a0d-9c4e-7e7ee2ffdabd",
-);
 for (const [enzyme, food] of [
   ["amylase", "starch"],
   ["lipase", "fat"],
@@ -401,7 +400,7 @@ at(
   "membrane",
 );
 at(
-  systemic,
+  systemic + "|Oral Film",
   "aripiprazole",
   "Brain",
   "Nerve connections in the brain",
@@ -462,37 +461,37 @@ at(
 at(
   "Injectable",
   "ustekinumab",
-  undefined,
-  "Signals between immune cells",
+  "Skin",
+  "Skin · plaque psoriasis example",
   "IL-12 and IL-23",
   "Binding a shared part of these two messengers limits their ability to signal to immune cells.",
   "23b486eb-f48d-47d4-815e-1313d4ebfbfa",
-  "protein",
+  "skin",
 );
 at(
   "Injectable",
   "epoetin alfa|darbepoetin alfa|methoxy polyethylene glycol-epoetin beta",
-  undefined,
+  "Bone marrow",
   "Red cell precursors in bone marrow",
   "Erythropoietin receptors",
   "Stimulates immature cells in bone marrow to produce more red blood cells.",
   "1f2d0b28-9cc5-4523-80b8-637fdaf3f7a5",
-  "membrane",
+  "marrow",
 );
 at(
   "Injectable",
   "filgrastim|pegfilgrastim",
-  undefined,
+  "Bone marrow",
   "White cell precursors in bone marrow",
   "G-CSF receptors",
   "Stimulates production of neutrophils, a type of white blood cell.",
   "97cc73cc-b5b7-458a-a933-77b00523e193",
-  "membrane",
+  "marrow",
 );
 at(
   "Injectable",
   "heparin",
-  undefined,
+  "Circulation",
   "Blood plasma",
   "Antithrombin",
   "Enhances the ability of antithrombin to inactivate clotting factors, including thrombin and factor Xa.",
@@ -502,7 +501,7 @@ at(
 at(
   "Injectable",
   "enoxaparin|dalteparin",
-  undefined,
+  "Circulation",
   "Blood plasma",
   "Antithrombin and factor Xa",
   "Helps antithrombin inhibit activated clotting factors, particularly factor Xa.",
@@ -519,19 +518,9 @@ at(
   "b60e8dd0-1d48-4dc9-87fd-e14675255e8c",
 );
 at(
-  "Injectable",
-  "bupivacaine|ropivacaine|mepivacaine|chloroprocaine|articaine",
-  undefined,
-  "Local sensory nerves",
-  "Voltage-gated sodium channels",
-  "Blocking the movement of sodium into nerve cells interrupts the transmission of pain signals.",
-  "ffecf450-1f01-4721-8e10-251385852612",
-  "channel",
-);
-at(
   "Injectable|Pack",
   "delandistrogene moxeparvovec",
-  undefined,
+  "Skeletal muscle",
   "Skeletal muscle fibers",
   "Micro-dystrophin expression",
   "This gene therapy is designed to help muscle cells produce a shortened version of dystrophin, a protein that supports muscle fibers.",
@@ -550,12 +539,12 @@ at(
 at(
   "Injectable|Pack",
   "onasemnogene abeparvovec",
-  undefined,
-  "Motor neurons",
+  "Spinal cord",
+  "Motor neurons in the spinal cord",
   "Survival motor neuron protein",
   "This gene therapy aims to restore production of a protein needed for motor neuron function.",
   "68cd4f06-70e1-40d8-bedb-609ec0afa471",
-  "protein",
+  "nerve",
 );
 at(
   systemic,
@@ -598,17 +587,17 @@ at(
 at(
   "Injectable|Pack",
   "immunoglobulin g",
-  undefined,
+  "Circulation",
   "Blood and tissue fluids · antibody replacement",
   "Antigens recognized by antibodies",
   "In replacement therapy, pooled antibodies recognize many different foreign substances. Immune-modulating uses can involve other mechanisms.",
   "6f1933e0-240f-48f4-b246-8a30e63a4160",
-  "protein",
+  "plasma",
 );
 at(
   "Injectable|Pack",
   "albumin human, usp",
-  undefined,
+  "Circulation",
   "Blood plasma",
   "Fluid balance",
   "Albumin contributes to the pressure that helps keep water in the circulation. Its effect depends on the formulation and fluid balance.",
@@ -618,7 +607,7 @@ at(
 at(
   "Injectable",
   "factor viii",
-  undefined,
+  "Circulation",
   "Blood plasma",
   "Clotting factor VIII",
   "Replaces a clotting protein that is deficient in hemophilia A and supports the steps that form a clot.",
@@ -677,7 +666,7 @@ for (const [name, substance, where, target, effect, diagram] of [
   [
     "ascorbic acid",
     "VitaminC",
-    "Connective tissue and other tissues",
+    "Skin and other connective tissues",
     "Collagen synthesis",
     "Vitamin C supports the enzymes needed to make collagen, a structural protein in connective tissue.",
     "protein",
@@ -700,7 +689,13 @@ for (const [name, substance, where, target, effect, diagram] of [
       where,
       target,
       effect,
-      diagram,
+      region:
+        name === "vitamin b12"
+          ? "Bone marrow"
+          : name === "ascorbic acid"
+            ? "Skin"
+            : undefined,
+      diagram: name === "vitamin b12" ? "marrow" : diagram,
     });
   }
 at(
@@ -824,6 +819,7 @@ at(
   "d8c78a7e-ff99-48f3-8952-643ec2ea0f86",
   "dna",
 );
+registerSites(at);
 const progestins = [
   "norethindrone",
   "levonorgestrel",
@@ -840,6 +836,39 @@ export function siteExample(
   ingredients: string[],
   path: string[],
 ) {
+  if (
+    route === "Injectable" &&
+    name === "lidocaine" &&
+    ingredients.includes("epinephrine")
+  ) {
+    return {
+      region: "Peripheral nerve" as const,
+      where: "Local nerve fibers · anesthetic example",
+      target: "Voltage-gated sodium channels",
+      effect:
+        "Lidocaine can prevent nerve impulses from traveling along the affected fibers. The location illustrates one such nerve.",
+      source: label("ee3b5bbe-4013-4682-b6ee-db86e7788077"),
+      diagram: "channel" as const,
+    };
+  }
+  if (
+    swallowed &&
+    ["tenofovir disoproxil", "tenofovir alafenamide", "lamivudine"].includes(
+      name,
+    ) &&
+    ingredients.some((n) =>
+      [
+        "emtricitabine",
+        "abacavir",
+        "dolutegravir",
+        "zidovudine",
+        "efavirenz",
+        "doravirine",
+      ].includes(n),
+    )
+  ) {
+    return sites.get(oral + ":emtricitabine");
+  }
   if (
     ingredients.includes("thrombin") &&
     ingredients.includes("fibrinogen") &&

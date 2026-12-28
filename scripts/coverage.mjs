@@ -42,6 +42,8 @@ const review = [
     "Mapped targets",
     "Anatomical examples",
     "Actives still needing an example",
+    "Actives still needing a location",
+    "Location rule from label",
     "Stages",
     "Label set",
     "Version",
@@ -53,6 +55,8 @@ const journeys = {
   shortPharmacology: 0,
   shortPurpose: 0,
   anatomicalExample: 0,
+  allActivesLocalized: 0,
+  labelSiteExamples: 0,
   componentExamples: 0,
   mechanismMatch: 0,
   allMechanismsMatched: 0,
@@ -70,6 +74,13 @@ for (const term of terms)
     const row = groups[index[product[0]]];
     const stages = journey(directoryDrug(term, product), library);
     const level = stages.at(-1).target.level;
+    const sites = stages.flatMap(({ target: t }) =>
+      t && (t.organ || t.region || t.penile) ? [t] : [],
+    );
+    if (sites.length) journeys.anatomicalExample++;
+    if (sites.length === term[1].length) journeys.allActivesLocalized++;
+    const rule = library.actions.sites?.[product[0]];
+    if (rule) journeys.labelSiteExamples++;
     if (reportPath) {
       const final = stages.at(-1).target;
       const targets = stages.flatMap((s) =>
@@ -90,7 +101,7 @@ for (const term of terms)
         : targets.length
           ? []
           : names;
-      const sites = targets.filter((t) => t.organ || t.region || t.penile);
+
       review.push([
         product[0],
         product[1],
@@ -100,6 +111,13 @@ for (const term of terms)
         targets.map((t) => t.names + " – " + t.target).join(" | "),
         sites.map((t) => t.names + " – " + t.where).join(" | "),
         missing.join(" + "),
+        names
+          .filter(
+            (name) =>
+              !sites.some((t) => t.names.toLowerCase() === name.toLowerCase()),
+          )
+          .join(" + "),
+        rule ?? "",
         stages.length,
         row?.[0] ?? "",
         row?.[1] ?? "",
@@ -139,12 +157,6 @@ for (const term of terms)
       journeys.processesShown++;
     journeys.stageCounts[stages.length] =
       (journeys.stageCounts[stages.length] ?? 0) + 1;
-    if (
-      stages.some(
-        (s) => s.target?.organ || s.target?.penile || s.target?.region,
-      )
-    )
-      journeys.anatomicalExample++;
     if (stages.filter((s) => s.target).length > 1) journeys.componentExamples++;
     journeys.finales[level] = (journeys.finales[level] ?? 0) + 1;
   }

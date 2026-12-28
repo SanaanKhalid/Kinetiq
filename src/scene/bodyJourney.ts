@@ -1,18 +1,15 @@
+import { targetRegions, type RegionSite } from "./targetRegions.ts";
 import type { RouteView } from "../atlas.ts";
 import type { Stage } from "../journey.ts";
 import type { anchors, AtlasPart } from "./anatomy.ts";
 
 // A route marker locates directory products without inferring an injection site.
-export const markersByRoute: Partial<Record<RouteView, number[]>> = {
-  Mouth: [0, 1.537, 0.092],
-  Skin: [-0.166, 1.33, 0.045],
-  Nose: [0, 1.572, 0.102],
-  Eye: [0.029, 1.6, 0.077],
-  Ear: [0.084, 1.57, -0.006],
-  "Pelvic region": [0, 0.879, 0.02],
-  Abdomen: [0, 1.05, 0.07],
-  "Kidney region": [-0.079, 1.091, -0.04],
-};
+export const markersByRoute: Partial<Record<RouteView | RegionSite, number[]>> =
+  {
+    ...targetRegions,
+    Abdomen: [0, 1.05, 0.07],
+    "Kidney region": [-0.079, 1.091, -0.04],
+  };
 
 // Cues describe the artwork for an existing chapter. They never supply a
 // missing site from a profile, route default or another medication.
@@ -34,6 +31,14 @@ export function bodyCue(stage: Stage, next?: Stage, sex?: string): BodyCue {
     );
     return { targets: [...targets] };
   }
+  const region = stage.target?.region ?? stage.region;
+  if (region === "Circulation") {
+    return {
+      targets: ["Arteries", "Veins"],
+      pin: targetRegions["Circulation"],
+      label: "Circulation",
+    };
+  }
   if (stage.target?.diagram === "plasma") {
     return { targets: ["Veins", "Arteries"], label: "Blood" };
   }
@@ -45,11 +50,11 @@ export function bodyCue(stage: Stage, next?: Stage, sex?: string): BodyCue {
           pin: [0, 0.815, 0.107],
           label: "Penis · erectile tissue",
         };
-  if (stage.target?.region)
+  if (region)
     return {
       targets: [],
-      pin: markersByRoute[stage.target.region],
-      label: stage.target.region,
+      pin: targetRegions[region],
+      label: region,
     };
   const part = stage.target?.organ ?? stage.highlight;
   if (part === "Lungs")

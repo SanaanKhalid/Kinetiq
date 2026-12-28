@@ -32,23 +32,27 @@ A journey ends with a recap of the active substances, their sites of action and 
 
 The [journey builder](src/journey.ts) preserves the original product while choosing a route or reference curve. The [target mapping](src/targets.ts) uses product, route and named active substances to select educational examples. For instance, the [Viagra label](https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=d905dc8d-917f-4ea3-a4ee-a1ecf6967d4e) describes the role of PDE5 in erectile tissue, shown in a transverse section. The [Revatio label](https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=f158fe10-d5dc-4432-b2c9-fc665401291b) describes pulmonary vascular smooth muscle. A generic sildenafil entry alone does not select either site. A representative reference can illustrate an action shared by a family of drugs. It is never substituted for the selected product in the label index.
 
-The [site examples](src/targetSites.ts) use exact names, known routes and selected product exceptions. A skin, mouth, nasal, eye or pelvic marker identifies a representative region. These schematic markers cannot resolve a particular patient's anatomy. Blood targets can light up the vascular network. A systemic or microbial target can be shown at microscopic scale without assigning a single organ. Switching to **Whole body** retains the stage and playhead. Where the 3D scene is microscopic, **See close-up** returns to it.
+The [site examples](src/targetSites.ts) and [regional examples](src/regionalExamples.ts) use exact names, known routes and selected product exceptions. The [whole-body landmarks](src/scene/targetRegions.ts) identify a representative tissue, such as the lining of a knee joint, marrow in the pelvis or a lymph node. The close-ups depict joint tissue, marrow, bone remodeling, a nerve synapse and a lymph node using reusable 3D geometry. These schematic markers cannot resolve a particular patient's anatomy. Blood targets can light up the vascular network. A systemic or microbial target can be shown at microscopic scale without assigning a single organ. Switching to **Whole body** retains the stage and playhead. Where the 3D scene is microscopic, **See close-up** returns to it.
+
+For **1,405** options, the [label rules](scripts/label_sites.py) select a [specific teaching example](src/labelSites.ts) using the indexed revision of the [openFDA drug label](https://open.fda.gov/apis/drug/label/). This requires a single active substance, an allowed ingredient and form, the RxCUI on that label and a matching phrase in indications or purpose. A warning or metabolism mention cannot select a site. For example, [methotrexate](https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=0e30eaef-5a09-4104-8a11-c32933eadeab) can illustrate a joint when the label includes rheumatoid arthritis. A product may have several uses. The text filter can miss context and the mappings have not had independent clinical review.
+
+Some markers show a downstream response, a site of immune activity or the tissue where a cancer can originate. Read the named example to distinguish these from a direct molecular binding site. They do not establish a tumor location, an injection site, or where a drug will concentrate in a particular person.
 
 | Primary finale content | Product options |
 | --- | ---: |
-| Action example | 6,309 |
-| At least one ChEMBL mechanism in a fully mapped active set | 9,151 |
-| Short label excerpt | 1,879 |
-| Classification or indexed effect | 413 |
-| Limited data | 2,582 |
+| Action example | 11,457 |
+| At least one ChEMBL mechanism in a fully mapped active set | 5,406 |
+| Short label excerpt | 1,245 |
+| Classification or indexed effect | 262 |
+| Limited data | 1,964 |
 | Total | 20,334 |
 
 The [coverage report](public/data/coverage.json) counts distinct product options, including strengths. These measures overlap.
 
-- **16,489** have an action or molecular target example for at least one active drug. **15,460** have examples covering their active set. A mapped example can represent only one use, mechanism or biological process. It does not mean all targets or clinical outcomes are known.
-- **5,688** have a localized example for at least one active substance. This includes **3,384** with a dedicated organ, vascular structure or erectile tissue view. Other sites use regional markers. Entry, processing and warning markers do not contribute to the count.
-- **2,980** combination products have separate component scenes. Each component listed on the final screen links back to its own scene. **1,029** products have partial target coverage and **3,845** have no mapped target example. Unknown sites stay unassigned.
-- **4,997** products use one or more additional blood transport, binding, metabolism or urinary elimination scenes based on matched label text. **2,828** injectable product options have a resolved injection route in the label index. **6,526** journeys have six or more stages. Stage count measures playback depth only. The 24 guided examples are separate from these directory counts.
+- **17,504** have an action or molecular target example for at least one active drug. **16,863** have examples covering their active set. A mapped example can represent only one use, mechanism or biological process. It does not mean all targets or clinical outcomes are known.
+- **12,508** have a localized example for at least one active substance. This includes **5,492** with a dedicated organ, vascular structure or erectile tissue view. Other sites use regional markers. Entry, processing and warning markers do not contribute to the count. **11,285** have a location for each active drug, **1,223** have partial anatomical coverage and **7,826** have no location assigned.
+- **3,229** combination products have separate component scenes. Each component listed on the final screen links back to its own scene. **641** products have partial target coverage and **2,830** have no mapped target example. Unknown sites stay unassigned.
+- **4,997** products use one or more additional blood transport, binding, metabolism or urinary elimination scenes based on matched label text. **2,828** injectable product options have a resolved injection route in the label index. **7,268** journeys have six or more stages. Stage count measures playback depth only. The 24 guided examples are separate from these directory counts.
 
 ### Sources and limitations
 
@@ -133,7 +137,7 @@ node --experimental-strip-types scripts/coverage.mjs ../product-coverage.csv
 node --experimental-strip-types --test tests/conditions.test.mjs tests/targets.test.mjs
 ```
 
-The mechanism build needs curl and downloads the ChEMBL pages into the specified cache directory. It checks the [pinned result](scripts/chembl-sources.sha256) before writing. Use a new directory when reviewing an upstream release. The optional CSV argument exports one row per product for review, including missing components, matched examples, anatomical sites, stage counts and available label identifiers.
+The mechanism build needs curl and downloads the ChEMBL pages into the specified cache directory. It checks the [pinned result](scripts/chembl-sources.sha256) before writing. Use a new directory when reviewing an upstream release. The optional CSV argument exports one row per product for review, including missing components, matched examples, anatomical sites, actives still needing a location, the matched label rule, stage counts and available label identifiers.
 
 Review the source hashes, product coverage and label versions when updating. The section finder does not generate the written warnings. Recheck those separately against their linked labels.
 
