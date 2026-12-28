@@ -11,6 +11,10 @@ The [coverage report](public/data/coverage.json) describes a dated educational s
 | Ingredient identifiers | 2,388 |
 | Entries with more than one ingredient | 2,040 |
 | Products linked directly to a DailyMed label | 16,573 |
+| Products with at least one searchable section for the condition review | 16,022 |
+| Products with any condition term in a searchable section | 13,901 |
+| Directory products with a written warning for at least one preset | 346 |
+| Guided examples with a written warning for at least one preset | 15 of 24 |
 | Products with one or more matching FDA classifications | 11,786 |
 | Products with a matching mechanism of action term | 7,774 |
 | Products with a matching physiologic effect term | 2,645 |
@@ -21,6 +25,16 @@ The [RxTerms December 2026 release](https://lhncbc.nlm.nih.gov/MOR/RxTerms/) sup
 [DailyMed mappings](https://dailymed.nlm.nih.gov/dailymed/spl-resources-all-mapping-files.cfm) are joined on the exact RxNorm product identifier, label set identifier and revision. The app shows all direct label matches, retaining the mapped version number. Following the link opens the current DailyMed page, which can have changed. Generic or brand alternatives are excluded. For unmatched products the app offers a separate search by name.
 
 We also link active ingredients to [FDA pharmacologic class indexing documents](https://dailymed.nlm.nih.gov/dailymed/spl-resources-all-indexing-files.cfm) via the versioned label and class mappings. A label may cover a kit with several different medicines. To exclude unrelated components, each indexed substance must match an ingredient of the selected product by name, ignoring letter case. This excludes some aliases and salts. The **Model and sources** dialog lists document IDs, versions, and an example linked label for each match. Class, mechanism and physiologic effect terms describe substances. Their presence alone supplies no basis for a concentration curve, organ exposure or an interaction warning.
+
+## How do health conditions work?
+
+**Add health conditions** is optional in the body profile. The app compares all selected conditions with every medication in the plan in the current tab. Only the shared static index is fetched, on first use. Opening a source visits the external provider. Custom notes can point to any atlas part and have no automated review. Resetting or reloading clears the profile.
+
+- **Label warning** means a [written summary](src/conditions.ts) matches a specific medication and condition. These examples use named DailyMed reference labels. Medication matches use a guided example or a single ingredient and a supported route. Other brands, formulations and strengths can differ. An amber highlight identifies the organ associated with the condition. Its brightness does not quantify injury. The review never adjusts a curve or predicts how a condition will progress.
+- **Label reference** locates a phrase in a label. It cannot resolve negation, determine who a statement concerns, distinguish an indication from an adverse effect or establish a contraindication. A label can cover several products. Read the original context.
+- **Unknown** includes an unavailable index, no matched label and no matching phrase in the indexed sections. None of these establishes safety. An investigational journey can lack a product label.
+
+The [section finder](scripts/build_conditions.py) uses the [openFDA drug labeling export](https://open.fda.gov/apis/drug/label/download/) dated December 25, 2026. For directory products it requires both the DailyMed set ID and version mapped to the exact product. Guided examples use a reference set ID. The index checks eight sections, prioritizing contraindications, do not use, boxed warning, ask a doctor, warnings and precautions, warnings, precautions and use in specific populations. It records one matching section, phrase and versioned source per product and condition. Only the terms in the [42-condition catalog](src/conditionCatalog.json) are indexed. Aliases help with the picker only. Phrase matches use whole words after lowercasing and replacing punctuation with spaces. The [local index](public/data/condition-labels.json) contains no patient records. As with the rest of Kinetiq, this feature is for education and has no clinical validation.
 
 ## How does the app choose a route?
 
@@ -69,6 +83,17 @@ npm run build
 ```
 
 The DailyMed inputs for this build were retrieved December 26, 2026. Downloads and upstream operational notifications are manual. Review the [FEST provider responsibilities](https://www.dmp.no/en/about-us/distribution-of-data-on-medicinal-products/electronic-prescription-support-system-fest/responsibility-when-using-fest) before operational use. Providers should subscribe to the agency’s messages, use the latest full extraction and rebuild after updates or corrections. No automatic refresh or notification subscription is configured here. Review changed names, mappings, source criteria, limitations and count assertions before publishing a refreshed build. If updating RxTerms, also review the pinned display list, dates and product-specific tests.
+
+### Rebuild the optional condition index
+
+Use Python 3.11 or later with `ijson` installed. Download [download.json](https://api.fda.gov/download.json) and all the partitions listed in `results.drug.label.partitions` from that manifest into a scratch directory. Save the archives in manifest order as `01.zip`, `02.zip` and so on. The [original hashes and URLs](scripts/condition-sources.sha256) provide a comparison for rolling exports. After rebuilding the DailyMed mappings, run the following from the repository root.
+
+```sh
+python3 scripts/build_conditions.py ../kinetiq-labels
+node --experimental-strip-types --test tests/conditions.test.mjs
+```
+
+Review the source hashes, product coverage and label versions when updating. The section finder does not generate the written warnings. Recheck those separately against their linked labels.
 
 ## Attribution
 

@@ -1,0 +1,547 @@
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { createPortal } from "react-dom";
+import {
+  BookOpen,
+  Check,
+  ChevronRight,
+  ClipboardList,
+  ExternalLink,
+  HeartPulse,
+  Info,
+  Plus,
+  ScanHeart,
+  Search,
+  TriangleAlert,
+  X,
+} from "lucide-react";
+import type { Entry, Profile } from "./science";
+import { atlasParts, type AtlasPart } from "./scene/anatomy";
+import {
+  reviewDrug,
+  searchConditions,
+  type Condition,
+  type ConditionData,
+  type Finding,
+} from "./conditions";
+
+type Explore = (i: number, organ: AtlasPart) => void;
+type Context = {
+  profile: Profile;
+  save: (value: Profile) => void;
+  list: Entry[];
+  index: number;
+  data?: ConditionData | null;
+  images: Record<string, string>;
+  reports: Finding[][];
+  open: () => void;
+  retry: () => void;
+  explore?: Explore;
+};
+const Health = createContext<Context | null>(null);
+export const useHealth = () => useContext(Health)!;
+
+export function HealthProvider({
+  profile,
+  save,
+  list,
+  index,
+  images,
+  explore,
+  pause,
+  children,
+}: Pick<
+  Context,
+  "profile" | "save" | "list" | "index" | "images" | "explore"
+> & { pause: () => void; children: ReactNode }) {
+  const [data, setData] = useState<ConditionData | null>();
+  const [request, load] = useState(0);
+  useEffect(() => {
+    if (!request) return;
+    const controller = new AbortController();
+    fetch("/data/condition-labels.json", { signal: controller.signal })
+      .then((r) => {
+        if (!r.ok) throw Error();
+        return r.json();
+      })
+      .then((value) => {
+        if (
+          !value?.index ||
+          !Array.isArray(value.groups) ||
+          !value.sections ||
+          !value.sources
+        )
+          throw Error();
+        if (!controller.signal.aborted) setData(value);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setData(null);
+      });
+    return () => controller.abort();
+  }, [request]);
+  const reports = useMemo(
+    () => list.map((e) => reviewDrug(e.drug, profile.conditions, data)),
+    [profile.conditions, list, data],
+  );
+  return (
+    <Health.Provider
+      value={{
+        profile,
+        save,
+        list,
+        index,
+        images,
+        explore,
+        data,
+        reports,
+        open: () => {
+          pause();
+          if (!request) load(1);
+        },
+        retry: () => {
+          setData(undefined);
+          load((n) => n + 1);
+        },
+      }}
+    >
+      {children}
+    </Health.Provider>
+  );
+}
+
+function FindingCard({
+  item,
+  inspect,
+  changed,
+}: {
+  item: Finding;
+  inspect?: () => void;
+  changed: boolean;
+}) {
+  const { condition, kind, headline, message, source, citation } = item;
+  const Icon =
+    kind === "warning" ? TriangleAlert : kind === "reference" ? BookOpen : Info;
+  return (
+    <section className="finding" data-kind={kind}>
+      <span>
+        <Icon size={15} />
+        {headline}
+      </span>
+      <h4>{condition.name}</h4>
+      <p>{message}</p>
+      <div className="findingLinks">
+        {source && (
+          <a href={source} rel="noopener noreferrer" target="_blank">
+            {citation}
+            <ExternalLink size={13} />
+          </a>
+        )}
+        {item.productLabel && (
+          <a
+            href={item.productLabel.source}
+            rel="noopener noreferrer"
+            target="_blank"
+          >
+            {item.productLabel.citation}
+            <ExternalLink size={13} />
+          </a>
+        )}
+        {inspect && (
+          <button type="button" onClick={inspect}>
+            <ScanHeart size={14} />
+            {changed ? "Save & view" : "View"} {condition.organ} in 3D
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function HealthSheet({
+  selected,
+  apply,
+  cancel,
+  allowExplore,
+  initialReview,
+  inspect,
+}: {
+  selected: Condition[];
+  apply: (conditions: Condition[]) => void;
+  cancel: () => void;
+  allowExplore: boolean;
+  initialReview: boolean;
+  inspect?: Explore;
+}) {
+  const { list, index, images, data, explore, retry } = useHealth();
+  const [draft, choose] = useState(selected);
+  const [query, search] = useState("");
+  const [part, region] = useState<AtlasPart | "">("");
+  const [review, showReview] = useState(initialReview);
+  const ref = useRef<HTMLDialogElement>(null);
+  const results = searchConditions(query);
+  const reports = useMemo(
+    () => list.map((e) => reviewDrug(e.drug, draft, data)),
+    [draft, list, data],
+  );
+  const all = reports.flat();
+  const warnings = all.filter((r) => r.kind === "warning").length;
+  const refs = all.filter((r) => r.kind === "reference").length;
+  const present = (c: Condition) => draft.some((d) => d.id === c.id);
+  const toggle = (c: Condition) =>
+    choose(present(c) ? draft.filter((d) => d.id !== c.id) : [...draft, c]);
+  const name = query.trim();
+  const canAdd =
+    name &&
+    !draft.some((c) => c.name.toLowerCase() === name.toLowerCase()) &&
+    !results.some((c) =>
+      [c.name, ...c.terms, ...(c.aliases ?? [])].some(
+        (s) => s.toLowerCase() === name.toLowerCase(),
+      ),
+    );
+  const inspectOrgan = inspect ?? explore;
+  useEffect(() => {
+    const el = ref.current!;
+    el.showModal();
+    return () => el.close();
+  }, []);
+  return createPortal(
+    <dialog
+      className="healthSheet"
+      aria-label="Health conditions"
+      ref={ref}
+      onCancel={(e) => {
+        e.stopPropagation();
+        cancel();
+      }}
+      onClick={(e) => {
+        e.stopPropagation();
+        if (e.target === ref.current) cancel();
+      }}
+    >
+      <div className={"healthSheetContent" + (review ? " reviewing" : "")}>
+        <header>
+          <div className="healthIcon">
+            <HeartPulse />
+          </div>
+          <div>
+            <h2>Health conditions</h2>
+            <p>For this model only · stays in this tab</p>
+          </div>
+          <button
+            type="button"
+            aria-label="Close health conditions"
+            onClick={cancel}
+          >
+            <X size={21} />
+          </button>
+        </header>
+        <div className="healthTabs">
+          <button
+            type="button"
+            aria-pressed={!review}
+            onClick={() => showReview(false)}
+          >
+            Conditions · {draft.length}
+          </button>
+          <button
+            type="button"
+            aria-pressed={review}
+            onClick={() => showReview(true)}
+          >
+            Medication review{warnings > 0 && <b>{warnings}</b>}
+          </button>
+        </div>
+        <div className="healthPanels">
+          <div className="conditionSelect">
+            <div className="healthSearch">
+              <Search size={17} />
+              <input
+                type="search"
+                maxLength={70}
+                aria-label="Search conditions"
+                placeholder="Search by condition or organ"
+                autoComplete="off"
+                spellCheck={false}
+                value={query}
+                onChange={(e) => search(e.target.value)}
+              />
+            </div>
+            {!!draft.length && (
+              <div className="selectedConditions">
+                {draft.map((c) => (
+                  <button
+                    type="button"
+                    key={c.id}
+                    onClick={() => toggle(c)}
+                    aria-label={"Remove " + c.name}
+                  >
+                    {c.name}
+                    <X size={13} />
+                  </button>
+                ))}
+              </div>
+            )}
+            <div className="conditionList" key={query}>
+              {results.map((c) => (
+                <button
+                  type="button"
+                  aria-label={c.name}
+                  aria-pressed={present(c)}
+                  key={c.id}
+                  onClick={() => toggle(c)}
+                >
+                  <span className="conditionImage">
+                    {c.organ && images[c.organ] ? (
+                      <img src={images[c.organ]} alt="" />
+                    ) : (
+                      <HeartPulse size={18} />
+                    )}
+                  </span>
+                  <span>
+                    {c.name}
+                    <small>{c.organ ?? "General"}</small>
+                  </span>
+                  {present(c) ? <Check size={16} /> : <Plus size={16} />}
+                </button>
+              ))}
+              {!results.length && (
+                <p>No matching preset. Try another name or add a note below.</p>
+              )}
+            </div>
+            {canAdd && (
+              <div className="healthCustom">
+                <label>
+                  Optional organ for a custom note
+                  <select
+                    aria-label="Organ for custom condition"
+                    value={part}
+                    onChange={(e) => region(e.target.value as AtlasPart | "")}
+                  >
+                    <option value="">Unspecified</option>
+                    {atlasParts.map((o) => (
+                      <option key={o}>{o}</option>
+                    ))}
+                  </select>
+                </label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    toggle({
+                      id: "custom:" + name.toLowerCase(),
+                      name,
+                      organ: part || undefined,
+                    });
+                    search("");
+                    region("");
+                  }}
+                >
+                  <Plus size={16} />
+                  Add “{name}” as a note
+                </button>
+                <small>Notes have no automatic label check.</small>
+              </div>
+            )}
+          </div>
+          <div className="healthResults">
+            <div className="reviewHeading">
+              <ClipboardList size={18} />
+              Medication review
+            </div>
+            <p className="healthNotice">
+              Amber highlights mark label warnings. They cannot predict damage
+              or confirm safety. Review your exact product with a clinician or
+              pharmacist before changing a medicine.
+            </p>
+            {data === null && (
+              <p>
+                Label index unavailable.{" "}
+                <button type="button" onClick={retry}>
+                  Retry
+                </button>
+              </p>
+            )}
+            {!draft.length ? (
+              <div className="healthEmpty">
+                <ScanHeart size={36} />
+                <h3>Compare with your medications</h3>
+                <p>
+                  Select one or more conditions to check every medication in
+                  your plan.
+                </p>
+                <button type="button" onClick={() => showReview(false)}>
+                  Choose conditions
+                </button>
+              </div>
+            ) : (
+              [index, ...list.map((_, i) => i).filter((i) => i !== index)].map(
+                (i) => {
+                  const { drug } = list[i];
+                  return (
+                    <div key={i} className="medFindings">
+                      <h3>
+                        {!drug.selection && drug.name === "Acetaminophen"
+                          ? "Tylenol · Acetaminophen"
+                          : drug.name}
+                      </h3>
+                      {drug.selection && (
+                        <small>
+                          {drug.selection.product[2]} ·{" "}
+                          {drug.selection.product[3]}
+                        </small>
+                      )}
+                      {reports[i].map((item) => {
+                        const organ = item.condition.organ;
+                        return (
+                          <FindingCard
+                            key={item.condition.id}
+                            item={item}
+                            changed={draft !== selected}
+                            inspect={
+                              allowExplore && organ && inspectOrgan
+                                ? () => {
+                                    apply(draft);
+                                    inspectOrgan(i, organ);
+                                  }
+                                : undefined
+                            }
+                          />
+                        );
+                      })}
+                    </div>
+                  );
+                },
+              )
+            )}
+            {data && draft.length > 0 && (
+              <p className="healthNotice">
+                Product references use mapped DailyMed labels in the {data.date}{" "}
+                openFDA snapshot. Links open the latest available label. Named
+                example warnings can use a different brand or strength.
+              </p>
+            )}
+          </div>
+        </div>
+        <footer>
+          <span role="status">
+            {draft.length
+              ? warnings
+                ? warnings + " label warning" + (warnings === 1 ? "" : "s")
+                : refs
+                  ? refs + " label reference" + (refs === 1 ? "" : "s")
+                  : "See review for coverage"
+              : "Optional"}
+          </span>
+          <button
+            type="button"
+            className="healthSave"
+            onClick={() => apply(draft)}
+          >
+            Save conditions <Check size={16} />
+          </button>
+        </footer>
+      </div>
+    </dialog>,
+    document.body,
+  );
+}
+
+export function ConditionButton({
+  variant = "profile",
+  draft,
+  change,
+  active,
+  beforeOpen,
+  inspect,
+}: {
+  variant?: "profile" | "compact" | "stage" | "insights";
+  draft?: Profile;
+  change?: (next: Profile) => void;
+  active?: Finding;
+  beforeOpen?: () => void;
+  inspect?: Explore;
+}) {
+  const ctx = useHealth();
+  const [editing, edit] = useState(false);
+  const profile = draft ?? ctx.profile;
+  const selected = profile.conditions;
+  const short = variant === "stage" || variant === "compact";
+  const reports = draft
+    ? ctx.list.map((entry) => reviewDrug(entry.drug, selected, ctx.data))
+    : ctx.reports;
+  const plan = variant === "profile" ? reports.flat() : [];
+  const first =
+    active ??
+    (variant === "profile"
+      ? (plan.find((f) => f.kind === "warning") ??
+        plan.find((f) => f.kind === "reference"))
+      : undefined) ??
+    reports[ctx.index][0];
+  const title = !selected.length
+    ? "Add health conditions"
+    : variant === "stage" && !active
+      ? "Condition review"
+      : short || variant === "insights"
+        ? first.condition.name
+        : selected.length > 1
+          ? selected.length + " health conditions"
+          : selected[0].name;
+  const warn = first?.kind === "warning";
+  const totalWarnings = plan.filter((f) => f.kind === "warning").length;
+  const Icon = warn ? TriangleAlert : HeartPulse;
+  return (
+    <>
+      <button
+        type="button"
+        className={
+          "conditionButton health-" + variant + (warn ? " flagged" : "")
+        }
+        aria-label={
+          selected.length ? "Review health conditions" : "Add health conditions"
+        }
+        onClick={() => {
+          ctx.open();
+          beforeOpen?.();
+          edit(true);
+        }}
+      >
+        <Icon size={short ? 15 : 19} />
+        <span>
+          <b>{title}</b>
+          {!short && (
+            <small>
+              {first
+                ? variant === "insights"
+                  ? first.message
+                  : (totalWarnings > 1
+                      ? totalWarnings + " label warnings"
+                      : first.headline) + " · Review medications"
+                : "Optional · Check medications against your profile"}
+            </small>
+          )}
+        </span>
+        {short && first && <small>{first.headline}</small>}
+        <ChevronRight size={16} />
+      </button>
+      {editing && (
+        <HealthSheet
+          selected={selected}
+          initialReview={!!selected.length && !draft}
+          apply={(conditions) => {
+            (change ?? ctx.save)({ ...profile, conditions });
+            edit(false);
+          }}
+          cancel={() => edit(false)}
+          allowExplore={!draft}
+          inspect={inspect}
+        />
+      )}
+    </>
+  );
+}

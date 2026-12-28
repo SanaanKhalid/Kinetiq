@@ -1,0 +1,635 @@
+/* The profile editor lives in both the light dialogs and the dark simulator. */
+.conditionButton {
+  --accent: #61e8dc;
+  --tint: #0b2937;
+  --stroke: #337481;
+  display: flex;
+  width: 100%;
+  gap: 10px;
+  justify-content: flex-start;
+  margin-top: 14px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--stroke);
+  text-align: left;
+  background: var(--tint);
+  color: var(--accent);
+  line-height: 1.4;
+}
+.conditionButton.flagged {
+  --accent: #ffcf89;
+  --stroke: #926437;
+  --tint: #302523;
+}
+.conditionButton:hover,
+.stage button.conditionButton:hover {
+  color: white;
+  background: color-mix(in srgb, var(--tint), white 8%);
+}
+.conditionButton > span {
+  min-width: 0;
+  flex: 1;
+}
+.conditionButton b {
+  display: block;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.conditionButton small {
+  display: block;
+  font-size: 12px;
+  font-weight: 460;
+  color: #c1d2e0;
+  margin-top: 2px;
+}
+.conditionButton svg,
+.healthSheet svg {
+  flex: none;
+}
+.conditionButton.health-insights {
+  align-items: start;
+}
+.conditionButton.health-insights small {
+  margin-top: 6px;
+  line-height: 1.55;
+}
+@media (max-width: 690px) {
+  .advanced .leftPanel > section:first-child {
+    flex-wrap: wrap;
+  }
+  .advanced .leftPanel .conditionButton {
+    order: 3;
+    margin: 0;
+  }
+}
+.modal > .conditionButton {
+  margin: 0 0 18px;
+}
+.conditionButton:is(.health-compact, .health-stage) {
+  z-index: 3;
+  width: fit-content;
+  max-width: 100%;
+  gap: 7px;
+  border-radius: 20px;
+  font-size: 12px;
+  padding: 7px 11px;
+  margin: 0 0 14px;
+  pointer-events: auto;
+  letter-spacing: normal;
+}
+.conditionButton.health-compact {
+  position: absolute;
+  top: 16px;
+  left: var(--edge);
+  max-width: 32%;
+}
+.simple .stage:has(.health-compact) .routeLegend {
+  top: 58px;
+}
+.narration .conditionButton small,
+.health-compact small {
+  display: block;
+  margin: 0;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.narration .conditionButton small::before,
+.health-compact small::before {
+  content: "· ";
+  color: var(--accent);
+}
+.stageWarning {
+  display: block;
+  color: #ffda9f;
+  margin-bottom: 10px;
+}
+.scene [data-point][data-warning] span {
+  color: #ffda99;
+}
+.scene [data-point][data-warning] svg {
+  stroke: #ffb95ed4;
+}
+.scene [data-point][data-warning] i {
+  background: #ffe1a1;
+  box-shadow:
+    0 0 0 4px #ff99003b,
+    0 0 15px 5px #ffac3a85;
+}
+.scene [data-point][data-warning] i:after {
+  border-color: #ffbf6b;
+}
+.journeyPin.conditionPin span {
+  border-color: #ffbc67;
+  color: #ffe1a2;
+  background: #2e2016ed;
+}
+.touring:not(.wholeBody) .narration:has(.health-stage) {
+  max-height: calc(79dvh - var(--dock) - 76px);
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.narration:has(.stageWarning) p {
+  max-height: 28dvh;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+@media (max-width: 739px) {
+  .conditionButton.health-compact {
+    top: 8px;
+    left: 42px;
+    max-width: calc(100% - 198px);
+  }
+  .conditionButton.health-compact small {
+    display: none;
+  }
+  .simple .stage:has(.health-compact) .routeLegend {
+    top: 46px;
+  }
+  .conditionButton.health-stage {
+    margin-bottom: 7px;
+    padding: 5px 9px;
+  }
+}
+@media (max-width: 739px) and (orientation: portrait) {
+  .stage.touring:not(.wholeBody) .narration:has(.health-stage) {
+    width: auto;
+  }
+  .wholeBody:not(.cinema) .narration:has(.stageWarning) {
+    height: clamp(162px, 23dvh, 204px);
+  }
+  .wholeBody .narration:has(.stageWarning) p {
+    max-height: none;
+  }
+  .wholeBody .conditionButton.health-stage {
+    float: right;
+    max-width: 64%;
+    margin: 0 0 0 4px;
+  }
+  .wholeBody .conditionButton.health-stage small {
+    display: none;
+  }
+  .wholeBody .narration:has(.health-stage) .eyebrow {
+    line-height: 25px;
+  }
+  .wholeBody .narration:has(.health-stage) h1 {
+    clear: both;
+  }
+  .wholeBody .narration:has(.health-stage) > small {
+    display: none;
+  }
+  .touring:not(.wholeBody) .narration:has(.health-stage) {
+    max-height: calc(100dvh - var(--dock) - 193px);
+  }
+}
+@media (max-width: 359px), (max-width: 739px) and (max-height: 620px) {
+  .conditionButton.health-compact {
+    max-width: calc(100% - 134px);
+  }
+}
+@media (max-width: 740px) and (orientation: landscape), (max-height: 540px) {
+  .wholeBody .narration:has(.stageWarning) p {
+    max-height: none;
+  }
+}
+@media (max-height: 540px) {
+  .conditionButton.health-stage {
+    padding: 4px 8px;
+    margin-bottom: 6px;
+  }
+  .conditionButton.health-stage small {
+    display: none;
+  }
+  .touring:not(.wholeBody) .narration:has(.health-stage) {
+    max-height: calc(100dvh - var(--dock) - 174px);
+  }
+}
+dialog.healthSheet {
+  width: min(900px, 95vw);
+  max-width: 100%;
+  max-height: 96dvh;
+  margin: auto;
+  background: #071426;
+  color: #eff7ff;
+  color-scheme: dark;
+  border: 1px solid #294056;
+  border-radius: 22px;
+  box-shadow: 0 24px 100px #0009;
+  overflow: hidden;
+}
+.healthSheet::backdrop {
+  background: #020916ad;
+  backdrop-filter: blur(7px);
+}
+.healthSheetContent {
+  height: min(680px, 92dvh);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.healthSheet :is(h2, h3, h4, p) {
+  margin: 0;
+  line-height: 1.45;
+  color: inherit;
+}
+.healthSheet p {
+  color: #c1d3e7;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.healthSheet button:hover,
+.healthSheet a:hover {
+  color: white;
+}
+.healthSheet :is(header, footer) {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 17px 24px;
+  background: #0b1c31;
+}
+.healthSheet header {
+  border-bottom: 1px solid var(--hair);
+}
+.healthSheet h2 {
+  font-size: 21px;
+  letter-spacing: -0.035em;
+}
+.healthSheet header p {
+  font-size: 12px;
+  color: var(--frost);
+}
+.healthIcon,
+.healthSheet header button {
+  width: 43px;
+  height: 43px;
+  border-radius: 13px;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.healthIcon {
+  background: #124046;
+  color: var(--aqua);
+}
+.healthSheet header button {
+  margin-left: auto;
+  border: 1px solid var(--hair);
+  color: #c1d3e7;
+  width: 36px;
+  height: 36px;
+}
+.healthSheet header button:hover {
+  background: #284261;
+}
+.healthTabs,
+.healthEmpty button {
+  display: none;
+}
+.healthPanels {
+  display: grid;
+  grid-template-columns: 40% 1fr;
+  min-height: 0;
+}
+.conditionSelect {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  gap: 12px;
+  padding: 18px 16px 0;
+  border-right: 1px solid var(--hair);
+  background: #09182c;
+  overflow: auto;
+}
+.healthSearch {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--frost);
+  padding: 0 12px;
+  background: #040e1f;
+  border: 1px solid #38506d;
+  border-radius: 11px;
+  min-height: 44px;
+}
+.healthSearch:focus-within {
+  border-color: var(--aqua);
+}
+.healthSearch input {
+  border: 0;
+  outline: none;
+  min-width: 0;
+  flex: 1;
+  align-self: stretch;
+  background: none;
+  color: white;
+}
+.healthSearch input::placeholder {
+  color: var(--frost);
+}
+.selectedConditions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 76px;
+  overflow: auto;
+  flex: none;
+}
+.selectedConditions button {
+  background: #123941;
+  color: var(--aqua);
+  border: 1px solid #27535c;
+  max-width: 100%;
+  border-radius: 15px;
+  padding: 6px 9px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.conditionList,
+.healthResults {
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #37506b transparent;
+  overscroll-behavior: contain;
+}
+.conditionList {
+  flex: 1 0 67px;
+  padding: 0 3px 10px 0;
+}
+.conditionList button {
+  display: flex;
+  gap: 12px;
+  justify-content: flex-start;
+  width: 100%;
+  text-align: left;
+  border-radius: 12px;
+  padding: 9px 12px 9px 9px;
+  line-height: 1.4;
+  border: 1px solid transparent;
+}
+.conditionList button > span:nth-child(2) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.conditionList button:hover {
+  background: #102b46;
+}
+.conditionList button[aria-pressed="true"] {
+  color: var(--aqua);
+  background: #0c323d;
+  border-color: #22606a;
+}
+.conditionList button > svg {
+  margin-left: auto;
+  color: var(--frost);
+}
+.conditionList button[aria-pressed="true"] > svg {
+  color: var(--aqua);
+}
+.conditionList small {
+  display: block;
+  color: var(--frost);
+  font-size: 11px;
+  font-weight: 470;
+}
+.conditionImage {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid #35506c;
+  background: radial-gradient(#1d3957, #0d1b2e);
+  border-radius: 50%;
+  color: #aacee9;
+  flex: none;
+}
+.conditionImage img {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+}
+.healthCustom {
+  flex: none;
+  display: grid;
+  gap: 8px;
+  border-top: 1px solid var(--hair);
+  padding: 14px 0;
+  color: var(--frost);
+}
+.healthCustom label {
+  min-width: 0;
+  font-size: 12px;
+}
+.healthCustom select {
+  display: block;
+  width: 100%;
+  border-radius: 8px;
+  background: #0e233a;
+  color: white;
+  border: 1px solid #37506a;
+  padding: 7px 9px;
+  margin-top: 4px;
+  font-size: 14px;
+}
+.healthCustom button {
+  min-width: 0;
+  border-radius: 9px;
+  background: #163a45;
+  color: var(--aqua);
+  padding: 10px;
+  overflow-wrap: anywhere;
+}
+.healthResults {
+  min-width: 0;
+  padding: 22px 24px;
+}
+.reviewHeading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 16px;
+  font-weight: 610;
+  margin-bottom: 9px;
+}
+.reviewHeading svg,
+.healthResults button,
+.healthResults a {
+  color: var(--aqua);
+}
+.healthResults .healthNotice {
+  font-size: 12px;
+  color: #adc2d9;
+}
+.healthEmpty {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  margin: 10vh auto 0;
+  max-width: 280px;
+  text-align: center;
+}
+.healthEmpty svg {
+  color: #70c8cc;
+  margin-bottom: 5px;
+}
+.medFindings {
+  overflow-wrap: anywhere;
+  margin: 20px 0;
+}
+.medFindings h3 {
+  font-size: 16px;
+  letter-spacing: -0.02em;
+}
+.medFindings small {
+  color: var(--frost);
+  font-size: 12px;
+}
+.healthResults .finding {
+  background: #0d2036;
+  padding: 15px 17px;
+  margin-top: 10px;
+  border-radius: 13px;
+  border: 1px solid #253d58;
+}
+.healthResults .finding[data-kind="warning"] {
+  background: linear-gradient(115deg, #302523, #191f2a);
+  border-color: #775533;
+}
+.finding > span {
+  color: var(--frost);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 620;
+}
+.finding[data-kind="warning"] > span,
+.healthTabs b {
+  color: #ffca7f;
+}
+.finding[data-kind="reference"] > span {
+  color: #8dc8ff;
+}
+.finding h4 {
+  font-size: 16px;
+  margin: 6px 0 4px;
+}
+.finding p {
+  color: #d8e1ed;
+}
+.findingLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
+.findingLinks:not(:empty) {
+  margin-top: 12px;
+}
+.findingLinks :is(button, a) {
+  gap: 5px;
+  font-size: 12px;
+  text-align: left;
+  line-height: 1.5;
+}
+.findingLinks a {
+  color: #a7d8ff;
+}
+.healthSheet footer {
+  border-top: 1px solid var(--hair);
+  justify-content: space-between;
+  padding-block: 14px;
+  min-height: 0;
+  height: auto;
+}
+.healthSheet footer span {
+  font-size: 13px;
+  color: #c9dced;
+}
+.healthSheet .healthSave {
+  background: var(--aqua);
+  color: #041e2b;
+  border-radius: 11px;
+  font-size: 14px;
+  min-height: 42px;
+  flex: none;
+  padding: 0 17px;
+}
+.healthSheet .healthSave:hover {
+  color: #041e2b;
+  background: #8affed;
+}
+@media (max-width: 700px) {
+  dialog.healthSheet {
+    width: 100vw;
+    max-height: 100dvh;
+    max-width: 100vw;
+    border: 0;
+    border-radius: 0;
+  }
+  .healthSheetContent {
+    height: 100dvh;
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+  }
+  .healthSheet :is(header, footer) {
+    padding: 12px 15px;
+    gap: 9px;
+  }
+  .healthSheet header h2 {
+    font-size: 18px;
+  }
+  .healthIcon {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+  }
+  .healthSheet header p,
+  .healthSheet footer span {
+    font-size: 11px;
+  }
+  .healthTabs {
+    display: grid;
+    grid-template-columns: 1fr 1.28fr;
+    background: #0b1c31;
+  }
+  .healthTabs button {
+    height: 43px;
+    font-size: 13px;
+    color: #b8cde6;
+    gap: 5px;
+    border-bottom: 2px solid var(--hair);
+  }
+  .healthTabs button[aria-pressed="true"] {
+    color: var(--aqua);
+    border-color: var(--aqua);
+  }
+  .healthPanels {
+    display: flex;
+  }
+  .healthPanels > div {
+    width: 100%;
+    border: none;
+  }
+  .healthResults {
+    padding: 16px;
+  }
+  .healthSearch input {
+    font-size: 16px;
+  }
+  .reviewing .conditionSelect,
+  .healthSheetContent:not(.reviewing) .healthResults,
+  .reviewHeading {
+    display: none;
+  }
+  .healthEmpty button {
+    display: flex;
+  }
+  .healthSheet footer {
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+  .healthSheet .healthSave {
+    padding: 0 12px;
+    font-size: 13px;
+  }
+}

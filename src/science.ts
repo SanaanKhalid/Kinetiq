@@ -1,4 +1,5 @@
 export type Profile = {
+  conditions: import("./conditions.ts").Condition[];
   sex: "Male" | "Female";
   age: number;
   weight: number;
@@ -7,6 +8,7 @@ export type Profile = {
   tone: string;
 };
 export const defaultProfile: Profile = {
+  conditions: [],
   sex: "Male",
   age: 35,
   weight: 75,

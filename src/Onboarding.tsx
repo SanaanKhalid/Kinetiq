@@ -14,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { defaultProfile, inject, type Drug, type Profile } from "./science";
+import { ConditionButton } from "./Health";
 import { peptideExamples, suggestedTerms, routeName } from "./delivery";
 import {
   directoryDrug,
@@ -427,7 +428,7 @@ export function Onboarding({
                 type="button"
                 onClick={() => {
                   edit(displayMeasurements(defaultProfile, us));
-                  update(defaultProfile);
+                  update({ ...defaultProfile, conditions: profile.conditions });
                 }}
               >
                 Use sample profile
@@ -469,6 +470,7 @@ export function Onboarding({
                 change={(race) => update({ ...profile, race })}
               />
             </div>
+            <ConditionButton />
             <p className="setupNote">
               <ShieldCheck size={16} />
               Your profile stays in this tab. Measurements change the

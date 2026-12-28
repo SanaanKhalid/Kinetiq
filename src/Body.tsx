@@ -54,6 +54,7 @@ import {
 import { soundscape } from "./scene/sound";
 import { systems, type AtlasPart } from "./scene/anatomy";
 import { bodyCue } from "./scene/bodyJourney";
+import { ConditionButton, useHealth } from "./Health";
 export type { Mode };
 
 type Props = Omit<
@@ -144,13 +145,25 @@ export function Body(props: Props) {
   const total = startOf(stages, stages.length);
   const touring = seconds !== null;
   const shot = locate(stages, seconds ?? 0);
-  const body = useMemo(
+  const { reports, explore } = useHealth();
+  const checks = reports[index];
+  const warningOrgans = useMemo(
     () =>
-      touring && whole
-        ? bodyCue(stages[shot.index], stages[shot.index + 1])
-        : null,
-    [touring, whole, stages, shot.index],
+      checks.flatMap(({ condition, kind }) =>
+        kind === "warning" && condition.organ ? [condition.organ] : [],
+      ),
+    [checks],
   );
+  const stageCue = useMemo(
+    () => bodyCue(stages[shot.index], stages[shot.index + 1]),
+    [stages, shot.index],
+  );
+  const body = touring && whole ? stageCue : null;
+  const related = checks.find(
+    ({ condition: { organ } }) =>
+      organ && (touring ? stageCue.targets.includes(organ) : organ === focus),
+  );
+  const warning = related?.kind === "warning" ? related : undefined;
   const caption =
     body && shot.stage.bodyCaption
       ? shot.stage.bodyCaption
@@ -346,6 +359,7 @@ export function Body(props: Props) {
   useLayoutEffect(() => {
     view.current?.update({
       ...props,
+      warningOrgans,
       simple: simple && !expanded,
       preview: !!props.setup,
       movingOrgan:
@@ -414,7 +428,10 @@ export function Body(props: Props) {
         ) : body ? (
           <>
             {body.label && (
-              <div className="journeyPin" aria-hidden="true">
+              <div
+                className={"journeyPin" + (warning ? " conditionPin" : "")}
+                aria-hidden="true"
+              >
                 <span>{body.label}</span>
               </div>
             )}
@@ -474,6 +491,10 @@ export function Body(props: Props) {
             <button
               key={s}
               data-point={s}
+              data-warning={warningOrgans.includes(s) || undefined}
+              title={
+                warningOrgans.includes(s) ? "Label warning · " + s : undefined
+              }
               disabled={!!props.setup}
               onClick={() => props.select(s)}
             >
@@ -497,11 +518,16 @@ export function Body(props: Props) {
               {focus ? (
                 <>
                   <div className="eyebrow">
-                    {focusCaption ? brand : "Anatomy atlas"}
+                    {warning
+                      ? "Label warning · " + warning.condition.name
+                      : focusCaption
+                        ? brand
+                        : "Anatomy atlas"}
                   </div>
                   <h1 className={focus.length > 8 ? "medium" : ""}>{focus}</h1>
                   <p>
-                    {focusCaption ??
+                    {warning?.message ??
+                      focusCaption ??
                       "Drag to rotate the model. Zoom in to explore finer details."}
                   </p>
                   <button className="follow" onClick={() => props.select(null)}>
@@ -564,6 +590,9 @@ export function Body(props: Props) {
                 </>
               )}
             </div>
+          )}
+          {simple && !expanded && checks.length > 0 && (
+            <ConditionButton variant="compact" active={related} />
           )}
           <div className={"organPicker" + (focus ? " focused" : "")}>
             {hasMotion && (
@@ -791,6 +820,17 @@ export function Body(props: Props) {
             className={"narration" + (caption.length > 200 ? " extended" : "")}
           >
             <div aria-live="polite" key={shot.index}>
+              {checks.length > 0 && (
+                <ConditionButton
+                  variant="stage"
+                  active={related}
+                  beforeOpen={() => run(false)}
+                  inspect={(i, organ) => {
+                    exit();
+                    explore?.(i, organ);
+                  }}
+                />
+              )}
               <div className="eyebrow">
                 {finished
                   ? "Journey complete"
@@ -820,7 +860,12 @@ export function Body(props: Props) {
                     : "Subcutaneous"}
                 </span>
               )}
-              <p>{caption}</p>
+              <p>
+                {warning && (
+                  <span className="stageWarning">{warning.message}</span>
+                )}
+                {caption}
+              </p>
             </div>
             <small>
               {drug.category === "Investigational"

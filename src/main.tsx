@@ -89,6 +89,8 @@ import { deliverySources, modelEntry, regionOf, type Region } from "./delivery";
 import "./plan.css";
 import "./advanced.css";
 import "./journeyView.css";
+import { HealthProvider, ConditionButton } from "./Health";
+import "./health.css";
 
 const hours = (value: number) =>
   value >= 48 ? +(value / 24).toFixed(1) + " days" : value + " h";
@@ -253,6 +255,7 @@ function ProfileEditor({
           </button>
         ))}
       </div>
+      <ConditionButton draft={draft} change={edit} />
       <p>
         Choose skin tone independently of race. Height and weight adjust
         proportions. Age changes posture. These appearance settings stay in this
@@ -557,9 +560,6 @@ function App() {
   const active = now >= item.start;
   const level = active && example.half === 0 ? 1 : curve(now);
   useEffect(() => {
-    select(null);
-  }, [example]);
-  useEffect(() => {
     document.querySelector(".rightPanel")?.scrollTo(0, 0);
     document
       .querySelector(".medCard.current")
@@ -625,8 +625,10 @@ function App() {
     if (solo && !replace) {
       assign([changes]);
       choose(0);
-    } else if (replace) assign(list.map((e, i) => (i === index ? changes : e)));
-    else {
+    } else if (replace) {
+      if (drug !== changes.drug) select(null);
+      assign(list.map((e, i) => (i === index ? changes : e)));
+    } else {
       assign([...list, changes]);
       choose(list.length);
     }
@@ -667,7 +669,7 @@ function App() {
     setMode("Anatomy");
     setPane("model");
   };
-  return (
+  const ui = (
     <div
       className={
         "app " +
@@ -793,6 +795,7 @@ function App() {
                   )}
                 </div>
               </div>
+              <ConditionButton />
             </section>
             <section className="medSection">
               <div className="row sectionTitle">
@@ -1198,6 +1201,12 @@ function App() {
                 </p>
               )}
             </section>
+            {profile.conditions.length > 0 && (
+              <section>
+                <h2>Condition review</h2>
+                <ConditionButton variant="insights" />
+              </section>
+            )}
             {!example.selection && (
               <section className="sites">
                 <div className="row sectionTitle">
@@ -1545,12 +1554,15 @@ function App() {
             </>
           )}
           {dialog === "Interactions" && (
-            <Interactions
-              state={state}
-              results={interactions}
-              drug={drug}
-              add={advanced ? add : () => editJourney(true)}
-            />
+            <>
+              <ConditionButton />
+              <Interactions
+                state={state}
+                results={interactions}
+                drug={drug}
+                add={advanced ? add : () => editJourney(true)}
+              />
+            </>
           )}
           {dialog === "Model and sources" && (
             <>
@@ -1693,8 +1705,10 @@ function App() {
                 Select a medication, choose a route and, where available, tap a
                 region on the body. Add medication queues another journey. Check
                 interactions to review pairs. Enter an adult profile or use the
-                sample and choose Start simulation. The profile changes the
-                illustration only. It cannot predict a personal response.
+                sample and choose Start simulation. Add health conditions for an
+                optional medication label review. Amber highlights flag
+                warnings. These checks cannot predict a personal response or
+                measure injury.
               </p>
               <h3>Explore the body</h3>
               <p>
@@ -1758,6 +1772,28 @@ function App() {
         </Dialog>
       )}
     </div>
+  );
+  return (
+    <HealthProvider
+      profile={profile}
+      save={save}
+      list={list}
+      index={index}
+      images={thumbs}
+      pause={() => play(false)}
+      explore={
+        setup
+          ? undefined
+          : (i, organ) => {
+              choose(i);
+              select(organ);
+              setPane("model");
+              show("");
+            }
+      }
+    >
+      {ui}
+    </HealthProvider>
   );
 }
 createRoot(document.getElementById("root")!).render(<App />);

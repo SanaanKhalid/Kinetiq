@@ -35,6 +35,11 @@ https://clinicaltables.nlm.nih.gov/apidoc/rxterms/v3/doc.html
 https://lhncbc.nlm.nih.gov/RxNav/RxTermsAPI.html
 Medical references are linked per entry and evidence note. Product names are used for identification and search. Their owners retain their rights.
 
+Health conditions
+Kinetiq indexes selected terms and section names in the U.S. Food and Drug Administration's openFDA drug labeling export of December 25, 2026. Written educational summaries link to named DailyMed labels. The FDA has not validated this review. Do not use openFDA to make medical decisions.
+https://open.fda.gov/apis/drug/label/download/
+https://open.fda.gov/terms/
+
 Ingredient interaction index
 Contains data under the Norwegian licence for Open Government Data (NLOD) distributed by the Norwegian Medical Products Agency.
 https://data.norge.no/nlod/en/2.0

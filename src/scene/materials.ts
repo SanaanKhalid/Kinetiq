@@ -307,6 +307,7 @@ export function tissue(name: string) {
       opacity: { value: 1 },
       emission: { value: 0.06 },
       wave: { value: -1 },
+      caution: { value: false },
       glass: { value: name === "Lungs" ? 1 : 0 },
       closeUp: { value: false },
       pattern: { value: pattern },
@@ -323,6 +324,7 @@ export function tissue(name: string) {
     uniform int pattern;
     uniform float opacity,emission,glass,gloss,vascularity,scale;
     uniform float wave;
+    uniform bool caution;
     ${noise}
     // The exported surface is in metres. Perturb its normal using the
     // gradient of the tissue height field in the same space as the lights.
@@ -461,6 +463,10 @@ export function tissue(name: string) {
           c+=vec3(1.,.43,.065)*(.75*rimLight+.46*exp(-d*d*40.));
         }
       #endif
+      if(caution){
+        float contour=1.-abs(N.z);
+        c+=vec3(1.,.33,.055)*(.14+1.28*contour*contour);
+      }
       gl_FragColor=vec4(finish(c),min(1.,alpha));
       #include <colorspace_fragment>
     }`,

@@ -22,6 +22,7 @@ import { markersByRoute, type BodyCue } from "./bodyJourney";
 export const modes = ["Anatomy", "X-ray", "Surface"] as const;
 export type Mode = (typeof modes)[number];
 export type Options = {
+  warningOrgans?: AtlasPart[];
   simple: boolean;
   preview: boolean;
   site?: Region;
@@ -318,6 +319,9 @@ export function createScene(
             ? 1
             : T.MathUtils.lerp(contextAlpha, nearAlpha, isolated);
       obj.material.uniforms.opacity.value = opacity;
+      obj.material.uniforms.caution.value =
+        (!body || target) &&
+        !!options.warningOrgans?.includes(name as AtlasPart);
       obj.material.uniforms.closeUp.value =
         !!focus && target && !quality.economy;
       obj.material.depthWrite = opacity > 0.5;
