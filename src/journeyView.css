@@ -31,10 +31,6 @@
   background: #184149;
   box-shadow: inset 0 0 0 1px #56ebd939;
 }
-.cineBar strong,
-.cineBar .trackPicker {
-  max-width: min(330px, calc(50% - 299px));
-}
 
 /* Fit the camera to the actual space between controls. A long caption
    must never paint over the dose, even on a short phone screen. */
@@ -177,52 +173,6 @@
   font-size: 12px;
   pointer-events: none;
 }
-@media (max-width: 1040px) {
-  .cineBar .editTour span {
-    display: none;
-  }
-  .cineBar {
-    gap: 7px;
-  }
-  .stage .cineBar > button {
-    padding-inline: 10px;
-  }
-}
-@media (max-width: 875px) {
-  .cineBar > button:first-child span {
-    display: none;
-  }
-  .cineBar strong,
-  .cineBar .trackPicker {
-    max-width: calc(50% - 190px);
-  }
-  .stage .journeyViews button {
-    height: 32px;
-    font-size: 12px;
-    padding-inline: 10px;
-  }
-}
-@media (max-width: 680px) and (orientation: portrait), (max-width: 580px) {
-  .stage:not(.cinema) .cineBar {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto auto auto;
-    row-gap: 8px;
-  }
-  .cineBar strong,
-  .cineBar .trackPicker {
-    max-width: 100%;
-  }
-  .journeyViews {
-    position: static;
-    grid-column: 1/-1;
-    grid-row: 2;
-    justify-self: center;
-    transform: none;
-  }
-  .stage .cineBar > button {
-    padding-inline: 8px;
-  }
-}
 @media (max-width: 739px) and (orientation: portrait) {
   .app .stage.wholeBody:not(.cinema) {
     --mid: 50%;
@@ -306,4 +256,215 @@
   background: #ffd586;
   box-shadow: 0 0 8px #ffb23d;
   border-radius: 50%;
+}
+
+.journeySettings {
+  position: relative;
+  flex: none;
+}
+.stage .journeySettings > button {
+  padding-inline: 11px;
+}
+.journeyOptions {
+  display: grid;
+  width: 202px;
+  gap: 3px;
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  padding: 6px;
+  background: #081728f7;
+  border: 1px solid #a2c9fd42;
+  box-shadow: 0 12px 34px #01061191;
+  border-radius: 16px;
+}
+.stage .journeyOptions button {
+  justify-content: start;
+  gap: 11px;
+  height: 43px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.stage .journeyOptions button[aria-pressed="true"] {
+  background: #15404a;
+  color: var(--aqua);
+}
+.stage .journeyOptions svg:nth-child(2) {
+  margin-left: auto;
+}
+.journeyMap {
+  position: absolute;
+  z-index: 2;
+  top: clamp(86px, 12dvh, 145px);
+  right: var(--edge);
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 12px 6px 9px;
+  width: 102px;
+  font-size: 12px;
+  font-weight: 540;
+  color: #e9faff;
+  letter-spacing: 0.012em;
+  background: radial-gradient(ellipse, #0c3b5675, #050e1fc9), #02132961;
+  border: 1px solid #aad8f338;
+  box-shadow: 0 8px 26px #01061442;
+  border-radius: 16px;
+}
+.stage .journeyMap:hover {
+  border-color: var(--aqua);
+  background-color: #063052d6;
+}
+.stage .journeyMap svg {
+  width: auto;
+  height: clamp(114px, 16dvh, 202px);
+  background: url("./scene/locator.svg") center / contain no-repeat;
+}
+.stage .journeyMap span {
+  line-height: 1.25;
+}
+.cineBar strong,
+.cineBar .trackPicker {
+  max-width: min(330px, calc(50% - 378px));
+}
+@media (max-width: 1190px) {
+  .cineBar .editTour span {
+    display: none;
+  }
+  .stage .cineBar > button,
+  .stage .journeySettings > button {
+    padding-inline: 10px;
+  }
+  .stage .journeyViews button {
+    font-size: 12px;
+    padding-inline: 10px;
+  }
+  .stage .cineBar {
+    gap: 7px;
+  }
+}
+@media (max-width: 960px) {
+  .stage .cineBar > button:first-child span {
+    display: none;
+  }
+  .cineBar strong,
+  .cineBar .trackPicker {
+    max-width: calc(50% - 260px);
+  }
+}
+@media (max-width: 855px) {
+  .stage .journeyViews button svg {
+    display: none;
+  }
+  .stage .journeyViews button {
+    padding-inline: 10px;
+  }
+  .stage .cineBar > button,
+  .stage .journeySettings > button {
+    padding-inline: 8px;
+  }
+  .cineBar strong,
+  .cineBar .trackPicker {
+    max-width: calc(50% - 210px);
+  }
+  .journeyMap {
+    width: 74px;
+    font-size: 10px;
+  }
+}
+@media (max-width: 720px) and (orientation: portrait), (max-width: 670px) {
+  .stage:not(.cinema) .cineBar {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) repeat(4, auto);
+    row-gap: 8px;
+  }
+  .journeyViews {
+    position: static;
+    grid-column: 1/-1;
+    grid-row: 2;
+    transform: none;
+    justify-self: center;
+    width: min(100%, 355px);
+  }
+  .stage .journeyViews button {
+    flex: 1 0 auto;
+    padding-inline: 4px;
+  }
+  .cineBar strong,
+  .cineBar .trackPicker {
+    max-width: 100%;
+    min-width: 0;
+  }
+  .journeyMap {
+    top: 118px;
+    right: 12px;
+    width: 56px;
+    padding: 7px 2px;
+    border-radius: 12px;
+  }
+  .stage .journeyMap svg {
+    height: clamp(76px, 11dvh, 94px);
+  }
+  .stage .journeyMap span {
+    display: none;
+  }
+}
+@media (max-width: 370px) {
+  .stage .journeyViews button {
+    font-size: 11px;
+  }
+  .stage .cineBar {
+    gap: 4px;
+  }
+}
+@media (max-height: 570px) and (orientation: landscape) {
+  .journeyMap {
+    top: 62px;
+    right: 15px;
+    width: 54px;
+    padding: 5px 2px;
+    border-radius: 11px;
+  }
+  .stage .journeyMap svg {
+    height: 78px;
+  }
+  .stage .journeyMap span {
+    display: none;
+  }
+}
+@media (max-height: 570px) and (orientation: landscape) and (max-width: 670px) {
+  .journeyMap {
+    top: 105px;
+  }
+}
+
+/* Keep short phones usable in either orientation, including long captions. */
+@media (max-width: 739px) and (orientation: portrait) {
+  .touring:not(.wholeBody) .narration {
+    width: auto;
+    max-height: calc(100dvh - var(--dock) - 190px);
+    overflow: auto;
+    overflow-wrap: anywhere;
+  }
+}
+@media (max-width: 670px) and (orientation: landscape) {
+  .touring:not(.wholeBody) .narration {
+    max-height: calc(100dvh - 168px);
+    overflow: auto;
+    overflow-wrap: anywhere;
+  }
+  .touring .narration h1 {
+    font-size: clamp(19px, 4.1vw, 25px);
+  }
+}
+
+.tissueName {
+  display: inline-block;
+  padding-left: 10px;
+  margin-left: 10px;
+  color: #ffdb9f;
+  letter-spacing: 0.078em;
+  border-left: 1px solid #c2e9ee77;
 }

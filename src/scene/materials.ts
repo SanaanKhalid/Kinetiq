@@ -1,4 +1,5 @@
 import * as T from "three";
+import type { AtlasPart } from "./anatomy.ts";
 
 // Older atlas exports have positions only. A missing normal makes every
 // fragment look like a silhouette edge, turning the glass shell opaque.
@@ -16,23 +17,117 @@ export function ensureAtlasLighting(geometry: T.BufferGeometry) {
   }
 }
 
+// The same two tissue programs handle both overview and close-up. Select
+// motion with a uniform so zooming never compiles an organ-specific shader.
+const activity = {
+  chest: 0,
+  anchored: 1,
+  cranial: 2,
+  abdominal: 3,
+  swallow: 4,
+  gastric: 5,
+  intestinal: 6,
+  arterial: 7,
+  venous: 8,
+};
+const motionByPart: Record<AtlasPart, number> = {
+  Heart: activity.anchored,
+  Lungs: activity.anchored,
+  Airways: activity.anchored,
+  Arteries: activity.arterial,
+  Veins: activity.venous,
+  Brain: activity.cranial,
+  Esophagus: activity.swallow,
+  Stomach: activity.gastric,
+  Intestines: activity.intestinal,
+  Liver: activity.abdominal,
+  Gallbladder: activity.abdominal,
+  Spleen: activity.abdominal,
+  Pancreas: activity.abdominal,
+  Kidneys: activity.abdominal,
+};
+
+const living = `
+ // Cardiac phase, contraction, inhalation and illustration time.
+ uniform vec4 life;
+ uniform int activity;
+ varying float accent;
+ float easeIn(){return smoothstep(0.,.24,life.w);}
+`;
+
 // The atlas stores unobstructed sky per vertex. It is baked on each organ
 // independently so hiding an adjacent layer never leaves a phantom shadow.
 // Blender exports set W to 1 and also supply convexity and vessel type.
 export const vertexShader = `
+ ${living}
  attribute vec4 _visibility;
  varying vec3 n, pos;
  varying float sky,relief,branchKind;
  #ifdef VESSEL
    uniform float emission;
  #endif
+ // A rounded leading edge followed by a longer, softer tail.
+ float crest(float phase){
+   float t=fract(phase+.15);
+   return smoothstep(0.,.15,t)*(1.-smoothstep(.15,.41,t));
+ }
+ // Bend the reflected light with the contraction. The slope is the
+ // derivative of the two smoothstep segments in crest, projected onto
+ // the surface tangent. No normal map or fragment derivatives required.
+ void compress(inout vec3 p,vec3 direction,float phase,float depth){
+   accent=easeIn()*crest(phase);
+   p-=normal*(depth*accent);
+   float t=fract(phase+.15);
+   float ramp=t<.15 ? .15 : -.26;
+   float u=clamp((t-(t<.15 ? 0. : .41))/ramp,0.,1.);
+   float slope=easeIn()*6.*u*(1.-u)/ramp;
+   vec3 tangent=direction-dot(direction,normal)*normal;
+   n=normalMatrix*(normal+tangent*(depth*slope));
+ }
  void main(){
   n=normalMatrix*normal;
   pos=position;
   sky=_visibility.x;
   relief=_visibility.w>.5 ? 2.*_visibility.y-1. : 0.;
   branchKind=_visibility.w>.5 ? _visibility.z : 0.;
-  gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+  vec3 p=position;
+  accent=0.;
+  if(life.w>0.){
+    #ifdef VESSEL
+      // An illustrative pressure front, using distance as a cheap proxy
+      // for path length. The softer venous accents return to the chest.
+      float r=length(p-vec3(.017,1.335,.023));
+      bool artery=activity==${activity.arterial};
+      accent=easeIn()*crest(life.x-.21+r*(artery?-2.5:2.1));
+      if(artery)p+=normal*(.00034*accent*(1.-smoothstep(.13,.53,r)));
+    #else
+      if(activity==${activity.chest}){
+        // Raise the ribs and sternum while keeping shoulders, spine,
+        // limbs and the seam at the base of the neck stationary.
+        float ribs=life.z*smoothstep(.96,1.23,p.y)*(1.-smoothstep(1.33,1.48,p.y));
+        ribs*=1.-smoothstep(.124,.204,abs(p.x));
+        float front=smoothstep(-.076,.075,p.z);
+        p+=ribs*vec3(.027*p.x,.0038*front,.0064*front);
+      }else if(activity>=${activity.abdominal}){
+        // Diaphragm excursion tracks the lower lung margin. Taper
+        // towards the pelvis and upper esophagus.
+        float diaphragm=smoothstep(.94,1.14,p.y)*(1.-smoothstep(1.23,1.36,p.y));
+        p.y-=.0052*life.z*diaphragm;
+        // Broad, slow compression waves, with no per-frame mesh uploads.
+        if(activity==${activity.swallow}){
+          compress(p,vec3(0.,2.64,0.),life.w*.28-(1.47-p.y)*2.64,.00155);
+        }else if(activity==${activity.gastric}){
+          float phase=life.w*.235-(1.215-p.y)*3.4-(.09-p.x)*3.3;
+          compress(p,vec3(3.3,3.4,0.),phase,.0035);
+        }else if(activity==${activity.intestinal}){
+          float bend=39.*p.x+24.*p.z;
+          float phase=life.w*.31-(1.15-p.y)*6.+.17*sin(bend);
+          compress(p,vec3(6.63*cos(bend),6.,4.08*cos(bend)),phase,.0013);
+        }
+      }
+    #endif
+  }
+  gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
   #ifdef VESSEL
     // Isolated vessels can project to less than a pixel across. A small
     // screen-space stroke keeps their silhouette legible at body scale.
@@ -310,6 +405,9 @@ export function tissue(name: string) {
       caution: { value: false },
       glass: { value: name === "Lungs" ? 1 : 0 },
       closeUp: { value: false },
+      activity: { value: motionByPart[name as AtlasPart] },
+      // Portraits must also work before the animation clock binds.
+      life: { value: new T.Vector4(0, 0, 0, 0) },
       pattern: { value: pattern },
       gloss: { value: gloss },
       vascularity: { value: vascularity },
@@ -318,6 +416,7 @@ export function tissue(name: string) {
     vertexShader,
     fragmentShader: `
     ${studio}
+    ${living}
     uniform vec3 albedo;
     uniform mat4 modelViewMatrix;
     uniform bool closeUp;
@@ -357,10 +456,13 @@ export function tissue(name: string) {
       float alpha=opacity;
       #ifdef VESSEL
         c=vesselLight(N,albedo,emission);
+        bool artery=activity==${activity.arterial};
+        vec3 flux=artery?vec3(.96,.29,.21):vec3(.069,.46,.79);
+        c+=flux*accent*(.51+.66*accent)*(wave>=0.?.34:1.);
         if(wave>=0.){
           // A travelling highlight on the actual vessel surface.
           float distanceFromChest=length(pos-vec3(.02,1.3,.04));
-          float d=fract(distanceFromChest*2.4-wave*5.+.5)-.5;
+          float d=fract(distanceFromChest*2.4+(artery?-5.:5.)*wave+.5)-.5;
           c+=vec3(1.65,.72,.085)*exp(-d*d*94.);
         }
         // Keep the foreground organ clear in the full atlas where the
@@ -451,11 +553,35 @@ export function tissue(name: string) {
           float sternum=1.-smoothstep(.024,.092,abs(pos.x));
           alpha*=1.-.45*sternum;
         }
+        if(life.w>0.){
+          // The travelling glints are illustrative. Keep them cooler
+          // than the gold dose, and secondary to an active stage.
+          float ambient=(wave>=0.||caution) ? .38 : 1.;
+          if(activity==${activity.cranial}){
+            // Draw a soft, branching ribbon of activity in object space.
+            // Narrow strands fade below a pixel rather than shimmering.
+            float field=noise3(q*55.+cloud*.38)-.51;
+            float strand=branch(field,.021);
+            float nodes=branch(cloud-.5,.038);
+            float path=dot(q,vec3(4.3,6.7,6.1))+.21*cloud;
+            float d=fract(path-life.w*.42+.5)-.5;
+            float glint=exp(-d*d*109.);
+            float halo=exp(-d*d*38.-field*field*47.);
+            vec3 spark=vec3(.18,.98,1.58)*strand*glint;
+            spark+=vec3(.79,1.,1.44)*nodes*halo;
+            c+=ambient*easeIn()*(spark+vec3(.042,.16,.62)*halo)*(.42+.58*sky);
+          }else{
+            // A hint of colour where a wave compresses the tract, plus
+            // blood perfusion in the fine surface vessels at close range.
+            c+=ambient*vec3(.12,.043,.032)*accent;
+            c+=vec3(.32,.06,.034)*life.y*capillary;
+          }
+        }
         // Local branches from the Blender close-up meshes carry their
         // artery or vein tag in the third packed channel.
         if(branchKind>.25){
           vec3 blood=branchKind>.75?vec3(.96,.053,.032):vec3(.057,.122,.37);
-          c=vesselLight(N,blood,.08);
+          c=vesselLight(N,blood,.08+.46*life.y);
         }
         if(wave>=0.){
           float d=fract(pos.y*6.-wave*3.+.5)-.5;

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 182" fill="none">
+  <defs>
+    <linearGradient id="wash" x2="0" y2="1">
+      <stop stop-color="#86f6ff" stop-opacity=".48"/>
+      <stop offset=".53" stop-color="#30c0e8" stop-opacity=".26"/>
+      <stop offset="1" stop-color="#2286bf" stop-opacity=".14"/>
+    </linearGradient>
+    <g id="half" stroke-linejoin="round">
+      <path fill="url(#wash)" stroke="#a2ebff" stroke-width=".84" d="M48 4 Q38 4 38.8 16 Q37 17 39.8 21 L43 26 L42 29 Q38 32 31 33 Q24 33 24 41 L21 55 Q17 63 17 68 L14 81 L10 89 Q11 91 14 87 L13 96 Q15 100 19 94 L21 83 L27 66 L28 60 L32 49 Q36 57 32 71 Q29 82 30 97 L34 120 Q31 129 35 144 L38 162 Q36 169 31 174 L31 178 H42 L44 172 L43 162 L45 137 L44 124 L48 92"/>
+      <g stroke="#8beeff" stroke-width="1">
+        <path d="M46 12 L46 27 C45 35 28 31 27 43 L25 58 L18 81 L16 91 M47 40 L47 80 Q37 94 39 113 L40 128 L40 163 L37 173"/>
+        <path opacity=".58" d="M41 11 L46 24 M38 33 L44 42 L40 56 L46 62 M48 67 L38 70 M37 81 L42 95 L41 116 M36 121 L39 136 M25 58 L21 71 M38 94 L34 98"/>
+      </g>
+      <path fill="#8ce6ff" opacity=".68" d="M45 37 Q39 31 35 47 Q32 56 44 50Z M47 8 Q42 6 41 13 Q41 18 47 16Z"/>
+      <path fill="#54d7ed" d="M37 65 C30 69 38 74 39 70 L40 66Z"/>
+    </g>
+  </defs>
+  <use href="#half"/><use href="#half" transform="translate(96) scale(-1 1)"/>
+  <path stroke="#75d8f8" stroke-width=".8" d="M48 21 V54 L53 58 M48 37 L39 42 M48 37 L57 42"/>
+  <path fill="#c5fcff" d="M47 44 Q54 40 54 51 Q44 50 47 44Z"/>
+  <path fill="#5bc3fa" d="M36 56 Q42 53 52 57 L36 63Z M53 57 Q60 51 59 60 Q58 65 49 63Z"/>
+  <path stroke="#81e4f7" stroke-width="1.6" opacity=".84" stroke-linecap="round" d="M39 80 V74 H55 Q59 74 56 82 L44 82 Q39 82 43 78 H52 M48 83 V88"/>
+</svg>

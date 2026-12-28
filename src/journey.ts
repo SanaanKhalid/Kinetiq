@@ -168,7 +168,7 @@ function peptideStages(
       name +
       " activates " +
       triple +
-      " receptors. The pancreas is highlighted as one example. Choose Close-up to see the signal at the cell membrane.",
+      " receptors. The pancreas is highlighted as one example. Choose Cinematic to see the signal at the cell membrane.",
     caption:
       name +
       " activates " +

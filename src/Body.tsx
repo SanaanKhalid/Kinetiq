@@ -4,7 +4,8 @@ import {
   ChevronDown,
   ScanHeart,
   ScanLine,
-  ScanSearch,
+  Clapperboard,
+  View,
   PersonStanding,
   UserRound,
   Maximize,
@@ -51,11 +52,22 @@ import {
   type Mode,
   type Options,
 } from "./scene/atlasScene";
+import type { Subject } from "./scene/microShot";
 import { soundscape } from "./scene/sound";
 import { systems, type AtlasPart } from "./scene/anatomy";
 import { bodyCue } from "./scene/bodyJourney";
+import { JourneyMap, JourneySettings } from "./JourneyTools";
 import { ConditionButton, useHealth } from "./Health";
 export type { Mode };
+
+const tissueNames: Record<Subject, string> = {
+  Liver: "Liver lobule",
+  Kidneys: "Glomerulus",
+  Brain: "Neuron",
+  Pancreas: "Pancreatic islet",
+  Lungs: "Alveoli",
+  Heart: "Cardiac muscle",
+};
 
 type Props = Omit<
   Options,
@@ -63,7 +75,10 @@ type Props = Omit<
   | "body"
   | "imprint"
   | "preview"
-  | "nextOrgan"
+  | "nextStage"
+  | "firstPerson"
+  | "playing"
+  | "journeyTime"
   | "upcoming"
   | "movingOrgan"
 > & {
@@ -119,7 +134,12 @@ export function Body(props: Props) {
   const [tags, toggle] = useState(true);
   const [motion, setMotion] = useState<boolean | undefined>();
   const [seconds, seek] = useState<number | null>(null);
-  const [whole, setWhole] = useState(false);
+  const [camera, setCamera] = useState<"cinematic" | "first" | "whole">(
+    "cinematic",
+  );
+  const whole = camera === "whole";
+  const [detail, showTissue] = useState<Subject>();
+  const [map, showMap] = useState(true);
   const [minimal, hideHud] = useState(false);
   const { index, list, choose } = props.playlist;
   const [running, run] = useState(false);
@@ -213,8 +233,7 @@ export function Body(props: Props) {
     () => window.matchMedia("(prefers-reduced-motion: reduce)"),
     [],
   ).matches;
-  const hasMotion =
-    focus === "Heart" || focus === "Lungs" || focus === "Airways";
+  const hasMotion = !!focus;
   const animateOrgan = motion ?? !reduced;
   function switchTrack(i: number) {
     choose(i);
@@ -222,7 +241,7 @@ export function Body(props: Props) {
   }
   function exit() {
     hideHud(false);
-    setWhole(false);
+    setCamera("cinematic");
     run(false);
     seek(null);
     requestAnimationFrame(() => {
@@ -286,20 +305,26 @@ export function Body(props: Props) {
   useEffect(() => {
     if (!props.audio) return;
     if (!window.AudioContext) return;
-    const ambience = soundscape();
-    sound.current = ambience;
+    try {
+      sound.current = soundscape();
+    } catch {
+      // Restricted audio devices can still play the complete visual journey.
+      return;
+    }
     return () => {
-      ambience.close();
+      sound.current?.close();
       sound.current = null;
     };
   }, [props.audio]);
   useEffect(() => {
-    if (touring) sound.current?.cue(shot.stage.interior === "receptor");
-  }, [touring, shot.index, index]);
-  const blood = shot.stage.interior === "vessel";
-  useEffect(() => {
-    sound.current?.update(running, blood, hidden || (touring && !running));
-  }, [props.audio, running, blood, hidden, touring]);
+    sound.current?.sync(
+      touring ? shot : null,
+      seconds ?? 0,
+      running,
+      hidden,
+      camera,
+    );
+  });
   useEffect(() => {
     props.overlay(touring || expanded);
     return () => props.overlay(false);
@@ -318,6 +343,11 @@ export function Body(props: Props) {
         e.target instanceof HTMLSelectElement
       )
         return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === "1") setCamera("cinematic");
+      if (e.key === "2") setCamera("first");
+      if (e.key === "3") setCamera("whole");
+      if (e.key.toLowerCase() === "m") showMap((v) => !v);
       if (e.key.toLowerCase() === "h") hideHud((v) => !v);
       if (e.key === "ArrowRight") skip(1);
       if (e.key === "ArrowLeft") skip(-1);
@@ -350,6 +380,7 @@ export function Body(props: Props) {
         host.current!,
         (err) => message(err ?? ""),
         props.thumbs,
+        showTissue,
       );
     } catch {
       message("Enable WebGL 2 to view the 3D atlas.");
@@ -368,7 +399,10 @@ export function Body(props: Props) {
       imprint,
       shot: touring ? shot : null,
       body,
-      nextOrgan: touring && !body ? stages[shot.index + 1]?.organ : undefined,
+      nextStage: touring && !body ? stages[shot.index + 1] : undefined,
+      firstPerson: camera === "first",
+      journeyTime: seconds ?? 0,
+      playing: running && !hidden,
       upcoming: body
         ? undefined
         : stages.find(
@@ -388,13 +422,6 @@ export function Body(props: Props) {
     (body ? " wholeBody" : "") +
     (showDock ? " withDock" : "") +
     (minimal && touring ? " cinema" : "");
-  const tourFade =
-    shot.stage.interior === "passage" || shot.stage.site
-      ? Math.min(
-          1,
-          Math.abs(shot.progress - (shot.stage.site ? 0.4 : 0.25)) * 24,
-        )
-      : 1;
   const Icon = finished ? RotateCcw : running ? Pause : Play;
   return (
     <section className={stageClass} aria-label="Anatomy viewer">
@@ -403,26 +430,7 @@ export function Body(props: Props) {
         <i />
         <i />
       </div>
-      <div
-        className="scene"
-        ref={host}
-        style={
-          touring && !body && running && !reduced
-            ? {
-                opacity:
-                  0.25 +
-                  0.75 *
-                    Math.min(
-                      tourFade,
-                      shot.progress * 21,
-                      shot.index === stages.length - 1
-                        ? 1
-                        : (1 - shot.progress) * 21,
-                    ),
-              }
-            : undefined
-        }
-      >
+      <div className="scene" ref={host}>
         {status ? (
           <div className="status">{status}</div>
         ) : body ? (
@@ -781,10 +789,25 @@ export function Body(props: Props) {
               role="group"
               aria-label="Journey view"
             >
-              <button aria-pressed={!whole} onClick={() => setWhole(false)}>
-                <ScanSearch /> Close-up
+              <button
+                title="Cinematic (1)"
+                aria-pressed={camera === "cinematic"}
+                onClick={() => setCamera("cinematic")}
+              >
+                <Clapperboard /> Cinematic
               </button>
-              <button aria-pressed={whole} onClick={() => setWhole(true)}>
+              <button
+                title="First person (2) · Drag to look around"
+                aria-pressed={camera === "first"}
+                onClick={() => setCamera("first")}
+              >
+                <View /> First person
+              </button>
+              <button
+                title="Whole body (3)"
+                aria-pressed={whole}
+                onClick={() => setCamera("whole")}
+              >
                 <PersonStanding /> Whole body
               </button>
             </div>
@@ -815,7 +838,24 @@ export function Body(props: Props) {
             >
               {props.audio ? <Volume2 /> : <VolumeX />}
             </button>
+            <JourneySettings
+              map={map}
+              toggleMap={() => showMap(!map)}
+              stage={shot.stage}
+              speed={speed}
+              audio={props.audio}
+              unmute={props.toggleAudio}
+              playing={running && !hidden}
+            />
           </div>
+          {!minimal && !whole && map && (
+            <JourneyMap
+              cue={stageCue}
+              progress={shot.progress}
+              reduced={reduced}
+              open={() => setCamera("whole")}
+            />
+          )}
           <div
             className={"narration" + (caption.length > 200 ? " extended" : "")}
           >
@@ -838,6 +878,12 @@ export function Body(props: Props) {
                     String(shot.index + 1).padStart(2, "0") +
                     " / " +
                     String(stages.length).padStart(2, "0")}
+                {!body &&
+                  detail &&
+                  (shot.stage.organ === detail ||
+                    shot.stage.route === "Airways") && (
+                    <span className="tissueName">{tissueNames[detail]}</span>
+                  )}
                 {body && !body.pin && !shot.stage.declining && (
                   <span className="timelineOnly">
                     <i

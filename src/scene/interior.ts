@@ -23,10 +23,10 @@ const wallVertex = `
     float change=.0595*cos(k);
     #ifdef PASSAGE
       // A travelling constriction follows just behind the tablet.
-      float x=q.z+15.*t-1.65;
+      float x=q.z+15.*t-2.15;
       float contraction=exp(-x*x*.38);
-      bulge-=.33*contraction;
-      change+=.2508*x*contraction;
+      bulge-=.24*contraction;
+      change+=.1824*x*contraction;
     #endif
     q.xy*=1.+bulge;
     vec2 offset=centre(q.z), shear=slope(q.z);
@@ -47,7 +47,7 @@ const wallVertex = `
 const wallFragment = `
   varying vec3 p,v,wallNormal;
   varying float sky;
-  uniform vec3 hue;
+  uniform vec3 hue,beacon;
   uniform float t;
   ${noise}
   void main(){
@@ -87,7 +87,14 @@ const wallFragment = `
     c*=mix(vec3(1.),vec3(.53,.33,.56),veins);
     c+=vec3(.44,.047,.008)*glow*glow*clamp(.45+.55*dot(N,B),0.,1.);
     c+=(vec3(.97,.82,.76)*wet+vec3(.36,.13,.052)*rim*glow+vec3(.4,.62,.8)*film*.49)*(.15+.85*sky);
-    c+=vec3(.11,.078,.061)*edge*edge*sky;
+    // Light scattered through tissue follows the moving dose. The steep
+    // falloff keeps distant recesses dark, with cool grazing reflections.
+    vec3 delta=v+beacon;
+    float spill=3.2/(3.2+dot(delta,delta));
+    float wrap=clamp(.42+.58*dot(N,normalize(delta)),0.,1.);
+    c*=.54+.34*sky*sky;
+    c+=vec3(.82,.24,.09)*spill*spill*wrap*(.32+.68*sky);
+    c+=vec3(.055,.116,.193)*edge*edge*sky;
     #ifdef INTESTINE
       // Shade the mucosa under the canopy of villi.
       c*=vec3(.34,.14,.18);
@@ -99,7 +106,7 @@ const wallFragment = `
 
 // Filter leaky highlights with a mip pyramid. Two soft scales give a
 // continuous halo even on small screens, without a separate bloom chain.
-const lensFragment = `
+export const lensFragment = `
   uniform sampler2D frame,depth;
   uniform vec2 px;
   uniform float subject;
@@ -108,11 +115,15 @@ const lensFragment = `
   void main(){
     float z=texture2D(depth,st).x;
     float distanceToLens=.12/(1.-z*(1.-.12/60.));
-    float blur=clamp((abs(1.-subject/distanceToLens)-.07)*4.3,.32,10.);
-    float lod=max(0.,log2(blur*.53));
+    // A shallow focal plane with a softer far falloff. Scale to frame
+    // height so the same highlights stay legible on the lowest pixel tier.
+    float defocus=abs(1.-subject/distanceToLens);
+    // Suspended droplets are translucent and do not write depth.
+    float blur=z==1. ? .83 : clamp((defocus-.13)*clamp(.005/px.y,2.1,5.5),.25,10.);
+    float lod=max(0.,log2(blur*.84));
     vec3 color=textureLod(frame,st,lod).rgb;
     vec2 offset=vec2(1.,0.);
-    int samples=economy?3:8;
+    int samples=blur<.45 ? 0 : (economy || blur<1. ? 3:8);
     for(int i=0;i<samples;i++){
       offset=mat2(-.737,-.676,.676,-.737)*offset;
       vec2 r=offset*px*sqrt((float(i)+.5)/float(samples));
@@ -120,11 +131,11 @@ const lensFragment = `
     }
     color/=float(samples+1);
     vec3 halo=textureLod(frame,st,3.3).rgb*.65+textureLod(frame,st,4.6).rgb*.35;
-    color+=max(halo-.32,vec3(0.))*.22;
+    color+=max(halo-.31,vec3(0.))*.29;
     float vignette=smoothstep(.11,.73,length(st-.5));
-    color*=1.09-.88*vignette;
+    color*=1.08-.78*vignette;
     // Soft cool shadows keep the gold marker distinct in deep red tissue.
-    color+=vec3(.001,.004,.012)*(1.-smoothstep(.0,.28,color.r));
+    color+=vec3(.002,.008,.021)*(1.-smoothstep(.0,.29,color.r));
     // Filmic shoulder on the brightest wet surfaces.
     color=clamp((color*(2.51*color+.03))/(color*(2.43*color+.59)+.14),0.,1.);
     gl_FragColor=vec4(color,1.);
@@ -208,6 +219,7 @@ function lining(kind: Interior, shapes: JourneyShapes) {
           ),
         },
         t: { value: 0 },
+        beacon: { value: new T.Vector3() },
       },
       vertexShader: wallVertex,
       fragmentShader: wallFragment,
@@ -255,7 +267,7 @@ function erodeTablet(
 // rolling cell, even when the camera passes through the field.
 function membrane(
   material: T.MeshPhongMaterial,
-  variant: "ERYTHROCYTE" | "VILLUS" | "SPHERE" | "ADIPOSE",
+  variant: "ERYTHROCYTE" | "VILLUS" | "SPHERE" | "ADIPOSE" | "DROPLET",
   wave?: { value: number },
 ) {
   material.customProgramCacheKey = () => "membrane-" + variant;
@@ -304,6 +316,8 @@ function membrane(
         float ridges=noise3(localPos*vec3(18.,2.5,18.)+.7*patches);
         float cap=smoothstep(-.32,.68,localPos.y);
         diffuseColor.rgb*=mix(vec3(.27,.045,.09),vec3(1.1,1.04,.82),cap)*(.35+.8*ridges+.21*pores);
+        float lines=(1.-smoothstep(.008,.049,abs(ridges-.55)))*fine;
+        diffuseColor.rgb*=mix(vec3(1.),vec3(.88,.44,.56),lines);
         diffuseColor.rgb+=vec3(.13,.029,.018)*pow(cap,4.);
       #elif defined(ADIPOSE)
         float membrane=abs(noise3(localPos*2.4+patches*.45)-.5);
@@ -333,6 +347,20 @@ function membrane(
         outgoingLight=outgoingLight*.76+vec3(.087,.004,.007)*(.25+thin);
         outgoingLight+=sheen*mix(vec3(.31,.014,.019),vec3(1.2,.26,.092),rim);
         outgoingLight+=vec3(.30,.10,.12)*pow(max(side,0.),8.);
+      #elif defined(DROPLET)
+        // A reflected strip of cyan bends around the transparent rim.
+        float strip=pow(max(0.,dot(normal,vec3(.39,-.81,.41))),10.);
+        outgoingLight+=vec3(.025,.39,.92)*(sheen*1.9+strip);
+        outgoingLight+=vec3(.55,.97,1.)*pow(max(0.,-normal.y),10.);
+      #elif defined(VILLUS)
+        // Warm transmission at the tips, pearly reflections on the folds.
+        outgoingLight*=.74+.25*cap;
+        outgoingLight+=vec3(.17,.036,.012)*cap*sheen;
+        outgoingLight+=vec3(.14,.17,.23)*sheen*max(0.,normal.y+.32);
+      #elif defined(ADIPOSE)
+        outgoingLight*=.86;
+        outgoingLight+=vec3(.3,.155,.078)*sheen;
+        outgoingLight+=vec3(.22,.29,.38)*pow(max(0.,normal.y),12.);
       #else
         outgoingLight+=vec3(.13,.072,.058)*sheen;
       #endif
@@ -368,8 +396,7 @@ function villusGeometry() {
   smoothSeam(geometry, profile.length, 1, 12 * profile.length);
   return geometry;
 }
-function sequence() {
-  let state = 13579;
+function sequence(state = 13579) {
   return () => (state = (state * 16807) % 2147483647) / 2147483647;
 }
 
@@ -377,6 +404,7 @@ export function createInterior(
   renderer: T.WebGLRenderer,
   assets: JourneyAssets,
 ) {
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const quality = new JourneyQuality(renderer.domElement.clientWidth <= 760);
   let activeShapes: JourneyShapes | undefined;
   let pool: ReturnType<typeof gastricFluid> | undefined;
@@ -457,6 +485,11 @@ export function createInterior(
   scene.add(fragments);
   const dummy = new T.Object3D();
   const count = 720;
+  const doseCount = 420;
+  const mistEnd = doseCount + 65;
+  // The leading motes share the existing point buffer. Analytic spherical
+  // highlights make them legible up close without a new mesh or draw call.
+  const tracers = 14;
   const points = new T.BufferGeometry();
   const particles = new T.BufferAttribute(new Float32Array(count * 3), 3);
   points.setAttribute("position", particles);
@@ -465,29 +498,61 @@ export function createInterior(
       resolution: { value: 1 },
       amount: { value: 1 },
       cool: { value: 0 },
+      riding: { value: 0 },
     },
     vertexShader: `
-      uniform float resolution,amount;
-      varying float alpha;
+      uniform float resolution,amount,riding;
+      varying float alpha,marker;
       void main(){
         vec4 mv=modelViewMatrix*vec4(position,1.);
         float k=fract(float(gl_VertexID)*.618);
-        alpha=(.22+.78*k)*smoothstep(0.,.36,-mv.z)*(1.-smoothstep(10.,24.,-mv.z));
-        if(gl_VertexID<420) alpha*=amount;
-        else alpha*=.43;
-        gl_PointSize=clamp(resolution*(.014+.045*k*k)/max(.2,-mv.z),1.25,85.);
+        marker=gl_VertexID<${tracers}?1.:0.;
+        float fade=smoothstep(.12,.59,-mv.z)*(1.-smoothstep(10.,24.,-mv.z));
+        alpha=(gl_VertexID<${doseCount}?amount:.37)*fade*mix(.22+.78*k,1.,marker);
+        float diameter=mix(.012+.04*k*k,.13+.26*k,marker);
+        if(riding>0. && gl_VertexID>=${doseCount} && gl_VertexID<${mistEnd}){
+          marker=2.;
+          diameter=.025+.098*k*k;
+          alpha=riding*fade*(1.-smoothstep(5.,7.5,-mv.z));
+        }
+        gl_PointSize=clamp(resolution*diameter/max(.2,-mv.z),1.25,85.+marker*14.);
         gl_Position=projectionMatrix*mv;
       }`,
     fragmentShader: `
-      varying float alpha;
+      varying float alpha,marker;
       uniform float cool;
       void main(){
-        float d=length(gl_PointCoord-.5)*2.;
-        vec3 c=mix(vec3(1.,.38,.034),vec3(.08,.78,1.),cool);
-        float core=1.-smoothstep(.08,.42,d);
-        gl_FragColor=vec4(c*(.63+core*1.24)+vec3(1.,.82,.45)*core,alpha*(1.-smoothstep(.12,1.,d)));
+        vec2 uv=gl_PointCoord*2.-1.;
+        float d=length(uv);
+        vec3 amber=vec3(1.,.38,.034);
+        vec3 c=mix(amber,vec3(.08,.78,1.),cool);
+        if(marker>1.5){
+          // Transparent droplets catch a curved strip of light at the rim.
+          float rim=1.-smoothstep(.03,.24,abs(d-.75));
+          float spot=1.-smoothstep(.04,.29,length(uv+vec2(.37,.46)));
+          float light=rim*(.14-.09*uv.x)+spot*.8;
+          gl_FragColor=vec4(vec3(.95,.93,.87)*light,.22*(1.-smoothstep(.6,.9,d)))*alpha;
+        }else if(marker>.5){
+          vec2 xy=uv*2.6;
+          float r2=dot(xy,xy);
+          vec3 N=vec3(xy,sqrt(max(0.,1.-r2)));
+          float rim=1.-N.z;
+          float sheen=pow(clamp(dot(N,vec3(-.44,-.52,.73)),0.,1.),25.);
+          vec3 body=amber*(.25+.18*N.z+.41*N.y)+vec3(.91,.52,.11)*rim;
+          body+=vec3(2.5,2.4,2.3)*sheen;
+          float core=1.-smoothstep(.78,1.,r2);
+          vec3 glow=amber*.48*max(0.,1.-d)*max(0.,1.-d);
+          gl_FragColor=vec4(body*core+glow,core*.96)*alpha;
+        }else{
+          float core=1.-smoothstep(.08,.42,d);
+          vec3 spark=c*(.63+core*1.24)+vec3(1.,.82,.45)*core;
+          gl_FragColor=vec4(spark*alpha*(1.-smoothstep(.12,1.,d)),0.);
+        }
       }`,
-    blending: T.AdditiveBlending,
+    // Premultiplied cores pass smoothly into additive, transparent halos.
+    blending: T.CustomBlending,
+    blendSrc: T.OneFactor,
+    blendDst: T.OneMinusSrcAlphaFactor,
     transparent: true,
     depthWrite: false,
   });
@@ -504,13 +569,13 @@ export function createInterior(
   let currentImprint = "";
   function setup(
     next: Interior,
-    drug: Drug,
+    form: ReturnType<typeof oralForm>,
     imprint: string,
     shapes: JourneyShapes,
   ) {
     activeShapes = shapes;
     kind = next;
-    currentForm = oralForm(drug);
+    currentForm = form;
     currentImprint = imprint;
     disposeTree(chamber);
     chamber.clear();
@@ -595,9 +660,10 @@ export function createInterior(
             specular: fluid ? 0xb8faff : 0xaa645b,
             shininess: 31,
             transparent: fluid,
-            opacity: fluid ? 0.28 : 1,
+            depthWrite: !fluid,
+            opacity: fluid ? 0.36 : 1,
           }),
-          kind === "villi" ? "VILLUS" : depot ? "ADIPOSE" : "SPHERE",
+          kind === "villi" ? "VILLUS" : depot ? "ADIPOSE" : "DROPLET",
           wave,
         ),
         kind === "villi" ? (quality.economy ? 1200 : 2020) : fluid ? 190 : 355,
@@ -640,7 +706,7 @@ export function createInterior(
           );
         } else
           dummy.scale.setScalar(
-            fluid ? 0.02 + size ** 4 * 0.53 : 0.68 + size * 0.76,
+            fluid ? 0.04 + size ** 3 * 0.73 : 0.68 + size * 0.76,
           );
         dummy.updateMatrix();
         cluster.setMatrixAt(i, dummy.matrix);
@@ -650,25 +716,34 @@ export function createInterior(
     }
   }
   const size = new T.Vector2(),
-    focus = new T.Vector3();
+    focus = new T.Vector3(),
+    tangent = new T.Vector3(),
+    seat = new T.Vector3(),
+    up = new T.Vector3();
   function render(
     next: Interior,
     t: number,
     drug: Drug,
     imprint: string,
     look: T.Vector2,
+    firstPerson = false,
+    tissueOnly = false,
   ) {
     const shapes = assets.get(next);
     quality.sample(performance.now(), t);
     lens.uniforms.economy.value = quality.economy;
     // Two tracks can share a chapter while showing different specimens.
+    // A downstream effect (e.g. a change in gastric activity) is not an
+    // administration event. Avoid even building an oral specimen for it.
     const oral = next === "passage" || next === "gastric";
+    const form = oral && !tissueOnly ? oralForm(drug) : "particles";
     if (
       kind !== next ||
       activeShapes !== shapes ||
-      (oral && (currentForm !== oralForm(drug) || currentImprint !== imprint))
+      currentForm !== form ||
+      (form !== "particles" && currentImprint !== imprint)
     )
-      setup(next, drug, imprint, shapes);
+      setup(next, form, imprint, shapes);
     renderer.getDrawingBufferSize(size);
     const scale = Math.min(1, Math.sqrt(quality.pixels / (size.x * size.y)));
     const w = Math.max(1, Math.floor(size.x * scale)),
@@ -678,10 +753,19 @@ export function createInterior(
     const z = 5 - t * 15;
     const fluid = next === "suspension";
     camera.aspect = w / h;
-    camera.fov = 60 + Math.max(0, 1 - camera.aspect) * 30;
+    const steady = reducedMotion.matches;
+    const portrait = Math.max(0, 1 - camera.aspect);
+    const wide = camera.aspect > 1.3;
+    camera.fov = firstPerson ? 78 + portrait * 39 : 60 + portrait * 30;
     camera.updateProjectionMatrix();
     if (next === "receptor" && binding) {
-      lens.uniforms.subject.value = binding.tick(camera, t, look);
+      lens.uniforms.subject.value = binding.tick(
+        camera,
+        t,
+        look,
+        firstPerson,
+        steady,
+      );
       renderer.setRenderTarget(target);
       renderer.render(binding.scene, camera);
       renderer.setRenderTarget(null);
@@ -693,46 +777,101 @@ export function createInterior(
     const brush =
       next === "villi" ? T.MathUtils.smootherstep(t, 0.18, 0.83) : 0;
     const chase = gastric ? T.MathUtils.smootherstep(t, 0.2, 0.74) : 0;
-    camera.position.set(
-      bend(z) + brush * 0.64,
-      gastric
-        ? 0.46 + 0.24 * Math.sin(5 * t)
-        : rise(z) + 0.17 * Math.sin(t * 9) - brush * 1.41,
-      z,
-    );
     const front = z - 5 + 1.3 * chase + brush * 1.9;
     const x = bend(front) + brush * 0.42,
       y = gastric ? -0.28 - 0.45 * chase : rise(front) - brush * 2.26;
-    camera.lookAt(
-      x - (w > h * 1.3 ? 0.65 : 0),
-      y - (w < h ? 0.78 : 0.3),
-      front,
-    );
-    camera.rotateZ((0.09 + brush * 0.13) * Math.sin(t * 6));
-    camera.rotateY(look.x * 0.45);
-    camera.rotateX(look.y * 0.58);
-    if (wall) wall.material.uniforms.t.value = t;
-    if (pool) pool.material.uniforms.t.value = t;
-    foam?.tick(t);
     const breaking =
-      next === "gastric" &&
-      (!drug.selection || peptideName(drug) === "Semaglutide") &&
-      oralForm(drug) === "tablet";
+      gastric &&
+      form === "tablet" &&
+      (!drug.selection || peptideName(drug) === "Semaglutide");
     const release = breaking ? T.MathUtils.smoothstep(t, 0.17, 0.91) : 0;
     erosion.value = release;
     const tabletY = y + Math.sin(t * 6) * (gastric ? 0.085 : 0.26);
+    // Keep the specimen on the same path in both shots. In the close view
+    // we skim the fluid beside a tablet, then ride within the particle cloud.
+    // The lens stays inside the unobstructed core of the blood vessel.
+    const sweep = steady ? 0 : Math.sin(6.2 * t - 0.44);
+    const lift = steady ? 0 : Math.sin(8.5 * t);
+    const gap = firstPerson ? 1.87 + 0.23 * lift : z - front + 0.31 * sweep;
+    const depth = front + gap;
+    const drift = next === "vessel" || next === "passage" ? 0.16 : 0.54;
+    const offset = drift * sweep + (firstPerson ? 0 : 0.64 * brush);
+    camera.position.set(
+      bend(depth) + offset,
+      gastric
+        ? firstPerson
+          ? -0.27 + 0.21 * lift
+          : 0.52 + 0.33 * lift
+        : rise(depth) + 0.17 * lift - brush * (firstPerson ? 1.68 : 1.41),
+      depth,
+    );
+    focus.set(x, pill ? tabletY : y, front);
+    const riding =
+      firstPerson && pill
+        ? 1 - T.MathUtils.smootherstep(release, 0.25, 0.88)
+        : 0;
     if (pill) {
+      pill.visible = release < 0.996;
       pill.position.set(x, tabletY, front);
-      pill.quaternion.copy(camera.quaternion);
-      pill.rotateZ(0.43 + Math.sin(t * 5) * (gastric ? 0.29 : 0.51));
-      pill.rotateY(0.54 * Math.cos(t * 6));
-      pill.rotateX(-0.24 + Math.sin(t * 5) * 0.59);
+      const size = Math.min(1.14, 0.93 * camera.aspect + 0.22);
       pill.scale.setScalar(
-        Math.min(1.14, 0.93 * camera.aspect + 0.22) *
+        size *
           (1 - 0.32 * release - 0.68 * T.MathUtils.smoothstep(release, 0.7, 1)),
       );
-      pill.visible = release < 0.996;
+      if (firstPerson) {
+        // Look down the rail from just above the leading edge, independently
+        // of the head turn. As the tablet breaks up, glide into the plume.
+        const ahead = front - 3.1;
+        tangent
+          .set(bend(ahead) - x, gastric ? -0.46 : rise(ahead) - y - 0.36, -3.1)
+          .normalize();
+        up.set(0, 1, 0).addScaledVector(tangent, -tangent.y).normalize();
+        seat.copy(pill.position).sub(tangent);
+        pill.lookAt(seat);
+        pill.rotateZ(0.11 + 0.043 * sweep);
+        pill.rotateY(0.1 + 0.052 * lift);
+        pill.rotateX(-0.14 + 0.038 * lift);
+        seat
+          .copy(pill.position)
+          .addScaledVector(tangent, -0.56 * size)
+          .addScaledVector(up, (1.27 + 0.28 * portrait + 0.042 * lift) * size);
+        camera.position.lerp(seat, riding);
+        // Let the eye leave the surface before refocusing on the particles,
+        // so the remaining core slips below the frame as it dissolves.
+        const gaze = 1 - T.MathUtils.smootherstep(release, 0.56, 0.98);
+        focus.lerp(seat.addScaledVector(tangent, 3.7), gaze);
+        const clearance = (steady ? 0 : 1.9) * riding * (1 - riding);
+        camera.position.addScaledVector(up, clearance);
+        focus.addScaledVector(up, clearance);
+      } else {
+        // Follow the tangent independently of camera drags.
+        pill.lookAt(
+          bend(front + 4),
+          gastric ? 0.46 : rise(front + 4),
+          front + 4,
+        );
+        pill.rotateZ(0.43 + Math.sin(t * 5) * (gastric ? 0.29 : 0.51));
+        pill.rotateY(0.54 * Math.cos(t * 6));
+        pill.rotateX(-0.24 + Math.sin(t * 5) * 0.59);
+      }
     }
+    camera.lookAt(focus);
+    // Leave room for captions in the tracking shot and look straight
+    // ahead when riding the dose.
+    const yaw = wide ? (firstPerson ? 0.27 : 0.16) : 0;
+    const pitch = w < h ? (firstPerson ? -0.28 : -0.21) : -0.075;
+    camera.rotateY(yaw * (1 - riding) + look.x * 0.45);
+    camera.rotateX(pitch * (1 - riding) + look.y * 0.58);
+    camera.rotateZ((firstPerson ? 0.08 : 0.06 + 0.09 * brush) * sweep);
+    camera.updateMatrixWorld();
+    focus.applyMatrix4(camera.matrixWorldInverse);
+    lens.uniforms.subject.value = T.MathUtils.lerp(-focus.z, 2.45, riding);
+    if (wall) {
+      wall.material.uniforms.t.value = t;
+      wall.material.uniforms.beacon.value.copy(focus);
+    }
+    if (pool) pool.material.uniforms.t.value = t;
+    foam?.tick(t);
     source.position.set(x + 1, y - 1.4, front + 1.3);
     source.color.set(fluid ? 0x1bcfff : 0xffb05a);
     source.intensity = pill
@@ -752,9 +891,6 @@ export function createInterior(
           : 42;
     back.position.set(bend(z - 9), rise(z - 9), z - 9);
     back.color.set(fluid ? 0x22eeff : next === "vessel" ? 0xff9956 : 0xff743e);
-    lens.uniforms.subject.value = camera.position.distanceTo(
-      focus.set(x, y, front),
-    );
     const rand = sequence();
     fragments.visible = release > 0 && release < 1;
     if (fragments.visible) {
@@ -827,12 +963,62 @@ export function createInterior(
       }
       whites.instanceMatrix.needsUpdate = true;
     }
-    const scatterRandom = sequence();
-    for (let i = 0; i < count; i++) {
+    // The camera can fly almost inside this stream. Keep the leading
+    // motes near the focal plane while the rest fan out along the rail.
+    // Their positions depend only on chapter progress, including on seek.
+    const declining = fluid && peptideName(drug);
+    const visibleCount = tissueOnly
+      ? 0
+      : declining
+        ? Math.round(count * (1 - 0.88 * t))
+        : count;
+    const amount = pill
+      ? T.MathUtils.smoothstep(release, 0.14, 0.79)
+      : declining
+        ? 1 - 0.8 * t
+        : 1;
+    // Draw only background specks before the tablet releases particles.
+    const start = amount === 0 ? doseCount : 0;
+    const spread = pill ? release : 1;
+    const spin = fluid
+      ? -1.4
+      : next === "vessel"
+        ? 1.9
+        : next === "villi"
+          ? 3.8
+          : 0;
+    for (let i = start; i < Math.min(tracers, visibleCount); i++) {
+      const phase = i * 2.4 + t * (2.3 + 0.13 * i) + spin;
+      const r = (0.09 + 0.063 * i) * spread;
+      const depth = front + r * 1.2 * Math.sin(i * 7.3 + t * 3.3 + spin);
+      particles.setXYZ(
+        i,
+        x + (bend(depth) - bend(front)) + r * Math.cos(phase),
+        (pill ? tabletY : y) + r * Math.sin(phase),
+        depth,
+      );
+    }
+    // Independent seeds keep the ambient specks continuous on release.
+    const doseRandom = sequence();
+    const ambientRandom = sequence(4981);
+    for (let i = Math.max(start, tracers); i < visibleCount; i++) {
+      const scatterRandom = i < doseCount ? doseRandom : ambientRandom;
       const a = scatterRandom() * Math.PI * 2 + t * (2 + 0.65 * Math.sin(i));
       let r = scatterRandom() * 3.8;
       let depth = z - ((scatterRandom() * 24 + t * 17) % 24);
-      if (i < 420) {
+      if (riding && i >= doseCount && i < mistEnd) {
+        // Close droplets pass the lens before wrapping out of view behind it.
+        depth = front + 2 - ((i * 6.18 + 13 * t) % 10);
+        const radius = 0.53 + r * 0.31;
+        particles.setXYZ(
+          i,
+          bend(depth) + radius * Math.cos(a),
+          (gastric ? 0.8 : rise(depth) + 0.62) + radius * Math.sin(a),
+          depth,
+        );
+        continue;
+      }
+      if (i < doseCount) {
         if (
           pill ||
           fluid ||
@@ -883,14 +1069,14 @@ export function createInterior(
         depth,
       );
     }
-    particles.needsUpdate = true;
-    sparkle.uniforms.resolution.value = h;
-    sparkle.uniforms.amount.value = pill ? Math.min(1, release * 2) : 1;
-    points.setDrawRange(
-      0,
-      fluid && peptideName(drug) ? Math.round(count * (1 - 0.88 * t)) : count,
-    );
-    sparkle.uniforms.cool.value = fluid ? 0.35 : 0;
+    sparks.visible = visibleCount > 0;
+    particles.needsUpdate = sparks.visible;
+    sparkle.uniforms.resolution.value =
+      h * (firstPerson ? 0.82 : 1) * (1 - 0.4 * portrait);
+    sparkle.uniforms.amount.value = amount;
+    sparkle.uniforms.riding.value = riding;
+    points.setDrawRange(start, visibleCount - start);
+    sparkle.uniforms.cool.value = fluid ? 0.68 : 0;
     renderer.setRenderTarget(target);
     renderer.render(scene, camera);
     renderer.setRenderTarget(null);
@@ -898,6 +1084,9 @@ export function createInterior(
   }
   return {
     render,
+    suspend() {
+      target.setSize(1, 1);
+    },
     dispose() {
       if (binding) disposeTree(binding.scene);
       target.dispose();

@@ -13,10 +13,14 @@ import {
   tissue,
   boneMaterial,
 } from "./materials";
+import { cameraCut, createContinuity, tissueSet } from "./continuity";
+import { createMicro } from "./micro";
+import { microKind, type Subject } from "./microShot";
 import { createInterior } from "./interior";
 import { JourneyAssets } from "./journeyAssets";
 import { visor } from "./visor";
-import { AtlasOrbit, AtlasOutline, chestMotion } from "./motion";
+import { AtlasOrbit, AtlasOutline, livingMotion } from "./motion";
+import { route, airway, regionPoint } from "./routes";
 import { markersByRoute, type BodyCue } from "./bodyJourney";
 
 export const modes = ["Anatomy", "X-ray", "Surface"] as const;
@@ -36,7 +40,10 @@ export type Options = {
   focus: AtlasPart | null;
   movingOrgan: boolean;
   select: (part: AtlasPart | null) => void;
-  nextOrgan?: AtlasPart;
+  nextStage?: Shot["stage"];
+  firstPerson: boolean;
+  journeyTime: number;
+  playing: boolean;
   level: number;
   active: boolean;
   oral: boolean;
@@ -49,6 +56,7 @@ export function createScene(
   host: HTMLDivElement,
   onLoad: (error?: string) => void,
   thumbs: (data: Record<string, string>) => void,
+  onTissue: (subject?: Subject) => void,
 ) {
   const renderer = new T.WebGLRenderer({
     alpha: true,
@@ -171,6 +179,8 @@ export function createScene(
   }
   const resize = new ResizeObserver(redraw);
   const assets = new JourneyAssets(redraw);
+  const continuity = createContinuity(renderer);
+  const micro = createMicro(renderer, redraw);
   resize.observe(host);
   const head = new T.Vector3();
   const outline = new AtlasOutline();
@@ -179,17 +189,8 @@ export function createScene(
   function approach(shot: Shot | null) {
     return shot?.stage.interior === "passage" && shot.progress < 0.25;
   }
-  const siteAnchor = (region: Region): [number, number, number] => {
-    const female = options.profile.sex === "Female";
-    switch (region) {
-      case "Upper arm":
-        return female ? [0.256, 1.264, -0.015] : [0.225, 1.264, -0.024];
-      case "Abdomen":
-        return [-0.067, 1.052, female ? 0.105 : 0.088];
-      case "Thigh":
-        return [female ? 0.132 : 0.105, 0.657, 0.067];
-    }
-  };
+  const siteAnchor = (region: Region) =>
+    regionPoint(region, options.profile.sex === "Female");
   const pulse = new T.Mesh(
     new T.PlaneGeometry(1, 1),
     new T.ShaderMaterial({
@@ -218,7 +219,7 @@ export function createScene(
   scene.add(pulse);
   let isolated = 0,
     fromIsolation = 0;
-  function prepare() {
+  function prepare(approachProgress?: number) {
     const { mode, profile, sites, body } = options;
     const shot = body ? null : options.shot;
     const focus = body ? null : shot ? shot.stage.organ : options.focus;
@@ -414,6 +415,18 @@ export function createScene(
         ((profile.sex === "Female" ? 1.13 : 0.92) * width) / ratio,
       );
     const entering = approach(shot);
+    if (shot && !region && !entering && !reduced.matches) {
+      if (approachProgress !== undefined) {
+        const push = T.MathUtils.smootherstep(approachProgress, 0.18, 1);
+        view *= 1 - 0.43 * push;
+        anatomy.rotation.y += 0.32 * push;
+      } else if (options.firstPerson) {
+        // Route-only landmarks keep their real location. Steer toward
+        // the marker without inventing an interior for that product.
+        view *= 0.54 - 0.23 * sweep;
+        anatomy.rotation.y += 0.3 - 0.29 * sweep;
+      }
+    }
     if (region) {
       const t = progress / 0.4;
       const push = T.MathUtils.smootherstep(t, 0.08, 1);
@@ -596,23 +609,6 @@ export function createScene(
       el.style.setProperty("--y", -dy + "px");
     }
   }
-  const route = new T.CatmullRomCurve3([
-    new T.Vector3(0, 1.537, 0.092),
-    new T.Vector3(0, 1.49, -0.005),
-    new T.Vector3(0, 1.33, -0.012),
-    new T.Vector3(0.008, 1.21, 0.01),
-    new T.Vector3(0.063, 1.16, 0.057),
-    new T.Vector3(0.052, 1.142, 0.072),
-    new T.Vector3(-0.014, 1.113, 0.068),
-    new T.Vector3(-0.035, 1.09, 0.046),
-    new T.Vector3(0.018, 1.04, 0.053),
-  ]);
-  const airway = new T.CatmullRomCurve3([
-    new T.Vector3(0, 1.537, 0.092),
-    new T.Vector3(0, 1.49, 0.0),
-    new T.Vector3(0, 1.37, 0.02),
-    new T.Vector3(0.055, 1.32, 0.02),
-  ]);
   const track = new T.Group();
   for (const [radius, opacity] of [
     [0.00165, 0.98],
@@ -690,6 +686,7 @@ export function createScene(
   }
 
   let chestTime = 0;
+  let detail: Subject | undefined;
   function animate(now: number) {
     frame = 0;
     if (isDead || !ready) return;
@@ -713,8 +710,23 @@ export function createScene(
       redraw();
     last = frame ? now : 0;
     const entering = approach(shot);
-    const dive = shot?.stage.site && shot.progress < 0.4;
-    const inside = !body && !!shot?.stage.interior && !entering && !dive;
+    const tissue = tissueSet(shot?.stage.organ);
+    const world = shot && !body ? microKind(shot.stage) : undefined;
+    const cut =
+      shot && !body
+        ? cameraCut(shot, !!world || !!tissue, options.firstPerson)
+        : undefined;
+    const inside = cut && !cut.outside && (shot?.stage.interior ?? tissue);
+    function finish(tissue?: Subject) {
+      if (detail !== tissue) {
+        detail = tissue;
+        onTissue(detail);
+      }
+      if (shot && cut && options.playing && !reduced.matches) {
+        const more = cut.outside || options.nextStage;
+        continuity.draw(options.journeyTime, more ? cut.remaining : Infinity);
+      } else continuity.reset();
+    }
     quality.sample(
       now,
       !inside &&
@@ -737,19 +749,35 @@ export function createScene(
       renderer.setDrawingBufferSize(w, h, ratio);
     }
     sparkle.uniforms.resolution.value = ratio * (body ? 0.54 : 1);
-    if (inside && shot?.stage.interior) {
+    if (!inside) interior?.suspend();
+    if (
+      world &&
+      cut &&
+      !cut.outside &&
+      micro.render(
+        world,
+        cut.progress,
+        look,
+        options.firstPerson,
+        quality.economy,
+      )
+    ) {
+      finish(world);
+      return;
+    }
+    micro.suspend();
+    if (cut && inside) {
       interior ??= createInterior(renderer, assets);
       interior.render(
-        shot.stage.interior,
-        shot.stage.interior === "passage"
-          ? (shot.progress - 0.25) / 0.75
-          : shot.stage.site
-            ? (shot.progress - 0.4) / 0.6
-            : shot.progress,
+        inside,
+        cut.progress,
         options.drug,
         options.imprint,
         look,
+        options.firstPerson,
+        !!tissue,
       );
+      finish();
       return;
     }
     // No extra animation loop. Freeze with the camera, and make a seek to
@@ -762,18 +790,18 @@ export function createScene(
           (spinning || options.active || moving)))
     )
       chestTime += dt / 1000;
-    chestMotion(
-      parts.Heart,
-      parts.Lungs,
-      parts.Airways,
+    livingMotion(
+      parts,
+      shell,
+      skeleton,
       reduced.matches && !options.focus && !options.movingOrgan
         ? 0
         : shot
-          ? shot.progress * shot.stage.seconds
+          ? options.journeyTime
           : chestTime,
     );
     if (body?.pin && shot) locatePin(shot, body.pin);
-    prepare();
+    prepare(cut?.outside && (tissue || world) ? cut.progress : undefined);
     const kind = shot?.stage.route ?? options.directory;
     const digestive = kind ? kind === "Digestive tract" : options.oral;
     track.visible =
@@ -895,8 +923,10 @@ export function createScene(
       points.attributes.position.needsUpdate = true;
     }
     renderer.render(scene, camera);
+    finish();
   }
   function portraits() {
+    livingMotion(parts, shell, skeleton, 0);
     const captures = illustrations(renderer);
     const stage = new T.Scene();
     stage.add(light.clone(), edge.clone(), new T.AmbientLight(0xffeeee, 1.6));
@@ -1070,8 +1100,28 @@ export function createScene(
         void assets.warm(chapter);
       if (next.upcoming && next.upcoming !== previous?.upcoming)
         void assets.warm(next.upcoming);
-      if (next.nextOrgan && previous?.nextOrgan !== next.nextOrgan)
-        atlas.warm(next.nextOrgan);
+      if (next.nextStage && previous?.nextStage !== next.nextStage) {
+        const organ = next.nextStage.organ;
+        if (organ) atlas.warm(organ);
+        micro.warm(microKind(next.nextStage));
+        const set = tissueSet(organ);
+        if (set) void assets.warm(set);
+      }
+      if (
+        next.shot &&
+        !next.body &&
+        (previous?.shot?.stage !== next.shot.stage || previous?.body)
+      ) {
+        micro.warm(microKind(next.shot.stage));
+        const set = tissueSet(next.shot.stage.organ);
+        if (set) void assets.warm(set);
+      }
+      if (
+        previous?.firstPerson !== next.firstPerson ||
+        previous?.drug !== next.drug ||
+        !next.playing
+      )
+        continuity.reset();
       if (previous?.shot?.stage !== next.shot?.stage) look.set(0, 0);
       if (
         previous &&
@@ -1081,6 +1131,7 @@ export function createScene(
       )
         reset();
       if (previous?.shot && !next.shot) {
+        continuity.release();
         bodyOrbit = new AtlasOrbit();
         interior?.dispose();
         interior = undefined;
@@ -1117,6 +1168,8 @@ export function createScene(
       disposeTree(bead);
       disposeTree(track);
       interior?.dispose();
+      micro.dispose();
+      continuity.dispose();
       renderer.dispose();
       canvas.remove();
     },

@@ -298,7 +298,13 @@ export function bindingScene(compact: boolean, shapes: JourneyShapes) {
   );
 
   const target = new T.Vector3();
-  function tick(camera: T.PerspectiveCamera, t: number, look: T.Vector2) {
+  function tick(
+    camera: T.PerspectiveCamera,
+    t: number,
+    look: T.Vector2,
+    firstPerson: boolean,
+    steady: boolean,
+  ) {
     const bind = T.MathUtils.smootherstep(t, 0.05, 0.65);
     const pulse = T.MathUtils.clamp((t - 0.58) / 0.42, 0, 1);
     ligand.position.set(
@@ -313,12 +319,29 @@ export function bindingScene(compact: boolean, shapes: JourneyShapes) {
     binding.scale.setScalar(1 - 0.052 * Math.sin(pulse * Math.PI));
     signal.value.set(1 + pulse * 5, Math.sin(pulse * Math.PI));
     dust.rotation.y = t * 0.32;
-    const a = -0.76 + 1.46 * t + look.x;
+    if (firstPerson) {
+      // Descend beside the ligand, then level out over the membrane as
+      // the binding pocket closes. The gold ligand remains just ahead.
+      const distance = (2.74 - 0.64 * bind) * (camera.aspect < 0.8 ? 1.37 : 1);
+      target.copy(ligand.position);
+      target.y += 0.74 * bind;
+      const side = steady ? -0.5 : -0.92 + t * 0.83;
+      camera.position.set(
+        target.x + Math.sin(side) * distance,
+        target.y + 0.75 + 2.3 * (1 - bind),
+        target.z + Math.cos(side) * distance,
+      );
+      camera.lookAt(target);
+      camera.rotateY((camera.aspect > 1.1 ? 0.27 : 0) + look.x * 0.45);
+      camera.rotateX((camera.aspect <= 1.1 ? -0.26 : -0.08) + look.y * 0.58);
+      return camera.position.distanceTo(target) - 0.22;
+    }
+    const a = (steady ? 0 : -0.76 + 1.46 * t) + look.x;
     const d = (6.1 - 2.46 * bind) * (camera.aspect < 0.8 ? 1.23 : 1);
     const y = 1.44 + (1 - bind) * 1.04;
     camera.position.set(
       Math.sin(a) * d,
-      y + 1.8 + 0.45 * Math.cos(t * 7) + look.y * d,
+      y + 1.8 + (steady ? 0 : 0.45 * Math.cos(t * 7)) + look.y * d,
       Math.cos(a) * d,
     );
     target.set(0, y, 0);
@@ -327,7 +350,7 @@ export function bindingScene(compact: boolean, shapes: JourneyShapes) {
     camera.rotateX(
       (camera.aspect <= 1.1 ? -0.25 : -0.076) * (0.64 + 0.36 * bind),
     );
-    camera.rotateZ(0.07 * Math.sin(6 * t));
+    if (!steady) camera.rotateZ(0.07 * Math.sin(6 * t));
     // Keep both the approaching ligand and its binding pocket sharp.
     return camera.position.distanceTo(target) - 0.58 * (1 - bind);
   }

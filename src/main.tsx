@@ -1719,14 +1719,17 @@ function App() {
               </p>
               <h3>Explore time</h3>
               <p>
-                Choose Follow dose to travel with a medication. Switch between
-                Close-up and Whole body at any time. Drag the body to rotate it
-                and pinch or scroll to zoom. Timeline-only stages have no
-                specific location to highlight. Select a stage or use the arrows
-                to change stages, H to hide or show controls and Escape to
-                leave. Switch medications at the top or let the journeys play in
-                order. Each plays separately. The simulation cannot predict
-                combined effects. Gold particles mark the route. Journey time is
+                Choose Follow dose to travel with a medication. Use 1 for
+                Cinematic, 2 for First person and 3 for Whole body. Drag to look
+                around. Tap the body map to explore a location or press M to
+                toggle it. Journey settings also offer spoken introductions and
+                haptics on supported devices. Drag the body to rotate it and
+                pinch or scroll to zoom. Timeline-only stages have no specific
+                location to highlight. Select a stage or use the arrows to
+                change stages, H to hide or show controls and Escape to leave.
+                Switch medications at the top or let the journeys play in order.
+                Each plays separately. The simulation cannot predict combined
+                effects. Gold particles mark the route. Journey time is
                 independent of the model clock. If reduced motion is enabled,
                 press Play to begin.
               </p>

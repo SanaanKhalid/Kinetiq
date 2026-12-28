@@ -1,4 +1,12 @@
-import { MathUtils, Matrix4, Vector3, type Mesh } from "three";
+import {
+  MathUtils,
+  Matrix4,
+  Vector3,
+  Vector4,
+  type BufferGeometry,
+  type Mesh,
+  type ShaderMaterial,
+} from "three";
 
 const heartBase = new Vector3(0.017, 1.335, 0.023);
 const home = -0.42;
@@ -12,12 +20,14 @@ export function chestMotion(
   lungs: Mesh,
   airways: Mesh,
   seconds: number,
+  signal?: Vector4,
 ) {
   const phase = (seconds * 1.2) % 1;
   const beat =
     MathUtils.smootherstep(phase, 0.06, 0.31) *
     (1 - MathUtils.smootherstep(phase, 0.33, 0.82));
   const breath = 0.5 - 0.5 * Math.cos((seconds * Math.PI) / 2.2);
+  signal?.set(phase, beat, breath, seconds);
 
   heart.scale.set(1 - 0.078 * beat, 1 - 0.055 * beat, 1 - 0.065 * beat);
   // A small twist follows the initial squeeze. Keep the entire mesh,
@@ -33,6 +43,31 @@ export function chestMotion(
   lungs.position.y = 1.43 * (1 - lungs.scale.y);
   airways.scale.copy(lungs.scale);
   airways.position.y = lungs.position.y;
+}
+
+// Bind once per atlas before its first draw. Mesh detail may swap, but
+// the materials and clock are shared across detail levels and body types.
+// Everything derives from the supplied playhead, including after a seek.
+export function livingMotion(
+  parts: Record<string, Mesh<BufferGeometry, ShaderMaterial>>,
+  shell: ShaderMaterial,
+  skeleton: ShaderMaterial,
+  seconds: number,
+) {
+  if (!shell.uniforms.life) {
+    const life = { value: new Vector4() };
+    shell.uniforms.life = skeleton.uniforms.life = life;
+    shell.uniforms.activity = skeleton.uniforms.activity = { value: 0 };
+    for (const name in parts)
+      parts[name].material.uniforms.life.value = life.value;
+  }
+  chestMotion(
+    parts.Heart,
+    parts.Lungs,
+    parts.Airways,
+    seconds,
+    shell.uniforms.life.value,
+  );
 }
 
 // Exact exponential decay keeps an input's response time independent of
