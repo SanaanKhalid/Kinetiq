@@ -2,7 +2,7 @@
 
 **From dose to destination.**
 
-This Astro page introduces the [Kinetiq simulator](../README.md). It shows anatomy models and organ colors from the simulator, with a skin glow in the page's colors, with the dose animation and keyboard navigation. **Enter simulation** links directly to the simulator. Visitors who prefer reduced motion skip the zoom transition.
+This Astro page introduces the [Kinetiq simulator](../README.md). It shows anatomy models and organ colors from the simulator, with a skin glow in the page's colors, with the dose animation and keyboard navigation. Scrolling moves the camera from the whole body to the organs for Research and to the head for About. **Enter simulation** links directly to the simulator. Visitors who prefer reduced motion skip the zoom transition.
 
 ![Kinetiq preview](public/social-preview.png)
 

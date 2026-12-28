@@ -111,12 +111,36 @@ function size(){
   if(gl){gl.setPixelRatio(d);gl.setSize(W,H,false)}else flat.setTransform(d,0,0,d,0,0);
 }
 // where the figure stands: beside the text on wide screens, above it on tall ones
-function frame(){
+function homeFrame(){
   const narrow=W<1000||W<H;
   if(!narrow)return{S:H*.77/1.87,cx:W*.67,cy:H*.54};
-  const top=76,textTop=document.querySelector('section.on').getBoundingClientRect().top;
+  const top=76,textTop=$('home').querySelector('h1').getBoundingClientRect().top+scrollY;
   const tall=Math.max(textTop-top-24,160);
   return{S:tall/1.95,cx:W*.5,cy:top+tall*.49};
+}
+// Put a height on the body (model metres) at a chosen spot on the screen.
+function closeUp(height,size,sx,sy){
+  const S=H*size/1.87;
+  return{S,cx:W*sx,cy:H*sy+(height-MID)*HEIGHT*S};
+}
+const sections=[...document.querySelectorAll('section')];
+let scrolled=null;
+function scrollPosition(){ // 0 = home, 1 = research, 2 = about
+  let n=0;
+  while(n<sections.length-1&&scrollY>=sections[n+1].offsetTop)n++;
+  const next=sections[n+1];
+  return next?n+(scrollY-sections[n].offsetTop)/(next.offsetTop-sections[n].offsetTop):n;
+}
+function frame(){
+  const narrow=W<1000||W<H;
+  const keys=[homeFrame(),
+    narrow?closeUp(1.2,1.5,.5,.34):closeUp(1.17,1.75,.3,.54),   // research: the organs
+    narrow?closeUp(1.6,2.1,.5,.34):closeUp(1.58,2.4,.7,.52)];   // about: the head
+  const goal=scrollPosition();
+  scrolled=still||scrolled===null?(still?Math.round(goal):goal):scrolled+(goal-scrolled)*.12;
+  const n=Math.min(Math.floor(scrolled),keys.length-2),f=Math.min(Math.max(scrolled-n,0),1),e=f*f*(3-2*f);
+  const mix=k=>keys[n][k]+(keys[n+1][k]-keys[n][k])*e;
+  return{S:mix('S'),cx:mix('cx'),cy:mix('cy')};
 }
 
 function draw(){
@@ -219,16 +243,18 @@ const links=[...document.querySelectorAll('nav a')];
 const ink=a=>{$('ink').style.left=a.offsetLeft+12+'px';$('ink').style.width=a.offsetWidth-24+'px'};
 const current=()=>document.querySelector('nav a[aria-current]');
 for(const a of links){a.onpointerenter=a.onfocus=()=>ink(a);a.onpointerleave=a.onblur=()=>ink(current())}
+let active=null;
 function route(){
-  const id=['research','about'].includes(location.hash.slice(1))?location.hash.slice(1):'home';
-  document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===id));
+  const id=sections[Math.round(scrollPosition())].id;
+  if(id===active)return;
+  active=id;
   links.forEach(a=>a.hash==='#'+id?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   ink(current());
 }
-addEventListener('hashchange', () => {
-  resetEntry();
-  route();
-});
+addEventListener('scroll',route,{passive:true});
+const seen=new IntersectionObserver(found=>found.forEach(f=>f.isIntersecting&&f.target.classList.add('seen')),{threshold:.35});
+sections.forEach(el=>seen.observe(el));
+addEventListener('hashchange', resetEntry);
 
 // title decodes on load
 function decode(el){
@@ -250,7 +276,7 @@ if (!still) addEventListener('pointermove', event => {
     : '0px 0px';
 });
 
-addEventListener('resize',()=>{size();route()});
+addEventListener('resize',()=>{size();active=null;route()});
 size();route();
 document.fonts.ready.then(()=>ink(current()));
 if(!still)decode(document.querySelector('#home h1'));
