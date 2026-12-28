@@ -13,7 +13,8 @@ import {
   Syringe,
   X,
 } from "lucide-react";
-import { defaultProfile, inject, type Drug, type Profile } from "./science";
+import { defaultProfile, inject, type Drug } from "./science";
+import { RememberModel, type ModelSettings } from "./ModelMemory";
 import { ConditionButton } from "./Health";
 import { peptideExamples, suggestedTerms, routeName } from "./delivery";
 import {
@@ -28,7 +29,6 @@ import { oralForm } from "./journey";
 import {
   backgrounds,
   displayMeasurements,
-  emptyInput,
   exampleName,
   findExamples,
   inputLimits,
@@ -114,14 +114,12 @@ type Props = {
   step: SetupStep;
   plan: Plan;
   adding: boolean;
-  existing: boolean;
+  model: ModelSettings;
   drug: Drug;
   select: (drug: Drug) => void;
   browse: (query: string, term?: Term) => void;
   library?: LibraryData;
   images: Record<string, string>;
-  profile: Profile;
-  update: (value: Profile) => void;
   back: () => void;
   start: () => void;
   status: string;
@@ -131,23 +129,18 @@ export function Onboarding({
   step,
   plan,
   adding,
-  existing,
+  model,
   drug,
   select,
   browse,
   library,
   images,
-  profile,
-  update,
   back,
   start,
   status,
 }: Props) {
   const [query, search] = useState("");
-  const [us, setUS] = useState(false);
-  const [input, edit] = useState(() =>
-    existing ? displayMeasurements(profile, false) : emptyInput,
-  );
+  const { profile, us, input, save: update } = model;
   const [peptides, showPeptides] = useState(false);
   const [counts, setCounts] = useState<Record<string, string>>({});
   const heading = useRef<HTMLHeadingElement>(null);
@@ -192,16 +185,19 @@ export function Onboarding({
 
   function changeField(key: keyof Input, value: string) {
     const next = { ...input, [key]: value };
-    edit(next);
     const field = key === "feet" ? "height" : key;
     const measured = readMeasurements(next, us)[field];
-    if (measured !== undefined) update({ ...profile, [field]: measured });
+    update(
+      measured === undefined ? profile : { ...profile, [field]: measured },
+      next,
+    );
   }
   function switchUnits(value: boolean) {
     if (us === value) return;
     // Avoid accumulating rounding errors when toggling between units.
     const valid = readMeasurements(input, us);
-    edit(
+    update(
+      profile,
       displayMeasurements(
         {
           weight: valid.weight && profile.weight,
@@ -210,8 +206,8 @@ export function Onboarding({
         },
         value,
       ),
+      value,
     );
-    setUS(value);
   }
 
   const numeric = (key: keyof Input, label: string, unit: string) => {
@@ -427,8 +423,10 @@ export function Onboarding({
               <button
                 type="button"
                 onClick={() => {
-                  edit(displayMeasurements(defaultProfile, us));
-                  update({ ...defaultProfile, conditions: profile.conditions });
+                  update(
+                    { ...defaultProfile, conditions: profile.conditions },
+                    displayMeasurements(defaultProfile, us),
+                  );
                 }}
               >
                 Use sample profile
@@ -471,11 +469,11 @@ export function Onboarding({
               />
             </div>
             <ConditionButton />
+            <RememberModel memory={model.memory} />
             <p className="setupNote">
               <ShieldCheck size={16} />
-              Your profile stays in this tab. Measurements change the
-              illustration only. The simulator doesn’t use race to predict how a
-              drug works.
+              Measurements change the illustration only. Race doesn’t affect the
+              simulation.
             </p>
             <button className="setupStart" disabled={!!status} type="submit">
               <Play size={17} fill="currentColor" /> Start simulation

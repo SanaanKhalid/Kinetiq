@@ -62,7 +62,7 @@ export function HealthProvider({
   "profile" | "save" | "list" | "index" | "images" | "explore"
 > & { pause: () => void; children: ReactNode }) {
   const [data, setData] = useState<ConditionData | null>();
-  const [request, load] = useState(0);
+  const [request, load] = useState(() => (profile.conditions.length ? 1 : 0));
   useEffect(() => {
     if (!request) return;
     const controller = new AbortController();
@@ -232,7 +232,7 @@ function HealthSheet({
           </div>
           <div>
             <h2>Health conditions</h2>
-            <p>For this model only · stays in this tab</p>
+            <p>Included if you choose to remember this model.</p>
           </div>
           <button
             type="button"

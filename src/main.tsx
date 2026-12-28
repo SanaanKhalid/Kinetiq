@@ -36,7 +36,6 @@ import {
   StepForward,
 } from "lucide-react";
 import drugs, {
-  defaultProfile,
   openingExample as initial,
   modelRates,
   curveCSV,
@@ -90,6 +89,7 @@ import "./plan.css";
 import "./advanced.css";
 import "./journeyView.css";
 import { HealthProvider, ConditionButton } from "./Health";
+import { RememberModel, useModel, type ModelSettings } from "./ModelMemory";
 import "./health.css";
 
 const hours = (value: number) =>
@@ -191,9 +191,11 @@ function Dialog({
 function ProfileEditor({
   value,
   apply,
+  memory,
 }: {
   value: Profile;
   apply: (v: Profile) => void;
+  memory: ModelSettings["memory"];
 }) {
   const [draft, edit] = useState(value);
   const change = (values: Partial<Profile>) => edit({ ...draft, ...values });
@@ -256,10 +258,11 @@ function ProfileEditor({
         ))}
       </div>
       <ConditionButton draft={draft} change={edit} />
+      <RememberModel memory={memory} editing />
       <p>
         Choose skin tone independently of race. Height and weight adjust
-        proportions. Age changes posture. These appearance settings stay in this
-        browser tab and have no effect on the drug curves.
+        proportions. Age changes posture. These settings have no effect on the
+        drug curves.
       </p>
       <button className="primary">Apply profile</button>
     </form>
@@ -513,14 +516,14 @@ function App() {
   const state = useAtlas();
   const [setup, setSetup] = useState<SetupStep | null>("medication");
   const [adding, setAdding] = useState(false);
-  const [configured, configure] = useState(false);
   const [selectedTerm, setSelectedTerm] = useState<Term>();
   const [advanced, setAdvanced] = useState(false);
   const [overlay, setOverlay] = useState(false);
   const [audio, setAudio] = useState(false);
   const toggleAudio = () => setAudio((v) => !v);
   const [searchFor, initialSearch] = useState("");
-  const [profile, save] = useState(defaultProfile);
+  const model = useModel();
+  const { profile } = model;
   const [list, assign] = useState<Entry[]>([initial]);
   const [index, pick] = useState(0);
   const [mode, setMode] = useState<Mode>("Anatomy");
@@ -640,7 +643,7 @@ function App() {
     show("");
   }
   function reset() {
-    save(defaultProfile);
+    model.reset();
     assign([initial]);
     choose(0);
     seek(0);
@@ -718,7 +721,7 @@ function App() {
               play(false);
               select(null);
               setSetup(null);
-              configure(true);
+              if (!model.memory.complete) model.apply(profile);
               setAdding(false);
               setPane("model");
               setAdvanced(!advanced);
@@ -1024,7 +1027,7 @@ function App() {
               ? (start, status) => (
                   <Onboarding
                     step={setup}
-                    existing={configured}
+                    model={model}
                     adding={adding}
                     plan={{
                       list,
@@ -1054,14 +1057,11 @@ function App() {
                     }}
                     library={state.atlas?.library}
                     images={thumbs}
-                    profile={profile}
-                    update={save}
                     back={() => {
                       setAdding(false);
                       setSetup(setup === "route" ? "medication" : "route");
                     }}
                     start={() => {
-                      configure(true);
                       setSetup(null);
                       start();
                     }}
@@ -1384,8 +1384,9 @@ function App() {
           {dialog === "Edit model profile" && (
             <ProfileEditor
               value={profile}
+              memory={model.memory}
               apply={(p) => {
-                save(p);
+                model.apply(p);
                 select(null);
                 if (p.tone !== profile.tone) setMode("Surface");
                 show("");
@@ -1763,6 +1764,8 @@ function App() {
               <p>
                 Restore the default profile and one acetaminophen example? This
                 clears the current scenario.
+                {model.memory.enabled &&
+                  " This also removes the saved model from this browser."}
               </p>
               <button className="primary" onClick={reset}>
                 Reset simulation
@@ -1776,7 +1779,7 @@ function App() {
   return (
     <HealthProvider
       profile={profile}
-      save={save}
+      save={model.save}
       list={list}
       index={index}
       images={thumbs}

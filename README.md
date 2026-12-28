@@ -58,7 +58,7 @@ For another visual pass, start with a playable sequence and compare frames at th
 
 The repeated-dose implementation sums two geometric series so a one-year schedule can be scrubbed interactively. Fixed intervals and linear scaling omit titration, individual physiology, food effects, interactions, formulation variability and many other factors. The research example uses instantaneous arbitrary input and exponential decay. Highlights show selected sites of interest. Particle paths are schematic and organ brightness is not a tissue measurement.
 
-The React interface is in [main.tsx](src/main.tsx). [Body.tsx](src/Body.tsx) renders local GLB assets using Three.js and WebGL 2. Two skeletons and surfaces share a composite organ model. Profile and scenario data live in tab memory and are cleared on reload. Hosting receives normal asset requests. Opening an external reference navigates to that provider.
+The React interface is in [main.tsx](src/main.tsx). [Body.tsx](src/Body.tsx) renders local GLB assets using Three.js and WebGL 2. Two skeletons and surfaces share a composite organ model. By default, reloading clears the profile and medication plan. Turn on **Remember this model** in the profile to keep one model in this browser’s local storage. It includes units, measurements, body model, skin tone, optional race or ethnicity, selected conditions and custom notes. Anyone using this browser profile can see it. Use this on a private device. Turn the switch off to delete the saved copy, or use **Reset simulation** in Advanced mode to remove it and clear the current scenario. Medication choices and playback stay in the tab. Hosting receives normal asset requests. Opening an external reference navigates to that provider.
 
 ## Run locally
 
