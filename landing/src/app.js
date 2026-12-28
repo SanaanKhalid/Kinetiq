@@ -1,6 +1,11 @@
 import * as T from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { creases, tissue, fragmentShader as surface } from "./materials.js";
+import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
+// The simulator's own models and materials, so the two always match.
+import { tissue, boneMaterial, ensureAtlasLighting, fragmentShader as surface } from "../../src/scene/materials.ts";
+import bodyUrl from "../../src/atlas-models/male.glb?url";
+import organsUrl from "../../src/atlas-models/organs.glb?url";
+import bonesUrl from "../../src/atlas-models/male-bones.glb?url";
 
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const $=id=>document.getElementById(id);
@@ -14,12 +19,17 @@ const HEIGHT=1.87/1.73,MID=.865; // model metres -> overlay units, centred on th
 const local=(px,py,pz)=>[px*HEIGHT,(py-MID)*HEIGHT,pz*HEIGHT];
 const shared={ang:{value:0},S:{value:1},C:{value:new T.Vector2()},R:{value:new T.Vector2()},scan:{value:-9},cut:{value:2}};
 const vertexShader=`
-  attribute float cavity;uniform float ang,S;uniform vec2 C,R;varying vec3 n,pos;varying float h,occlusion;
+  attribute vec4 _visibility;uniform float ang,S;uniform vec2 C,R;
+  varying vec3 n,pos;varying float h,sky,relief,branchKind,accent;
   void main(){
     float c=cos(ang),s=sin(ang);
-    vec3 p=(position-vec3(0.0,${MID},0.0))*${HEIGHT.toFixed(6)};
+    vec3 m=(modelMatrix*vec4(position,1.0)).xyz;
+    vec3 p=(m-vec3(0.0,${MID},0.0))*${HEIGHT.toFixed(6)};
     vec3 q=vec3(p.x*c+p.z*s,p.y,p.z*c-p.x*s);
-    n=vec3(normal.x*c+normal.z*s,normal.y,normal.z*c-normal.x*s);h=p.y;pos=position;occlusion=cavity;
+    vec3 w=normalize(mat3(modelMatrix)*normal);
+    n=vec3(w.x*c+w.z*s,w.y,w.z*c-w.x*s);h=p.y;pos=m;
+    sky=_visibility.x;relief=_visibility.w>.5?2.0*_visibility.y-1.0:0.0;
+    branchKind=_visibility.w>.5?_visibility.z:0.0;accent=0.0;
     float k=4.0/(4.0-q.z);
     vec2 px=C+vec2(q.x,-q.y)*S*k;
     gl_Position=vec4(px.x/R.x*2.0-1.0,1.0-px.y/R.y*2.0,-q.z*0.5,1.0);
@@ -31,24 +41,15 @@ const place=(material,extra)=>{
   Object.assign(material.uniforms,{ang:shared.ang,S:shared.S,C:shared.C,R:shared.R,cut:shared.cut},extra);
   return material;
 };
-// The simulator's skin shader is blue; swap its colours for the page's white and grey.
-const themed=[['.003,.07,.21','.025,.028,.04'],['.025,.23,.46','.14,.15,.17'],['.08,.32,.54','.34,.35,.38'],
-  ['.14,.86,1.2','.9,.91,.95'],['.045,.6,1.','.55,.57,.62'],['.09,.28,.45','.18,.19,.22']]
-  .reduce((src,[from,to])=>src.replace(`vec3(${from})`,`vec3(${to})`),surface);
 // translucent skin, with a pale scan line
 const shell=place(new T.ShaderMaterial({
-  fragmentShader:themed.replace('uniform float strength;','uniform float strength,scan;').replace('#include <colorspace_fragment>',
-    'float line=smoothstep(.045,.0,abs(h-scan));gl_FragColor.rgb+=vec3(.8,.81,.86)*line*.6;gl_FragColor.a+=line*.18;\n  #include <colorspace_fragment>'),
-  uniforms:{tone:{value:new T.Color()},age:{value:0},solid:{value:false},bones:{value:false},strength:{value:1}},
+  fragmentShader:surface.replace('uniform float age,strength;','uniform float age,strength,scan;').replace('#include <colorspace_fragment>',
+    'float line=smoothstep(.045,.0,abs(h-scan));gl_FragColor.rgb+=vec3(.8,.81,.86)*line*.35;gl_FragColor.a+=line*.12;\n  #include <colorspace_fragment>'),
+  uniforms:{tone:{value:new T.Color()},age:{value:0},solid:{value:false},bones:{value:false},female:{value:false},strength:{value:1}},
   transparent:true,depthWrite:false
 }),{scan:shared.scan});
-const bone=place(new T.ShaderMaterial({
-  fragmentShader:`varying vec3 n;void main(){
-    float l=max(0.0,dot(normalize(n),normalize(vec3(-.5,.6,.65))));
-    gl_FragColor=vec4(vec3(.89,.89,.92)*(.35+.65*l),.127);
-    #include <colorspace_fragment>
-  }`,uniforms:{},transparent:true,depthWrite:false
-}),{});
+const bone=place(boneMaterial(),{});
+bone.uniforms.alpha.value=.108;
 // same opacity, glow and draw order as the simulator's anatomy view
 const organ=name=>{
   const vessel=name==='Veins'||name==='Arteries';
@@ -61,24 +62,18 @@ const organ=name=>{
 
 const scene=new T.Scene(),camera=new T.Camera();
 let ready=false,still_points=null;
-// The page carries its own copy of the three models it draws.
-const models=`${import.meta.env.BASE_URL.replace(/\/?$/,'/')}anatomy/`;
-const loader=new GLTFLoader();
-Promise.all(['male','organs','male-bones'].map(async file=>{
-  const {scene:model}=await loader.loadAsync(models+file+'.glb');
-  const meshes=[];model.traverse(o=>o.isMesh&&meshes.push(o));
-  for(const o of meshes){
-    const g=o.geometry,name=o.name;
-    g.computeVertexNormals();
-    const skin=name==='Surface';
-    if(skin||name==='Skeleton')g.setAttribute('cavity',new T.BufferAttribute(new Float32Array(g.attributes.position.count).fill(1),1));
-    else creases(g);
-    if(skin)still_points=g.attributes.position;
-    const [material,order]=skin?[shell,12]:name==='Skeleton'?[bone,2]:organ(name);
-    const part=new T.Mesh(g,material);
-    part.frustumCulled=false;part.renderOrder=order;
-    scene.add(part);
-  }
+const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+Promise.all([bodyUrl,organsUrl,bonesUrl].map(async url=>{
+  const {scene:model}=await loader.loadAsync(url);
+  model.traverse(o=>{
+    if(!o.isMesh)return;
+    ensureAtlasLighting(o.geometry);
+    const skin=o.name==='Surface';
+    if(skin)still_points=o.geometry.attributes.position;
+    const [material,order]=skin?[shell,12]:o.name==='Skeleton'?[bone,2]:organ(o.name);
+    o.material=material;o.frustumCulled=false;o.renderOrder=order;
+  });
+  scene.add(model);
 })).catch(e=>console.error('The body model did not load.',e)).finally(()=>{ready=true});
 const flat=gl?null:gc.getContext('2d'); // still picture if 3D is unavailable
 
