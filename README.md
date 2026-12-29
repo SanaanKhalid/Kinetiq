@@ -70,9 +70,11 @@ npm test
 npm run dev
 ```
 
+For a quick check of setup, dose calculations, journeys and targeting, run `npm run test:quick`. Run `npm test` for the full JavaScript suite, including all 20,334 product options, interactions, condition checks and 3D assets.
+
 The simulator runs at `http://localhost:5173/`. To work on the [Astro landing page](landing/README.md), start `npm run dev:landing` in a second terminal and open `http://localhost:4321/`. **Enter simulation** opens the simulator.
 
-Build both with `npm run build` and inspect them with `npm run preview`. The preview serves the landing page at `/` and the simulator at `/simulator`. Tests check reference peaks, dose scaling, delayed starts, year-long recurrence against explicit sums, research and mechanism-only behavior, pair symmetry, unknown coverage, journey boundaries, route coverage for all product options and curve export.
+Build both with `npm run build` and inspect them with `npm run preview`. The preview serves the landing page at `/` and the simulator at `/simulator`.
 
 ## AWS Amplify
 

@@ -1,4 +1,4 @@
-import { labelSite } from "./labelSites.ts";
+import { corticosteroid, labelSite, systemicNSAID } from "./labelSites.ts";
 import drugs, { label, type Drug } from "./science.ts";
 import {
   siteExample,
@@ -24,6 +24,7 @@ import type { AtlasPart } from "./scene/anatomy.ts";
 
 // One product-linked SPL revision. Empty fields mean no suitable short excerpt.
 export type ActionData = {
+  shared?: Record<number, true>;
   sites?: Record<string, string>;
   paths?: Record<string, string[]>;
   index: Record<string, number>;
@@ -42,7 +43,15 @@ export type ActiveDrug = {
   where: string;
   target: string;
   effect: string;
-  scope?: "multi-tissue";
+  // Only an anatomical example can have a pin. A response site and a
+  // disease origin describe different things from a drug binding site.
+  scope?:
+    | "multi-tissue"
+    | "indication"
+    | "origin"
+    | "response"
+    | "unranked"
+    | "uncertain";
   organ?: AtlasPart;
   region?: RegionSite;
   diagram?: Diagram;
@@ -59,6 +68,8 @@ export type ActiveDrug = {
   details?: {
     terms: string;
     sections: string;
+    shared?: boolean;
+    uncertain?: boolean;
     excerpt?: string;
     source?: string;
     version?: string;
@@ -117,14 +128,10 @@ const examples: Record<string, Action> = {
     source: "https://www.ncbi.nlm.nih.gov/books/NBK482369/",
   },
   Ibuprofen: {
-    ...action(
-      "Cyclooxygenase enzymes",
-      "Inflamed joint · one pain relief example",
-      "Reducing prostaglandin production can ease pain and inflammation in a joint and in other tissues.",
-    ),
-    region: "Joint lining",
-    diagram: "joint",
-    source: label("44f5743f-8c98-dc4d-e063-6294a90a6dfa"),
+    ...systemicNSAID,
+    effect:
+      "Ibuprofen reduces the production of prostaglandins. This can relieve pain, reduce inflammation and bring down a fever.",
+    source: "https://medlineplus.gov/druginfo/meds/a682159.html",
   },
   Metformin: action(
     "Glucose production",
@@ -315,6 +322,16 @@ function group(names: string, example: Action, reference: string) {
     families.set(name, { ...example, source: reference });
 }
 group(
+  "prednisone|prednisolone|dexamethasone|methylprednisolone",
+  corticosteroid,
+  label("f02ffa5a-1292-4ec9-bb54-e2cd2db4be74"),
+);
+group(
+  "naproxen|indomethacin|meloxicam|diclofenac|celecoxib|etodolac|sulindac|ketoprofen|nabumetone|oxaprozin|piroxicam|flurbiprofen|fenoprofen|tolmetin|meclofenamate",
+  systemicNSAID,
+  "https://www.ncbi.nlm.nih.gov/books/NBK526006/",
+);
+group(
   "rosuvastatin|fluvastatin|simvastatin|lovastatin|pitavastatin|pravastatin",
   examples.Atorvastatin,
   label("989dffcf-0254-439d-9f3f-3b0e9d32de0a"),
@@ -484,22 +501,55 @@ const sectionNames = [
   "Indications",
   "Purpose",
 ];
+// A verbatim sentence can still be a poor explanation (a study design,
+// an animal observation or a reference to a missing table). Keep the link
+// to the original label without turning that sentence into a chapter.
+export function forPlayback(text?: string) {
+  if (
+    !text ||
+    /\b(?:stud(?:y|ies|ied)|trials?|volunteers?|subjects?|animals?|preclinical|nonclinical|in vitro|ex vivo|mice|rats?|rabbits?|dogs?|monkeys|murine|mouse|below|above|following table|as follows|described elsewhere|figure|section|bioequivalen\w*|confidence interval)\b|\.{2,}|\b([a-z]{4,})\s+\1\b/i.test(
+      text,
+    )
+  )
+    return;
+  return text;
+}
+function transportExcerpt(text?: string) {
+  const line = forPlayback(text);
+  if (
+    line &&
+    /\b(?:absorb\w*|absorption|distribut\w*|bioavailability|metaboli\w*|excret\w*|eliminat\w*|clearance|bind\w*|bound|half-life|peak|concentrations?)\b/i.test(
+      line,
+    ) &&
+    !/\b(?:unknown|not (?:well )?(?:known|established|determined|characterized)|evaluated|measured|assessed|investigated)\b/i.test(
+      line,
+    )
+  )
+    return line;
+}
+
 export function activeDrug(d: Drug, lib?: LibraryData) {
   const code = d.selection?.product[0];
   const names =
     (lib && code && activeNames(d, lib).join(" + ")) ||
     (d.name === "Adderall XR" ? "Amphetamine + dextroamphetamine" : d.name);
-  const row =
-    code && lib?.actions
-      ? lib.actions.groups[lib.actions.index[code]]
-      : undefined;
+  const data = lib?.actions;
+  const group = code && data ? data.index[code] : undefined;
+  const linked = group !== undefined ? data?.groups[group] : undefined;
+  // A kit may share a label with every drug inside it. Preserve the link,
+  // but don't use that label to infer one component's action or movement.
+  const shared = group !== undefined && data?.shared?.[group];
+  const row = shared ? undefined : linked;
+  const paths = code && row ? (data?.paths?.[code] ?? []) : [];
   const ref = row
     ? { source: label(row[0]), citation: "DailyMed · v" + row[1] }
     : undefined;
   const classes =
-    code && lib
+    code && lib && !shared
       ? (lib.classes.byProduct[code] ?? []).map(([n]) => lib.classes.rows[n])
       : [];
+  const purpose = forPlayback(row?.[6]);
+  const mechanism = forPlayback(row?.[3]);
   const exact = specific(d);
   const components: ActiveDrug[] = [];
   if (!exact && lib && d.selection) {
@@ -510,7 +560,7 @@ export function activeDrug(d: Drug, lib?: LibraryData) {
       const records = lib.mechanisms?.[id];
       const context =
         ref && code && ingredients.length === 1
-          ? labelSite(lib.actions?.sites?.[code])
+          ? labelSite(lib.actions?.sites?.[code], d.selection.route)
           : undefined;
       if (context && ref) {
         components.push({
@@ -547,13 +597,7 @@ export function activeDrug(d: Drug, lib?: LibraryData) {
             : undefined;
       const item =
         tadalafil ??
-        siteExample(
-          name,
-          d.selection.route,
-          swallowed,
-          ingredients,
-          lib.actions?.paths?.[d.selection.product[0]] ?? [],
-        ) ??
+        siteExample(name, d.selection.route, swallowed, ingredients, paths) ??
         component(id, name, swallowed ? "Oral Pill" : d.selection.route);
 
       if (item?.source)
@@ -570,15 +614,9 @@ export function activeDrug(d: Drug, lib?: LibraryData) {
           d.selection.route === "Ophthalmic" &&
           (molecular.diagram === "wall" || molecular.diagram === "bacterium") &&
           [
-            "ciprofloxacin",
             "gentamicin",
             "azithromycin",
-            "besifloxacin",
             "erythromycin",
-            "gatifloxacin",
-            "levofloxacin",
-            "moxifloxacin",
-            "ofloxacin",
             "sulfacetamide",
             "tobramycin",
             "neomycin",
@@ -586,6 +624,7 @@ export function activeDrug(d: Drug, lib?: LibraryData) {
           ].includes(name)
         ) {
           molecular.level = "Example";
+          molecular.scope = "indication";
           molecular.citation = "Eye infection example";
           molecular.source = label("b119bfa5-33b0-84eb-e053-2995a90a2cad");
           molecular.region = "Eye";
@@ -611,7 +650,7 @@ export function activeDrug(d: Drug, lib?: LibraryData) {
   } else {
     const terms = [...new Set(classes.flatMap((r) => r[3]))];
     const effects = [...new Set(classes.flatMap((r) => r[5]))];
-    const excerpt = row?.[3] || row?.[5] || row?.[6];
+    const excerpt = purpose || mechanism || forPlayback(row?.[5]);
     const combination = components.length > 0;
     const mapped = combination && components.length === ids(d).length;
     target = {
@@ -646,7 +685,7 @@ export function activeDrug(d: Drug, lib?: LibraryData) {
           ? "Some sites unconfirmed"
           : "No verified site mapped",
       effect: excerpt
-        ? (row?.[6] === excerpt ? "Label purpose · " : "") + "“" + excerpt + "”"
+        ? (purpose === excerpt ? "Label purpose · " : "") + "“" + excerpt + "”"
         : effects.length
           ? "Indexed effects include " +
             effects.join(", ") +
@@ -658,22 +697,49 @@ export function activeDrug(d: Drug, lib?: LibraryData) {
       citation: ref?.citation ?? "Find label",
     };
   }
+  // An interaction in a compound database cannot resolve an explicitly
+  // unknown clinical mechanism for this product or indication.
+  const uncertain =
+    !!mechanism &&
+    ids(d).length === 1 &&
+    /\bmechanism/i.test(mechanism) &&
+    /\b(?:unknown|unclear|uncertain|not (?:fully |completely |well )?(?:known|understood|established|elucidated))\b/i.test(
+      mechanism,
+    );
+  if (uncertain && target.level === "Mechanism" && ref) {
+    target = {
+      ...target,
+      ...ref,
+      scope: "uncertain",
+      target: "Clinical mechanism uncertain",
+      where: "No specific site established here",
+      effect: "“" + mechanism + "”",
+      diagram: undefined,
+    };
+  }
   for (const item of [target, ...components])
     if (item.target === "Factor Xa") item.diagram = "plasma";
   const terms = [...new Set(classes.flatMap((c) => c[4]))].join(" · ");
   const sections = row
     ? sectionNames.filter((_, i) => row[2] & (1 << i)).join(", ")
     : "";
-  if (terms || sections)
+  if (terms || sections || linked)
     target.details = {
+      shared,
+      uncertain,
       terms,
-      excerpt:
-        target.level === "Mechanism" || target.level === "Example"
-          ? row?.[3] || row?.[5] || row?.[6]
-          : undefined,
+      excerpt: [mechanism, purpose, forPlayback(row?.[5])].find(
+        (line) => line && !target.effect.includes(line),
+      ),
       sections,
-      source: ref?.source,
-      version: row?.[1],
+      source: linked && label(linked[0]),
+      version: linked?.[1],
     };
-  return { target, components, kinetics: row?.[4], mechanism: row?.[3], ref };
+  return {
+    target,
+    components,
+    kinetics: transportExcerpt(row?.[4]),
+    ref,
+    paths,
+  };
 }

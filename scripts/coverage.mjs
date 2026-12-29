@@ -42,8 +42,13 @@ const review = [
     "Mapped targets",
     "Anatomical examples",
     "Actives still needing an example",
-    "Actives still needing a location",
-    "Location rule from label",
+    "Actives without a single site",
+    "Scope of each action",
+    "Action captions",
+    "Action sources",
+    "Label flags uncertain mechanism",
+    "Label rule in use",
+    "Shared label excluded from automation",
     "Stages",
     "Label set",
     "Version",
@@ -56,7 +61,15 @@ const journeys = {
   shortPurpose: 0,
   anatomicalExample: 0,
   allActivesLocalized: 0,
+  labelContexts: 0,
   labelSiteExamples: 0,
+  sharedLabelsExcluded: 0,
+  multiTissue: 0,
+  multiTissueSolo: 0,
+  unrankedMechanisms: 0,
+  uncertainMechanisms: 0,
+  diseaseOrigins: 0,
+  responseSites: 0,
   componentExamples: 0,
   mechanismMatch: 0,
   allMechanismsMatched: 0,
@@ -73,7 +86,10 @@ const journeys = {
 for (const term of terms)
   for (const product of term[3]) {
     const { index, groups } = library.actions;
-    const row = groups[index[product[0]]];
+    const group = index[product[0]];
+    const shared = library.actions.shared?.[group];
+    const row = groups[group];
+    if (shared) journeys.sharedLabelsExcluded++;
     const stages = journey(directoryDrug(term, product), library);
     const summary = journeyTarget(stages);
     const level = summary.level;
@@ -85,8 +101,18 @@ for (const term of terms)
     );
     if (sites.length) journeys.anatomicalExample++;
     if (sites.length === term[1].length) journeys.allActivesLocalized++;
-    const rule = library.actions.sites?.[product[0]];
-    if (rule) journeys.labelSiteExamples++;
+    const rule = shared ? undefined : library.actions.sites?.[product[0]];
+    if (rule) {
+      journeys.labelContexts++;
+      if (sites.length) journeys.labelSiteExamples++;
+    }
+    const scopes = new Set(stages.map((s) => s.target?.scope));
+    if (scopes.has("multi-tissue")) journeys.multiTissue++;
+    if (summary.scope === "multi-tissue") journeys.multiTissueSolo++;
+    if (scopes.has("unranked")) journeys.unrankedMechanisms++;
+    if (scopes.has("uncertain")) journeys.uncertainMechanisms++;
+    if (scopes.has("origin")) journeys.diseaseOrigins++;
+    if (scopes.has("response")) journeys.responseSites++;
     if (reportPath) {
       const targets = stages.flatMap((s) =>
         s.target &&
@@ -122,7 +148,15 @@ for (const term of terms)
               !sites.some((t) => t.names.toLowerCase() === name.toLowerCase()),
           )
           .join(" + "),
+        targets.map((t) => t.names + " – " + (t.scope ?? t.level)).join(" | "),
+        stages
+          .filter((s) => s.target)
+          .map((s) => s.caption)
+          .join(" | "),
+        stages.flatMap((s) => s.target?.source ?? []).join(" | "),
+        summary.details?.uncertain ? "yes" : "",
         rule ?? "",
+        shared ? "yes" : "",
         stages.length,
         row?.[0] ?? "",
         row?.[1] ?? "",
@@ -130,8 +164,8 @@ for (const term of terms)
     }
     journeys.products++;
     if (row) journeys.matchedLabels++;
-    if (row?.slice(3, 6).some(Boolean)) journeys.shortPharmacology++;
-    if (row?.[6]) journeys.shortPurpose++;
+    if (!shared && row?.slice(3, 6).some(Boolean)) journeys.shortPharmacology++;
+    if (!shared && row?.[6]) journeys.shortPurpose++;
     if (term[1].some((i) => library.mechanisms[i])) journeys.mechanismMatch++;
     if (term[1].every((i) => library.mechanisms[i]))
       journeys.allMechanismsMatched++;
@@ -145,7 +179,11 @@ for (const term of terms)
       journeys.completeTargetSet++;
     if (stages.some((s) => s.target?.organ || s.target?.penile))
       journeys.primaryOrgan++;
-    if (term[2] === "Injectable" && library.actions.paths[product[0]])
+    if (
+      !shared &&
+      term[2] === "Injectable" &&
+      library.actions.paths[product[0]]
+    )
       journeys.preciseInjectionRoute++;
     if (
       stages.some(

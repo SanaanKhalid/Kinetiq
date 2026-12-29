@@ -5,20 +5,19 @@ import type { ActiveDrug } from "./targets.ts";
 
 // Keys are assigned offline by scripts/label_sites.py. Keep the tissue of
 // origin distinct from the spread of a disease or the distribution of a dose.
-type Illustration = [AtlasPart | RegionSite, string, string, string, Diagram];
+type Illustration = [
+  AtlasPart | RegionSite | undefined,
+  string,
+  string,
+  string,
+  Diagram,
+];
 const contexts: Record<string, Illustration> = {
   arthritis: [
     "Joint lining",
     "Synovium · inflammatory arthritis example",
     "Inflammation inside a joint",
     "Immune activity in the joint lining can lead to pain and swelling. This example shows one place where treatment can reduce inflammation.",
-    "joint",
-  ],
-  steroid: [
-    "Joint lining",
-    "Synovium · rheumatoid arthritis example",
-    "Glucocorticoid receptors",
-    "Steroid signaling turns down inflammatory activity in the lining of affected joints. Many other tissues can respond.",
     "joint",
   ],
   jointPain: [
@@ -71,11 +70,11 @@ const contexts: Record<string, Illustration> = {
     "lining",
   ],
   epinephrine: [
-    "Airways",
-    "Airway muscle · anaphylaxis example",
-    "Beta adrenergic receptors",
-    "Stimulation helps relax muscle around the airways. Epinephrine also affects blood vessels and the heart.",
-    "muscle",
+    undefined,
+    "Blood vessels, airways and heart",
+    "Alpha and beta adrenergic receptors",
+    "In anaphylaxis, epinephrine tightens blood vessels to raise blood pressure and relaxes airway muscle to ease breathing. It also stimulates the heart.",
+    "membrane",
   ],
   anesthetic: [
     "Peripheral nerve",
@@ -213,12 +212,43 @@ const contexts: Record<string, Illustration> = {
 };
 type Cue = Pick<
   ActiveDrug,
-  "target" | "effect" | "where" | "diagram" | "region" | "organ" | "penile"
+  | "target"
+  | "effect"
+  | "where"
+  | "diagram"
+  | "region"
+  | "organ"
+  | "penile"
+  | "scope"
 >;
-export function labelSite(key?: string): Cue | undefined {
+// A label listing arthritis among several indications does not establish
+// that this person is treating a joint. Keep local preparations separate.
+export const corticosteroid: Cue = {
+  scope: "multi-tissue",
+  where: "Immune cells and other tissues",
+  target: "Glucocorticoid receptors",
+  effect:
+    "Glucocorticoids change gene activity in many cells. They can reduce the production of inflammatory signals and dampen immune responses.",
+  diagram: "nucleus",
+};
+export const systemicNSAID: Cue = {
+  scope: "multi-tissue",
+  where: "Pain pathways and inflamed tissues",
+  target: "Cyclooxygenase enzymes",
+  effect:
+    "Blocking these enzymes reduces the production of prostaglandins, chemical signals that contribute to pain and inflammation.",
+  diagram: "protein",
+};
+export function labelSite(
+  key: string | undefined,
+  route: string,
+): Cue | undefined {
+  if (key === "steroid") return corticosteroid;
+  if (key === "jointPain" && route !== "Topical") return systemicNSAID;
   if (key === "erectile")
     return {
       penile: true,
+      scope: "indication",
       where: "Penis · erectile tissue",
       target: "Smooth muscle in the erectile tissue",
       effect:
@@ -226,7 +256,11 @@ export function labelSite(key?: string): Cue | undefined {
     };
   if (!key || !Object.hasOwn(contexts, key)) return;
   const [site, where, target, effect, diagram] = contexts[key];
+  if (!site) return { where, target, effect, diagram, scope: "multi-tissue" };
   return {
+    scope: ["breast", "lung", "prostate", "colon"].includes(key)
+      ? "origin"
+      : "indication",
     where,
     target,
     effect,

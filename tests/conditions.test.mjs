@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { read } from "./fixtures.mjs";
 import drugs, { defaultProfile } from "../src/science.ts";
 import { directoryDrug } from "../src/atlas.ts";
 import {
@@ -11,13 +11,9 @@ import {
 } from "../src/conditions.ts";
 import { atlasParts } from "../src/scene/anatomy.ts";
 
-const json = (file) =>
-  JSON.parse(
-    readFileSync(new URL("../public/data/" + file + ".json", import.meta.url)),
-  );
-const data = json("condition-labels");
-const labels = json("labels");
-const { terms } = json("library");
+const data = read("condition-labels");
+const labels = read("labels");
+const { terms } = read("library");
 const preset = Object.fromEntries(conditions.map((c) => [c.id, c]));
 const guided = (name) => drugs.find((d) => d.name === name);
 function product(name) {

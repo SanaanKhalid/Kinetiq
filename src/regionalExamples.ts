@@ -7,13 +7,13 @@ import type { Diagram, RegionSite } from "./targetSites.ts";
 type Register = (
   routes: string,
   names: string,
-  site: AtlasPart | RegionSite,
+  site: AtlasPart | RegionSite | undefined,
   where: string,
   target: string,
   effect: string,
   reference: string,
   diagram?: Diagram,
-  scope?: "multi-tissue",
+  scope?: "multi-tissue" | "response",
 ) => void;
 const oral = "swallowed",
   systemic = oral + "|Injectable";
@@ -22,6 +22,29 @@ const nih = (page: string) =>
 const books = (id: string) => "https://www.ncbi.nlm.nih.gov/books/" + id + "/";
 
 export function registerSites(at: Register) {
+  // Keep systemic actions separate from anatomical examples. A tissue that
+  // responds to a hormone does not establish a preferred destination.
+  function across(
+    routes: string,
+    names: string,
+    where: string,
+    target: string,
+    effect: string,
+    reference: string,
+    diagram: Diagram,
+  ) {
+    at(
+      routes,
+      names,
+      undefined,
+      where,
+      target,
+      effect,
+      reference,
+      diagram,
+      "multi-tissue",
+    );
+  }
   // Central and peripheral nervous system.
   at(
     "Sublingual|Buccal|Oral Lozenge|Transdermal|Nasal|Oral Film",
@@ -164,17 +187,55 @@ export function registerSites(at: Register) {
     "channel",
   );
   // Cardiovascular, endocrine and metabolic sites.
-  at(
-    systemic,
-    "levothyroxine|liothyronine|thyroid (usp)",
-    "Heart",
-    "Heart muscle · one thyroid-responsive tissue",
-    "Thyroid hormone receptors",
-    "Thyroid hormone signals help regulate contraction and energy use in heart muscle. Many other tissues also respond to these hormones.",
-    "https://pmc.ncbi.nlm.nih.gov/articles/PMC6794474/",
+  const thyroidSite = "Cell nuclei in many tissues";
+  const thyroidTarget = "Thyroid hormone receptors";
+  across(
+    oral,
+    "levothyroxine",
+    thyroidSite,
+    thyroidTarget,
+    "Levothyroxine replaces missing thyroid hormone (T4). Many tissues convert T4 to T3, which regulates how cells use energy. Thyroid hormones also help regulate growth and bone turnover.",
+    "1e11ad30-1041-4520-10b0-8f9d30d30fcc",
     "nucleus",
-    "multi-tissue",
   );
+  across(
+    oral,
+    "liothyronine",
+    thyroidSite,
+    thyroidTarget,
+    "Liothyronine supplies T3 directly. It binds receptors in the cell nucleus and changes the activity of genes involved in metabolism.",
+    "51452b31-ff68-4e0c-b982-c15502ebf1d3",
+    "nucleus",
+  );
+  across(
+    oral,
+    "thyroid (usp)",
+    thyroidSite,
+    thyroidTarget,
+    "Thyroid extract supplies both T4 and T3. Cells can convert T4 to T3, which helps regulate energy use throughout the body.",
+    "227e445c-b03d-44a3-b911-f00d3b2e118f",
+    "nucleus",
+  );
+  for (const [name, hormone, reference] of [
+    [
+      "levothyroxine",
+      "T4, which tissues can convert to T3",
+      "08f4b1f8-6807-47e7-bef8-8d1972aa0557",
+    ],
+    ["liothyronine", "T3 directly", "a8b39730-de19-497d-bde8-6594aa528403"],
+  ]) {
+    across(
+      "Injectable",
+      name,
+      thyroidSite,
+      thyroidTarget,
+      "In myxedema coma, a severe form of hypothyroidism, this injection supplies " +
+        hormone +
+        ". T3 helps regulate metabolism throughout the body.",
+      reference,
+      "nucleus",
+    );
+  }
   at(
     oral,
     "methimazole|propylthiouracil",
@@ -215,25 +276,23 @@ export function registerSites(at: Register) {
     "00c486b0-bd7b-4898-834d-8c656e5e73cb",
     "membrane",
   );
-  at(
+  across(
     systemic + "|Transdermal|Topical|Implant|Nasal|Buccal",
     "testosterone",
-    "Skeletal muscle",
-    "Skeletal muscle · one androgen-responsive tissue",
+    "Reproductive tissues, muscle and bone",
     "Androgen receptors",
-    "Testosterone binds receptors in muscle cells, changing the expression of genes involved in muscle growth and maintenance.",
-    books("NBK279000"),
-    "muscle",
+    "Testosterone activates genes involved in sexual development, reproductive function, and the maintenance of muscle and bone.",
+    "a887020f-b41f-49fe-8379-f01147b2a796",
+    "nucleus",
   );
-  at(
+  across(
     oral + "|Transdermal|Topical|Injectable",
     "estradiol|estrogens, conjugated (usp)",
-    "Pelvic region",
-    "Vaginal tissue · estrogen replacement example",
+    "Brain, bone and reproductive tissues",
     "Estrogen receptors",
-    "In estrogen replacement, cells in the vaginal lining can respond to circulating estrogen. This illustrates one of several responsive tissues.",
+    "Estrogen signaling changes gene activity in many tissues. In menopause, replacing estrogen can reduce hot flashes and slow bone loss.",
     "c714974b-766f-42f2-a846-b0c1f5a60560",
-    "lining",
+    "nucleus",
   );
   at(
     systemic + "|Vaginal",
@@ -366,13 +425,12 @@ export function registerSites(at: Register) {
     "3e5b7e82-f018-4eaf-ae78-d6145a906b20",
     "surface",
   );
-  at(
+  across(
     oral,
     "cholecalciferol|ergocalciferol|calcitriol|calcifediol",
-    "Intestines",
-    "Small intestine · calcium absorption",
-    "Vitamin D signaling",
-    "Active vitamin D helps intestinal cells absorb calcium. Some forms require conversion before they can signal.",
+    "Intestine and bone",
+    "Vitamin D receptors",
+    "Active vitamin D helps the intestine absorb calcium and supports bone mineralization. Some forms must first be converted to active vitamin D.",
     nih("VitaminD"),
     "nucleus",
   );
@@ -406,15 +464,14 @@ export function registerSites(at: Register) {
     "52ba8e06-aa7d-caa6-e063-6294a90a5ce5",
     "marrow",
   );
-  at(
+  across(
     oral,
     "pioglitazone|rosiglitazone",
-    "Skeletal muscle",
-    "Skeletal muscle, fat and liver",
+    "Fat, skeletal muscle and liver",
     "PPAR gamma",
-    "Activating this nuclear receptor changes the expression of genes involved in the response to insulin. Muscle can take up more glucose in response to insulin.",
+    "Activating this receptor changes how cells respond to insulin. Muscle and fat can take up more glucose, and the liver can release less glucose.",
     "f3a2222d-5156-4533-bb4b-74652c8eb9c7",
-    "muscle",
+    "nucleus",
   );
   at(
     oral,
@@ -972,15 +1029,14 @@ export function registerSites(at: Register) {
     "f5070a92-96b8-476a-a2dc-18b22d95e5e0",
     "plasma",
   );
-  at(
+  across(
     systemic,
     "potassium chloride",
-    "Skeletal muscle",
-    "Muscle cells · potassium replacement example",
+    "Nerves, skeletal muscle and heart",
     "Potassium balance",
-    "Potassium helps maintain the electrical gradient that allows muscle and nerve cells to respond to signals. It has functions throughout the body.",
+    "Replacing potassium helps restore the electrical gradient across cell membranes that nerves and muscles use to send signals.",
     "ea55ded1-e076-43de-ad3c-c75e7d0a4ebc",
-    "muscle",
+    "membrane",
   );
   at(
     oral + "|Pack",
@@ -1042,14 +1098,13 @@ export function registerSites(at: Register) {
     "e8f5d2fe-728d-42af-99a6-83dddc6539c5",
     "protein",
   );
-  at(
+  across(
     oral,
     "aspirin",
-    "Circulation",
-    "Platelets · one effect of aspirin",
-    "Platelet cyclooxygenase",
-    "Reducing thromboxane formation makes platelets less able to clump. The illustration shows one effect. Aspirin also affects pain and inflammation.",
-    "4f0ac35b-dc0d-4a73-92d1-a6153ff61fea",
+    "Inflamed tissues, pain pathways and platelets",
+    "Cyclooxygenase enzymes",
+    "Aspirin reduces signals involved in pain, inflammation and fever. It also makes platelets less likely to clump. The intended effect depends on the dose and use.",
+    "https://medlineplus.gov/druginfo/meds/a682878.html",
     "protein",
   );
   at(
@@ -1131,6 +1186,7 @@ export function registerSites(at: Register) {
     "Inhibiting DPP-4 prolongs incretin signals that can increase insulin release when glucose is elevated. The marker shows the responding cells.",
     "dffdbe34-f323-46f8-a8e4-3e25b292e0c2",
     "protein",
+    "response",
   );
   at(
     systemic,
@@ -1192,15 +1248,14 @@ export function registerSites(at: Register) {
     nih("Calcium"),
     "bone",
   );
-  at(
+  across(
     oral,
     "folic acid|levomefolate",
-    "Bone marrow",
-    "Developing blood cells and other dividing cells",
+    "Dividing cells throughout the body",
     "DNA synthesis",
-    "Folate supplies units needed to make DNA as cells divide. The marrow is one example of a tissue that produces new cells continuously.",
+    "Cells use folate to make the building blocks of DNA. This is especially important in tissues that continually produce new cells, including bone marrow.",
     nih("Folate"),
-    "marrow",
+    "protein",
   );
   // Lymphoid tissue is one example of where immune cells encounter an
   // antigen or a viral target. Never infer an injection site from this marker.

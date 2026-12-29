@@ -923,8 +923,9 @@ export function createScene(
       else route.getPoint(shot!.progress * 1.2, bead.position);
       track.visible = true;
     }
+    const distributed = shot?.stage.target?.scope === "multi-tissue";
     flow.visible = body
-      ? !!body.pin || !!shot?.stage.declining
+      ? !!body.pin || distributed || !!shot?.stage.declining
       : !options.preview &&
         (!options.focus ||
           !!shot ||
@@ -959,6 +960,7 @@ export function createScene(
           body &&
           (shot?.stage.interior === "vessel" ||
             kind === "Circulation" ||
+            distributed ||
             shot?.stage.declining)
         ) {
           const vessels =

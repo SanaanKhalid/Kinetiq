@@ -25,6 +25,11 @@ export type BodyCue = {
 };
 
 export function bodyCue(stage: Stage, next?: Stage, sex?: string): BodyCue {
+  if (
+    stage.target?.scope === "multi-tissue" ||
+    stage.target?.scope === "unranked"
+  )
+    return { targets: [] };
   const region = stage.target?.region ?? stage.region;
   if (region === "Circulation") {
     return {

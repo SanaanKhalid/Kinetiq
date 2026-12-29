@@ -209,13 +209,24 @@ export function Body(props: Props) {
   const evidence = (combination ?? target)?.details;
   const ref = target ?? shot.stage.reference;
   const diagram = shot.stage.diagram;
-  const sourceKind =
-    target?.level ??
-    (["In the body", "Label mechanism"].includes(shot.stage.title)
-      ? "Label excerpt"
-      : ref?.citation.startsWith("DailyMed")
-        ? "Label context"
-        : "Illustration");
+  const scope = target?.scope;
+  const sourceKind = scope
+    ? {
+        "multi-tissue": "Across tissues",
+        unranked: "Multiple actions",
+        uncertain: "Product label",
+        origin: "Disease context",
+        response: "Downstream effect",
+        indication: "Use example",
+      }[scope]
+    : (target?.level ??
+      (shot.stage.phase === "safety"
+        ? "Safety context"
+        : shot.stage.title === "In the body"
+          ? "Label excerpt"
+          : ref?.citation.startsWith("DailyMed")
+            ? "Label context"
+            : "Illustration"));
   const caption =
     body && shot.stage.bodyCaption
       ? shot.stage.bodyCaption
@@ -934,9 +945,11 @@ export function Body(props: Props) {
                             : 0.7 + 0.3 * Math.cos(shot.progress * 8 * Math.PI),
                         }}
                       />
-                      {target?.level === "Mechanism"
-                        ? "No single site mapped"
-                        : "Timeline only"}
+                      {scope === "multi-tissue"
+                        ? "Across tissues"
+                        : target?.level === "Mechanism"
+                          ? "No single site mapped"
+                          : "Timeline only"}
                     </span>
                   )}
               </div>
@@ -948,12 +961,28 @@ export function Body(props: Props) {
                     <dt>
                       {target.className
                         ? "Class"
-                        : target.records
-                          ? "Example target"
-                          : "Target"}
+                        : scope === "uncertain"
+                          ? "Evidence"
+                          : scope === "origin"
+                            ? "Disease"
+                            : scope === "unranked"
+                              ? "Targets"
+                              : target.level === "Mechanism"
+                                ? "Example target"
+                                : "Action"}
                     </dt>
                     <dd>{target.className ?? target.target}</dd>
-                    <dt>Site</dt>
+                    <dt>
+                      {scope === "origin"
+                        ? "Origin"
+                        : scope === "response"
+                          ? "Response"
+                          : scope === "multi-tissue"
+                            ? "Tissues"
+                            : target.organ || target.region || target.penile
+                              ? "Example site"
+                              : "Site"}
+                    </dt>
                     <dd>{target.where}</dd>
                   </dl>
                   {combination?.componentSites && (
@@ -1033,9 +1062,9 @@ export function Body(props: Props) {
                     if (e.currentTarget.open) run(false);
                   }}
                 >
-                  <summary>Molecular targets ({target.records.length})</summary>
+                  <summary>Mechanism records ({target.records.length})</summary>
                   {target.records.map(([name, action, id, compound]) => (
-                    <p key={id + action + name}>
+                    <p key={compound + id + action + name}>
                       <a
                         href={compoundUrl(compound)}
                         target="_blank"
@@ -1047,27 +1076,39 @@ export function Body(props: Props) {
                     </p>
                   ))}
                   <p>
-                    These are examples from ChEMBL. The first entry is shown.
-                    Order does not indicate importance or relevance to a
-                    specific use.
+                    ChEMBL groups these records by active substance. They can
+                    describe different uses or formulations. Their order has no
+                    clinical significance.
                   </p>
                 </details>
               )}
-              {advanced && evidence && (
+              {evidence && (advanced || evidence.excerpt) && (
                 <details
                   className="labelDetail"
                   onToggle={(e) => {
                     if (e.currentTarget.open) run(false);
                   }}
                 >
-                  <summary>Product evidence</summary>
+                  <summary>
+                    {evidence.shared
+                      ? "Shared label"
+                      : evidence.uncertain && scope !== "uncertain"
+                        ? "Product label · Mechanism uncertain"
+                        : "Product evidence"}
+                  </summary>
+                  {evidence.shared && (
+                    <p>
+                      This label covers different active ingredients. Its
+                      descriptions may refer to a different component.
+                    </p>
+                  )}
                   {evidence.excerpt && (
                     <p>Product label · “{evidence.excerpt}”</p>
                   )}
-                  {evidence.terms && (
+                  {advanced && evidence.terms && (
                     <p>FDA mechanism terms · {evidence.terms}</p>
                   )}
-                  {evidence.sections && (
+                  {advanced && evidence.sections && (
                     <p>Label sections · {evidence.sections}</p>
                   )}
                   {evidence.source && (
@@ -1076,7 +1117,8 @@ export function Body(props: Props) {
                       target="_blank"
                       rel="noopener noreferrer"
                     >
-                      Product label · v{evidence.version} ↗
+                      {evidence.shared ? "Shared label" : "Product label"} · v
+                      {evidence.version} ↗
                     </a>
                   )}
                 </details>
@@ -1084,7 +1126,9 @@ export function Body(props: Props) {
               {ref && (
                 <div className="actionSource">
                   <span>
-                    {sourceKind}
+                    {body && scope === "multi-tissue"
+                      ? "Distribution example"
+                      : sourceKind}
                     {diagram && !body ? " · Schematic" : ""}
                     {target?.penile && !body ? " · Cross-section" : ""}
                   </span>
@@ -1095,6 +1139,18 @@ export function Body(props: Props) {
                   >
                     {ref.citation} ↗
                   </a>
+                  {!advanced &&
+                    !evidence?.excerpt &&
+                    evidence?.source &&
+                    evidence.source !== ref.source && (
+                      <a
+                        href={evidence.source}
+                        rel="noopener noreferrer"
+                        target="_blank"
+                      >
+                        {evidence.shared ? "Shared label" : "Product label"} ↗
+                      </a>
+                    )}
                 </div>
               )}
             </div>
