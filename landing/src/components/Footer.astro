@@ -1,0 +1,25 @@
+---
+const { simulatorUrl } = Astro.props;
+const repo = "https://github.com/SanaanKhalid/Kinetiq";
+const groups = [
+  ["Product", [["Simulator", simulatorUrl], ["How it works", "/#how"], ["FAQ", "/#faq"]]],
+  ["Sources", [["How the model works", "/model/"], ["Data", repo + "/blob/main/DATA.md"], ["Credits", "/credits.txt"]]],
+  ["Contact", [["GitHub", repo], ["Report an issue", repo + "/issues"]]],
+];
+---
+
+<footer>
+  <div class="brand">
+    <strong>Kinetiq<span>.</span></strong>
+    <p>From dose to destination.</p>
+  </div>
+  <nav aria-label="Footer">
+    {groups.map(([title, links]) => (
+      <div>
+        <h3>{title}</h3>
+        <ul>{links.map(([label, href]) => <li><a href={href}>{label}</a></li>)}</ul>
+      </div>
+    ))}
+  </nav>
+  <p class="note">Educational prototype. Not medical advice.</p>
+</footer>

@@ -2,7 +2,7 @@
 
 **From dose to destination.**
 
-This Astro page introduces the [Kinetiq simulator](../README.md). It shows anatomy models and organ colors from the simulator, with a skin glow in the page's colors, with the dose animation and keyboard navigation. Scrolling moves the camera from the whole body to the organs for Research and to the head for About. **Enter simulation** links directly to the simulator. Visitors who prefer reduced motion skip the zoom transition.
+This Astro page introduces the [Kinetiq simulator](../README.md). It shows anatomy models and organ colors from the simulator, with a skin glow in the page's colors, with the dose animation and keyboard navigation. Scrolling moves the camera from the whole body (How it works) to the organs for Research, to the head for About, and back out for the FAQ. The FAQ answers and footer links are in `src/pages/index.astro`; check them against the simulator when it changes. **Enter simulation** links directly to the simulator. Visitors who prefer reduced motion skip the zoom transition.
 
 ![Kinetiq preview](public/social-preview.png)
 
@@ -20,6 +20,8 @@ Use Node.js 24 and [install dependencies at the repository root](../README.md#ru
 | File | What it holds |
 |---|---|
 | `src/pages/index.astro` | Page structure and simulator link |
+| `src/pages/model.astro` | “How the model works” page at `/model/` |
+| `src/components/Footer.astro` | Footer shared by both pages |
 | `src/style.css` | Layout and type |
 | `src/app.js` | 3D rendering, dose path and interactions |
 | `public/inter.ttf` | Typeface and [license](public/Inter-OFL.txt) |

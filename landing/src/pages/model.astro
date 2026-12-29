@@ -1,0 +1,103 @@
+---
+import "../style.css";
+import Footer from "../components/Footer.astro";
+
+const simulatorUrl = import.meta.env.DEV
+  ? (import.meta.env.PUBLIC_SIMULATOR_URL || "http://localhost:5173/")
+  : "/simulator";
+const repo = "https://github.com/SanaanKhalid/Kinetiq";
+const description = "How Kinetiq estimates drug levels over time, and what the model leaves out.";
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>How the model works · Kinetiq</title>
+    <meta name="description" content={description} />
+    <meta property="og:title" content="How the model works · Kinetiq" />
+    <meta property="og:description" content={description} />
+    <meta name="theme-color" content="#050506" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' fill='%23050506'/%3E%3Cpath d='M14 8h20l6 6v20l-6 6H14l-6-6V14z' fill='none' stroke='%23f5f5f7' stroke-width='4'/%3E%3Cpath d='M22 30h6l4-7 5 17 3-8h6' fill='none' stroke='%23ff1f3d' stroke-width='4'/%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <header>
+      <a href="/#home" aria-label="Kinetiq home">
+        <svg class="logo" style="color:var(--white)" viewBox="0 0 48 48" fill="none" stroke-width="3.5">
+          <path d="M14 8h20l6 6v20l-6 6H14l-6-6V14z" stroke="currentColor" />
+          <path d="M21 30h6l4-7 5 16 3-8h7" stroke="#ff1f3d" />
+        </svg>
+      </a>
+      <nav aria-label="Main">
+        <a href="/#how">How it works</a>
+        <a href="/#research">Research</a>
+        <a href="/#about">About</a>
+        <a href="/#faq">FAQ</a>
+      </nav>
+    </header>
+    <main class="doc">
+      <article>
+        <h1>How the model works</h1>
+        <p class="lead">
+          Kinetiq uses simplified models to show how drug levels change over
+          time. They are for teaching, not for predicting what happens in a
+          particular person.
+        </p>
+
+        <h2>The curve</h2>
+        <p>
+          Guided drug examples use a one-compartment model: the body is treated
+          as a single space that the drug is absorbed into and cleared from.
+          Elimination comes from the drug’s half-life. The absorption rate is
+          solved to match a typical time to peak.
+        </p>
+
+        <h2>Scale</h2>
+        <p>
+          Each curve is scaled to the modeled peak of a reference dose of that
+          formulation, shown under “Model and sources” in the simulator. Heights
+          can’t be compared between drugs as actual concentrations.
+        </p>
+
+        <h2>Repeated doses</h2>
+        <p>
+          A schedule adds up the effect of doses taken at fixed intervals, so
+          you can scrub through as much as a year.
+        </p>
+
+        <h2>Research example</h2>
+        <p>
+          The investigational example uses an instant, arbitrary input followed
+          by exponential decay. It illustrates research and is not a dose.
+        </p>
+
+        <h2>What you see on the body</h2>
+        <p>
+          Highlights mark selected sites of interest. Particle paths are
+          schematic, and how bright an organ glows is not a measurement.
+        </p>
+
+        <h2>What it leaves out</h2>
+        <p>
+          Dose titration, individual physiology, food, drug interactions and
+          differences between formulations are among the things not modeled. The
+          curve cannot tell you whether a dose or combination is safe.
+        </p>
+
+        <h2>Sources</h2>
+        <p>
+          Open “Model and sources” in the simulator for the references behind
+          each example. You can also read the
+          <a href={repo + "/blob/main/src/science.ts"}>calculation code</a> and
+          the <a href={repo + "/blob/main/DATA.md"}>data sources</a>.
+        </p>
+
+        <a class="cta" href={simulatorUrl}>
+          Enter simulation<span aria-hidden="true">&#8594;</span>
+        </a>
+      </article>
+    </main>
+    <Footer {simulatorUrl} />
+  </body>
+</html>
