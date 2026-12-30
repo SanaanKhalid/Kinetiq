@@ -271,6 +271,8 @@ test("Broad target labels do not substitute one ingredient’s mechanism for ano
     ["Carboprost (Injectable)", /myometrial contraction/, /uveoscleral/],
     ["Bimatoprost (Topical)", /couples to Gq/, /uveoscleral/],
     ["Latanoprost (Ophthalmic)", /uveoscleral/, /myometrial/],
+    ["VIBATIV (Injectable)", /D-Ala–D-Ala/, /lipid A/],
+    ["Colistin (Injectable)", /lipid A/, /D-Ala–D-Ala/],
     ["Terbinafine (Topical)", /Squalene epoxidase/, /CYP51/],
     ["guaiFENesin (Oral Pill)", /mucin network/, /CFTR/],
     ["Propofol (Injectable)", /transmembrane domain/, /benzodiazepine/],

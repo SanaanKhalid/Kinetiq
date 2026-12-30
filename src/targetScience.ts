@@ -306,7 +306,13 @@ export function targetScience(t: ActiveDrug): Science | undefined {
       if (t.names !== "vancomycin") return;
       return cellWall;
     case "Cell outer membrane":
-      return outerMembrane;
+      if (t.names === "telavancin")
+        return [
+          549257,
+          "Telavancin binds D-Ala–D-Ala termini of cell wall precursors, inhibiting peptidoglycan synthesis. It also disrupts membrane potential and permeability in susceptible Gram-positive bacteria.",
+        ];
+      if (/^(polymyxin b|colistin)$/.test(t.names)) return outerMembrane;
+      return;
     case "C55-isoprenyl pyrophosphate":
       return bacitracin;
     case "Peptidoglycan":
