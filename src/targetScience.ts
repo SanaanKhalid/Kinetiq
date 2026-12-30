@@ -839,15 +839,22 @@ export function targetScience(t: ActiveDrug): Science | undefined {
     case "Lanosterol 14-alpha demethylase":
       return fungalCyp;
     case "Hepatitis B virus polymerase":
+      if (t.names === "lamivudine")
+        return [
+          4639421,
+          "Lamivudine triphosphate competes with dCTP at viral polymerase. Once incorporated, it lacks the 3′ hydroxyl needed to add the next nucleotide, stopping DNA synthesis.",
+        ];
       if (t.names === "entecavir")
         return [
           1866160,
           "Entecavir triphosphate competes with a guanosine nucleotide at viral polymerase. Its incorporation can stall DNA elongation after additional nucleotides are added.",
         ];
-      return [
-        4639421,
-        "Tenofovir diphosphate competes with dATP at viral polymerase. After incorporation, the lack of a 3′ hydroxyl prevents DNA chain extension.",
-      ];
+      if (t.names === "tenofovir alafenamide")
+        return [
+          4639421,
+          "Tenofovir diphosphate competes with dATP at viral polymerase. After incorporation, the lack of a 3′ hydroxyl prevents DNA chain extension.",
+        ];
+      return;
     case "HIV reverse transcriptase":
     case "Human immunodeficiency virus type 1 reverse transcriptase":
     case "HIV integrase":

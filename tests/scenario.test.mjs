@@ -264,6 +264,15 @@ test("Advanced keeps delivery, action, disease biology and clearance distinct", 
   assert.match(oral.find((s) => s.condition).caption, /GLUT4/);
 });
 
+test("A diagnosis-specific HBV action retains the ingredient’s nucleotide analogue", () => {
+  const lamivudine = product("lamiVUDine (Oral Pill)", /100 MG/);
+  for (const id of ["hepatitis", "liver"]) {
+    const action = path(lamivudine, id, true).find((s) => s.target);
+    assert.match(action.caption, /Lamivudine triphosphate.*dCTP/);
+    assert.doesNotMatch(action.caption, /Tenofovir|dATP/);
+  }
+});
+
 test("Broad target labels do not substitute one ingredient’s mechanism for another", () => {
   for (const [name, expected, unrelated] of [
     ["TEGSEDI (Injectable)", /RNase H1/, /Argonaute/],
@@ -280,6 +289,7 @@ test("Broad target labels do not substitute one ingredient’s mechanism for ano
     ["Nitroglycerin (Sublingual)", /cGMP/, /L-type channels/],
     ["ITVISMA (Injectable)", /SMN1/, /exon 7/],
     ["Entecavir (Oral Pill)", /guanosine/, /lacking a 3′ hydroxyl/],
+    ["VEMLIDY (Oral Pill)", /Tenofovir diphosphate.*dATP/, /dCTP/],
     ["Terbinafine (Topical)", /Squalene epoxidase/, /CYP51/],
     ["guaiFENesin (Oral Pill)", /mucin network/, /CFTR/],
     ["Propofol (Injectable)", /transmembrane domain/, /benzodiazepine/],
