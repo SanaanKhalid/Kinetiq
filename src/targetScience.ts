@@ -390,9 +390,10 @@ export function targetScience(t: ActiveDrug): Science | undefined {
         "Apical NHE3 exchanges luminal Na⁺ for intracellular H⁺. Reducing this sodium uptake leaves more solute and water in the intestinal lumen.",
       ];
     case "Colonic motility":
+      if (!/^sennosides\b/i.test(t.names)) return;
       return [
-        1574906,
-        "Serotonin released by enterochromaffin cells stimulates enteric reflexes. Activation of 5-HT₄ receptors can enhance acetylcholine release and propulsive contractions.",
+        8576406,
+        "Colonic bacteria convert sennosides to rhein anthrone, which promotes propulsive contractions. Experimental studies also link it to prostaglandin signaling and reduced water absorption in the colon.",
       ];
     case "Gas and foam":
       return [

@@ -297,6 +297,14 @@ test("Delayed release does not imply a pH trigger for prednisone", () => {
 });
 
 test("Advanced explains combination components separately without assigning a target to unknown products", () => {
+  const colace = path(
+    product("COLACE W/SENNOSIDES (Oral Pill)"),
+    undefined,
+    true,
+  );
+  const senna = colace.find((s) => s.target?.target === "Colonic motility");
+  assert.match(senna.caption, /rhein anthrone/);
+  assert.doesNotMatch(senna.caption, /5-HT₄/);
   const actions = path(product("TYLENOL PM (Oral Pill)"), "pain", true).filter(
     (s) => s.target,
   );
