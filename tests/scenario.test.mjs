@@ -264,6 +264,21 @@ test("Advanced keeps delivery, action, disease biology and clearance distinct", 
   assert.match(oral.find((s) => s.condition).caption, /GLUT4/);
 });
 
+test("Broad target labels do not substitute one ingredient’s mechanism for another", () => {
+  for (const [name, expected, unrelated] of [
+    ["Terbinafine (Topical)", /Squalene epoxidase/, /CYP51/],
+    ["guaiFENesin (Oral Pill)", /mucin network/, /CFTR/],
+    ["Propofol (Injectable)", /transmembrane domain/, /benzodiazepine/],
+    ["Zuranolone (Oral Pill)", /extrasynaptic/, /benzodiazepine/],
+    ["GAS-X (Chewable)", /surface tension/, /half the sites/],
+    ["ACTOS (Oral Pill)", /heterodimer with RXR/, /half the sites/],
+  ]) {
+    const action = path(product(name), undefined, true).find((s) => s.target);
+    assert.match(action.caption, expected, name);
+    assert.doesNotMatch(action.caption, unrelated, name);
+  }
+});
+
 test("Delayed release does not imply a pH trigger for prednisone", () => {
   for (const name of ["RAYOS", "predniSONE"]) {
     const d = product(name + " (Oral Pill)", /Delayed Release/);

@@ -1,10 +1,296 @@
 import type { ActiveDrug } from "./targets.ts";
 import type { Science } from "./stageScience.ts";
 
+const gaba: Science = [
+  3504738,
+  "GABA binding opens an anion pore. The chloride gradient determines current direction; increasing conductance can shunt excitatory inputs.",
+];
+const squalene: Science = [
+  5215921,
+  "Squalene epoxidase converts squalene to 2,3-oxidosqualene. Inhibition causes squalene to accumulate and reduces the supply of precursors for fungal ergosterol synthesis.",
+];
+const fungalCyp: Science = [
+  6491756,
+  "Fungal CYP51 removes the 14α-methyl group of a sterol precursor. This step supports synthesis of ergosterol, which regulates fungal membrane structure and permeability.",
+];
+const ribosome: Science = [
+  9176271,
+  "During elongation, aminoacyl-tRNA enters the A site. The peptidyl transferase center transfers the growing chain from the P-site tRNA before translocation.",
+];
+const topoisomerase: Science = [
+  5131749,
+  "Gyrase relieves torsional strain ahead of replication forks. Topoisomerase IV separates interlinked daughter DNA molecules after replication.",
+];
+const outerMembrane: Science = [
+  8941995,
+  "Polymyxins bind lipid A in the outer membrane of susceptible bacteria, displacing stabilizing divalent cations and disrupting the permeability barrier.",
+];
+const bacitracin: Science = [
+  3761639,
+  "Bacitracin binds undecaprenyl pyrophosphate, preventing recycling of the lipid carrier that shuttles cell wall precursors across the bacterial membrane.",
+];
+const cellWall: Science = [
+  5131749,
+  "During peptidoglycan synthesis, transpeptidases cross-link peptide side chains, giving the cell wall strength against osmotic pressure.",
+];
+
 // These keys describe the pathway, not whether a drug activates or inhibits
 // it. Keep the direction and clinical role in the product/component caption.
 export function targetScience(t: ActiveDrug): Science | undefined {
   switch (t.target) {
+    case "Dopa decarboxylase":
+    case "Dopamine supply":
+      return [
+        13692727,
+        "DOPA decarboxylase uses pyridoxal phosphate to convert levodopa to dopamine and CO₂. Limiting peripheral conversion leaves more levodopa available to cross the blood–brain barrier.",
+      ];
+    case "GABA transporter 1":
+      return [
+        4060055,
+        "GAT1 uses the Na⁺ and Cl⁻ gradients to retrieve GABA from extracellular fluid. Slower uptake can prolong inhibitory signaling.",
+      ];
+    case "Renin":
+      return [
+        6864038,
+        "Renin cleaves angiotensinogen to release angiotensin I. ACE then removes two amino acids to generate angiotensin II, which promotes vasoconstriction and aldosterone secretion.",
+      ];
+    case "Neprilysin":
+      return [
+        3604644,
+        "Neprilysin degrades natriuretic peptides. These peptides activate receptor guanylate cyclases, raising cGMP and promoting vasodilation and sodium excretion.",
+      ];
+    case "Local blood flow":
+    case "Swelling in the nasal passages":
+      return [
+        12698654,
+        "Activation of vascular α-adrenergic receptors contracts smooth muscle in small vessels. Vasoconstriction reduces perfusion and the volume of blood in local tissue.",
+      ];
+    case "CysLT1 receptors":
+      return [
+        3136588,
+        "Cysteinyl leukotrienes such as LTD₄ bind CysLT1 receptors. The resulting Ca²⁺ signals contribute to smooth muscle contraction, mucus secretion and swelling.",
+      ];
+    case "Glucose-6-phosphatase production":
+      return [
+        6950410,
+        "Glucose-6-phosphatase hydrolyzes glucose-6-phosphate to glucose and inorganic phosphate in the endoplasmic reticulum. This permits hepatic glucose release during fasting.",
+      ];
+    case "PPAR gamma":
+    case "PPAR alpha":
+      return [
+        3117990,
+        "PPAR forms a heterodimer with RXR on DNA response elements. Ligand binding changes recruitment of transcriptional coregulators, altering expression of lipid metabolism genes.",
+      ];
+    case "Niemann-Pick C1-like protein 1":
+      return [
+        2909875,
+        "At the intestinal brush border, NPC1L1 promotes uptake of unesterified cholesterol. Intracellular cholesterol can then be esterified and packaged into chylomicrons.",
+      ];
+    case "Microsomal triglyceride transfer protein":
+      return [
+        6027923,
+        "In the endoplasmic reticulum, this protein transfers lipids onto newly synthesized apoB, a necessary step in assembling chylomicrons and VLDL particles.",
+      ];
+    case "Thyroid hormone synthesis":
+      return [
+        13078365,
+        "Thyroid peroxidase catalyzes iodination of thyroglobulin and coupling of iodotyrosines. Coupling two diiodotyrosine residues yields T4.",
+      ];
+    case "CYP2D6 enzymes":
+    case "CYP3A enzymes":
+    case "Cytochrome P450":
+    case "Cytochrome P450 3A":
+      return [
+        8657965,
+        "Cytochrome P450 enzymes use a heme iron center to activate oxygen. Slowing this oxidation can reduce clearance of a substrate and increase its circulating concentration.",
+      ];
+    case "Antithrombin":
+      return [
+        25092,
+        "A specific heparin pentasaccharide sequence changes the conformation of antithrombin, accelerating formation of an inactive complex with factor Xa.",
+      ];
+    case "Complement C5":
+      return [
+        7280757,
+        "C5 convertase cleaves C5 into C5a, an inflammatory signal, and C5b. C5b recruits C6 through C9 to assemble the membrane attack complex.",
+      ];
+    case "CD20":
+      return [
+        10331094,
+        "Some anti-CD20 antibodies bound to B cells recruit C1q through their Fc domains. This can initiate the classical complement cascade and damage the cell membrane.",
+      ];
+    case "Programmed cell death protein 1":
+    case "Programmed cell death 1 ligand 1":
+      return [
+        10670368,
+        "When PD-L1 engages PD-1 on T cells, phosphorylated receptor motifs recruit phosphatases such as SHP2. These can attenuate activation signals, including CD28 costimulation.",
+      ];
+    case "Sulfamidase production":
+      return [
+        4014121,
+        "Lysosomal sulfamidase hydrolyzes an N-sulfate group from glucosamine residues in heparan sulfate, allowing the next step in sequential degradation.",
+      ];
+    case "Hyaluronic acid":
+      return [
+        2547145,
+        "Hyaluronan consists of repeating glucuronic acid and N-acetylglucosamine units. Hydrolysis of glycosidic bonds by hyaluronidase shortens these water-binding chains.",
+      ];
+    case "Hepatitis C virus NS5B polymerase":
+    case "Nonstructural protein 5A":
+      return [
+        8004249,
+        "In the hepatitis C replication complex, NS5A helps organize membrane-associated replication sites. NS5B catalyzes synthesis of RNA from an RNA template.",
+      ];
+    case "SARS-CoV-2 main protease":
+      return [
+        7331567,
+        "The viral main protease hydrolyzes peptide bonds in precursor polyproteins, releasing functional proteins needed for viral RNA replication.",
+      ];
+    case "Microorganisms on skin":
+    case "Microorganisms":
+    case "Oral microorganisms":
+      if (/^(ethanol|isopropyl alcohol)$/i.test(t.names))
+        return [
+          11426018,
+          "Alcohols can denature microbial proteins and disrupt lipid membranes. Water facilitates the loss of native protein structure.",
+        ];
+      if (t.names === "povidone-iodine")
+        return [
+          11426018,
+          "The povidone complex releases free iodine. Iodine reacts with amino acid side chains and other cellular constituents, disrupting microbial protein function.",
+        ];
+      return [
+        11426018,
+        "Cationic antiseptics interact with negatively charged membrane components. Disrupting the lipid barrier can cause ion leakage.",
+      ];
+    case "Cell membrane":
+      if (t.names === "daptomycin")
+        return [
+          8941995,
+          "Calcium promotes the association of daptomycin with phosphatidylglycerol-rich bacterial membranes. This disturbs the organization of the membrane and its proteins.",
+        ];
+      return [
+        8391085,
+        "Positively charged chlorhexidine interacts with negatively charged bacterial membrane components. Disrupting the lipid barrier can cause ion leakage.",
+      ];
+    case "Susceptible bacteria":
+    case "Susceptible bacteria in the bowel":
+      if (t.names === "fidaxomicin")
+        return [
+          3388026,
+          "Fidaxomicin interferes with formation of the open promoter complex, preventing bacterial RNA polymerase from initiating transcription.",
+        ];
+      if (t.names === "trimethoprim")
+        return [
+          4968165,
+          "Bacterial dihydrofolate reductase uses NADPH to regenerate tetrahydrofolate. Blocking this reaction limits one-carbon donors needed for nucleotide synthesis.",
+        ];
+      if (t.names === "nitrofurantoin")
+        return [
+          11936445,
+          "Bacterial nitroreductases convert nitrofurantoin to reactive intermediates. These can damage several cellular components rather than inhibiting just one enzyme.",
+        ];
+      if (t.names === "metronidazole")
+        return [
+          94656,
+          "Reduction of the nitro group generates reactive intermediates. In susceptible organisms this activation can lead to DNA strand damage.",
+        ];
+      if (/^(clindamycin|neomycin)$/.test(t.names)) return ribosome;
+      if (/^(ciprofloxacin|finafloxacin|ofloxacin|gepotidacin)$/.test(t.names))
+        return topoisomerase;
+      if (/^(polymyxin b|colistin)$/.test(t.names)) return outerMembrane;
+      if (t.names === "bacitracin") return bacitracin;
+      if (t.names !== "vancomycin") return;
+      return cellWall;
+    case "Cell outer membrane":
+      return outerMembrane;
+    case "C55-isoprenyl pyrophosphate":
+      return bacitracin;
+    case "Peptidoglycan":
+    case "Bacterial penicillin-binding protein 2":
+    case "Penicillin-binding protein":
+      return cellWall;
+    case "Throat irritation":
+      return [
+        5513973,
+        "Menthol activates TRPM8 channels on sensory neurons. Inward cation current produces a cooling sensation without a corresponding fall in tissue temperature.",
+      ];
+    case "Earwax":
+      return [
+        10925968,
+        "Carbamide peroxide releases hydrogen peroxide. Decomposition to water and oxygen generates bubbles that help loosen compacted cerumen.",
+      ];
+    case "Tooth enamel":
+      return [
+        11671545,
+        "Acid dissolves mineral from enamel. Fluoride favors redeposition of calcium and phosphate in a less acid-soluble mineral phase as local pH recovers.",
+      ];
+    case "Prostaglandin receptors":
+    case "Prostanoid FP receptor":
+      return [
+        7232675,
+        "In the eye, FP receptor signaling can increase matrix metalloproteinase activity. Remodeling extracellular matrix in ciliary muscle facilitates uveoscleral outflow.",
+      ];
+    case "Inflammation and tear production":
+      return [
+        9091897,
+        "Excess tear osmolarity stresses epithelial cells and activates inflammatory signaling. Damage to mucin-producing goblet cells can further destabilize the tear film.",
+      ];
+    case "Hair growth cycle":
+      return [
+        3900235,
+        "During anagen, Wnt signaling stabilizes β-catenin and promotes follicular cell proliferation. This describes hair-cycle biology rather than a proven drug target.",
+      ];
+    case "Retinoid signaling":
+      return [
+        4386731,
+        "Retinoic acid receptors pair with RXR in keratinocytes. Binding of a retinoid alters transcription of genes involved in epidermal differentiation.",
+      ];
+    case "Oxytocin receptors":
+      return [
+        8047897,
+        "Oxytocin receptor signaling through Gq generates IP₃. Ca²⁺ released from intracellular stores binds calmodulin and activates myosin light-chain kinase in uterine muscle.",
+      ];
+    case "Stool hydration":
+    case "Stool bulk":
+    case "Water retention in the bowel":
+    case "Colonic contents":
+      return [
+        5358085,
+        "Poorly absorbed osmoles retain water in the lumen. Hydrophilic fibers also hold water in a gel matrix. Both processes can alter stool volume and consistency.",
+      ];
+    case "Sodium/hydrogen exchanger 3":
+      return [
+        5235326,
+        "Apical NHE3 exchanges luminal Na⁺ for intracellular H⁺. Reducing this sodium uptake leaves more solute and water in the intestinal lumen.",
+      ];
+    case "Colonic motility":
+      return [
+        1574906,
+        "Serotonin released by enterochromaffin cells stimulates enteric reflexes. Activation of 5-HT₄ receptors can enhance acetylcholine release and propulsive contractions.",
+      ];
+    case "Gas and foam":
+      return [
+        8183475,
+        "Reducing surface tension at the gas–liquid interface destabilizes foam. Small bubbles coalesce into larger ones without chemically consuming the gas.",
+      ];
+    case "Phosphate":
+      return [
+        303644,
+        "Intestinal phosphate can form poorly soluble complexes with polyvalent cations. Bound phosphate is less available for absorption across the intestinal epithelium.",
+      ];
+    case "Fluid balance":
+      return [
+        7310051,
+        "Albumin contributes to plasma colloid osmotic pressure. The oncotic gradient across the endothelial glycocalyx opposes hydrostatic filtration out of capillaries.",
+      ];
+    case "Local inflammation":
+    case "Inflammatory activity in the bowel":
+    case "Bowel inflammation":
+      return [
+        6407030,
+        "In inflamed bowel, cytokines can activate myosin light-chain kinase. Contraction of the perijunctional actomyosin ring increases epithelial permeability. This is disease context, not a binding target.",
+      ];
     case "Pain and temperature signals":
       return [
         10066900,
@@ -185,15 +471,28 @@ export function targetScience(t: ActiveDrug): Science | undefined {
         "Glutamate opens AMPA channels, allowing inward current at rest. Depolarization relieves the Mg²⁺ block of NMDA channels, permitting Ca²⁺ entry when glutamate and a co-agonist bind.",
       ];
     case "GABA-A receptors":
+      if (/^(propofol|etomidate)$/i.test(t.names))
+        return [
+          3033524,
+          "Anesthetics can bind in the transmembrane domain of GABA-A receptors. Stabilizing channel opening in response to GABA increases inhibitory anion conductance.",
+        ];
+      if (/^(brexanolone|zuranolone)$/i.test(t.names))
+        return [
+          8246337,
+          "Neuroactive steroids enhance responses to GABA at synaptic and extrasynaptic GABA-A receptors. These populations contribute to brief and sustained inhibition, respectively.",
+        ];
+      if (
+        !/^(alprazolam|zolpidem|chlordiazepoxide|lorazepam|remimazolam|clobazam|clonazepam|diazepam|estazolam|eszopiclone|flurazepam|triazolam|midazolam|oxazepam|temazepam|zaleplon)$/i.test(
+          t.names,
+        )
+      )
+        return gaba;
       return [
         3504738,
         "GABA-A receptors are pentamers. A benzodiazepine-sensitive receptor has an allosteric pocket at an α–γ subunit interface, separate from the GABA binding sites.",
       ];
     case "GABA-A receptor; anion channel":
-      return [
-        3504738,
-        "GABA binding opens an anion pore. The chloride gradient determines current direction; increasing conductance can shunt excitatory inputs.",
-      ];
+      return gaba;
     case "Voltage-gated sodium channels":
       return [
         2055547,
@@ -266,6 +565,7 @@ export function targetScience(t: ActiveDrug): Science | undefined {
         5362600,
         "B cells can internalize bound protein antigen, digest it and present peptides on MHC II. Recognition by helper T cells supports an antibody response.",
       ];
+    case "RhD antigen":
     case "Antigens recognized by antibodies":
       return [
         3792396,
@@ -315,6 +615,7 @@ export function targetScience(t: ActiveDrug): Science | undefined {
         2589780,
         "Parietal cell H⁺/K⁺-ATPase couples ATP hydrolysis to export of protons in exchange for K⁺. Chloride secretion into the canaliculus completes hydrochloric acid secretion.",
       ];
+    case "Digestion of nutrients":
     case "Digestion of fat":
       return [
         4923703,
@@ -332,25 +633,31 @@ export function targetScience(t: ActiveDrug): Science | undefined {
       ];
     case "Bacterial 70S ribosome":
     case "70S ribosome":
-      return [
-        9176271,
-        "During elongation, aminoacyl-tRNA enters the A site. The peptidyl transferase center transfers the growing chain from the P-site tRNA before translocation.",
-      ];
+      return ribosome;
     case "Bacterial DNA replication":
     case "DNA gyrase and topoisomerase IV":
-      return [
-        5131749,
-        "Gyrase relieves torsional strain ahead of replication forks. Topoisomerase IV separates interlinked daughter DNA molecules after replication.",
-      ];
-    case "Fungal sterol synthesis":
-    case "Cytochrome P450 51":
+      return topoisomerase;
+    case "Squalene monooxygenase":
+      return squalene;
     case "Ergosterol":
+      return [
+        3396478,
+        "Polyenes bind ergosterol already present in the fungal membrane. This can disrupt membrane transport without blocking sterol synthesis.",
+      ];
     case "Fungal growth":
     case "Susceptible fungi":
-      return [
-        6491756,
-        "Fungal CYP51 removes the 14α-methyl group of a sterol precursor. This step supports synthesis of ergosterol, which regulates fungal membrane structure and permeability.",
-      ];
+      if (/^(terbinafine|tolnaftate|naftifine|butenafine)$/i.test(t.names))
+        return squalene;
+      if (t.names === "undecylenate")
+        return [
+          90168,
+          "In laboratory studies, undecylenic acid inhibited the transition of Candida from budding cells to filamentous hyphae. This observation does not establish a single molecular target.",
+        ];
+      return /azole$/i.test(t.names) ? fungalCyp : undefined;
+    case "Fungal sterol synthesis":
+    case "Cytochrome P450 51":
+    case "Lanosterol 14-alpha demethylase":
+      return fungalCyp;
     case "Hepatitis B virus polymerase":
       return [
         4639421,
@@ -383,9 +690,13 @@ export function targetScience(t: ActiveDrug): Science | undefined {
         2914105,
         "Activated receptor tyrosine kinases phosphorylate tyrosines that recruit adaptor proteins. RAS–RAF–MEK–ERK signaling can then drive expression of growth-related genes.",
       ];
+    case "Airway secretions":
+      return [
+        5724298,
+        "Hydrating the mucin network can reduce mucus viscosity and improve ciliary transport. Increased airway fluid secretion is one proposed mechanism for guaifenesin, not a confirmed molecular target.",
+      ];
     case "CFTR chloride channels":
     case "Cystic fibrosis transmembrane conductance regulator":
-    case "Airway secretions":
       return [
         8616376,
         "PKA phosphorylation and ATP binding regulate CFTR channel opening. Cl⁻ and bicarbonate transport influence surface hydration, pH and mucus properties.",
@@ -400,12 +711,14 @@ export function targetScience(t: ActiveDrug): Science | undefined {
         6026014,
         "The SMN2 transcript often skips exon 7 during splicing. Including this exon permits production of more full-length SMN protein.",
       ];
+    case "Sebaceous glands":
     case "Acne lesions":
     case "Clogged pores":
       return [
         3051853,
         "Excess sebum and retained keratinocytes can obstruct the follicle. Lipid mediators and inflammatory cytokines contribute to progression from a comedone to an inflamed lesion.",
       ];
+    case "Itching and flaking":
     case "Psoriasis plaques":
       return [
         7072868,
