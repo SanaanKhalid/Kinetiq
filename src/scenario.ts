@@ -9,7 +9,7 @@ import {
   teachingName,
 } from "./indications.ts";
 import { nuclearReceptor } from "./targetSites.ts";
-import { deliveryRoute } from "./delivery.ts";
+import { deliveryRoute, scenarioUnit } from "./delivery.ts";
 import type { Stage } from "./journey.ts";
 import { addScience, stageScience } from "./stageScience.ts";
 import { evidenceScience, targetScience } from "./targetScience.ts";
@@ -19,11 +19,7 @@ export const maxUnits = 100;
 export function validUnits(value: number) {
   return Number.isInteger(value) && value >= 1 && value <= maxUnits;
 }
-export function scenarioUnit(d: Drug) {
-  if (d.category === "Investigational" || (!d.selection && !d.doses.length))
-    return;
-  return deliveryRoute(d) === "Oral Pill" ? "pill" : "event";
-}
+export { scenarioUnit };
 export function multiUnit(e: Entry) {
   return (
     !!scenarioUnit(e.drug) && validUnits(e.units ?? 1) && (e.units ?? 1) > 1

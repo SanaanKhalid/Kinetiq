@@ -49,6 +49,10 @@ test("Strength changes retain the scenario count without converting pills into i
   assert.equal(modelEntry(second, previous).units, 3);
   assert.equal(modelEntry(forms.get("Injectable")[0], previous).units, undefined);
   assert.equal(modelEntry(second).units, undefined);
+  const iron = guide("Ferrous sulfate");
+  const tablet = variants(iron, lib).get("Oral Pill").find((d) => d.selection);
+  for (const units of [0, 3, 101])
+    assert.equal(modelEntry(iron, { ...modelEntry(tablet), units }).units, undefined);
 });
 
 test("All 20,334 products expose all listed routes for the exact ingredient set", () => {
