@@ -467,7 +467,7 @@ function App() {
     assign(list.map((e, i) => (i === index ? { ...e, ...patch } : e)));
   }
   function switchMedication(d: Drug, preserveSite = false, diagnosis?: string) {
-    const value = modelEntry(d);
+    const value = modelEntry(d, preserveSite ? item : undefined);
     const requested = preserveSite ? item.diagnosis : diagnosis;
     if (
       !preserveSite ||
@@ -1299,7 +1299,7 @@ function App() {
                   }
                   change={(d) =>
                     edit({
-                      ...modelEntry(d),
+                      ...modelEntry(d, changes),
                       start: changes.start,
                       site: changes.site,
                       diagnosis:

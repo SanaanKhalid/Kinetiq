@@ -87,8 +87,11 @@ export function variants(d: Drug, library?: LibraryData) {
   return options;
 }
 
-export function modelEntry(d: Drug): Entry {
-  return d === openingExample.drug ? { ...openingExample } : entry(d);
+export function modelEntry(d: Drug, previousForm?: Entry): Entry {
+  const next = d === openingExample.drug ? { ...openingExample } : entry(d);
+  if (previousForm && deliveryRoute(previousForm.drug) === deliveryRoute(d))
+    next.units = previousForm.units;
+  return next;
 }
 
 // Only these two matched combinations have a dedicated two-component story.

@@ -17,6 +17,7 @@ import {
   regionOf,
   regions,
   deliveryRoute,
+  modelEntry,
   peptideName,
   peptideExamples,
 } from "../src/delivery.ts";
@@ -39,6 +40,15 @@ test("The peptide shelf uses real entries and GLP-1 search excludes standalone i
   assert.ok(glp.some((d) => d.name === "Retatrutide"));
   assert.ok(glp.some((d) => d.name === "Dulaglutide"));
   assert.ok(peptideExamples(undefined, true).every((d) => !d.selection));
+});
+
+test("Strength changes retain the scenario count without converting pills into injection events", () => {
+  const forms = variants(guide("Ibuprofen"), lib);
+  const [first, second] = forms.get("Oral Pill");
+  const previous = { ...modelEntry(first), units: 3 };
+  assert.equal(modelEntry(second, previous).units, 3);
+  assert.equal(modelEntry(forms.get("Injectable")[0], previous).units, undefined);
+  assert.equal(modelEntry(second).units, undefined);
 });
 
 test("All 20,334 products expose all listed routes for the exact ingredient set", () => {
