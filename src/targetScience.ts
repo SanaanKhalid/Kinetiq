@@ -38,6 +38,102 @@ const cellWall: Science = [
 // it. Keep the direction and clinical role in the product/component caption.
 export function targetScience(t: ActiveDrug): Science | undefined {
   switch (t.target) {
+    case "Exportin-1":
+      return [
+        13532322,
+        "In the nucleus, exportin-1 binds cargo bearing a nuclear export signal together with Ran–GTP. After passage through a nuclear pore, GTP hydrolysis helps reset the transport cycle.",
+      ];
+    case "Transthyretin mRNA":
+    case "Hydroxyacid oxidase 1 mRNA":
+      return [
+        3916955,
+        "A guide strand directs the RNA-induced silencing complex to complementary messenger RNA. Argonaute cleaves the transcript, reducing the template available for translation.",
+      ];
+    case "Apo-B 100 mRNA":
+    case "SOD1 mRNA":
+      return [
+        3916955,
+        "An antisense oligonucleotide pairs with a complementary RNA sequence. RNase H can then cleave the RNA strand of the hybrid, reducing production of the encoded protein.",
+      ];
+    case "Dystrophin pre-mRNA":
+      return [
+        9320322,
+        "Masking an exon during splicing can restore the reading frame for certain mutations. The resulting transcript can encode a shorter, partially functional dystrophin protein.",
+      ];
+    case "Serotonin 5-HT3 receptors":
+      return [
+        3504740,
+        "Unlike most serotonin receptors, 5-HT₃ is a ligand-gated cation channel. Serotonin opens its pore, producing a depolarizing current at resting membrane potentials.",
+      ];
+    case "HERG":
+    case "Cardiac ion channels":
+      return [
+        3607827,
+        "In ventricular myocytes, hERG channels conduct the rapid delayed rectifier K⁺ current. Reducing this outward current can delay repolarization and prolong the QT interval.",
+      ];
+    case "Cardiac myosin":
+      return [
+        8559575,
+        "ATP binding detaches myosin from actin. ATP hydrolysis primes the head for another cycle, while phosphate release is coupled to force generation.",
+      ];
+    case "Tissue-type plasminogen activator":
+    case "Plasminogen":
+      return [
+        10024051,
+        "Fibrin brings plasminogen and tissue plasminogen activator together. Proteolytic activation of plasminogen produces plasmin, which cleaves the fibrin mesh.",
+      ];
+    case "von Willebrand factor":
+      return [
+        2518077,
+        "Under high shear, von Willebrand factor bridges exposed collagen and platelet glycoprotein Ib. This initial tether slows platelets and allows firmer adhesion.",
+      ];
+    case "Complement C3":
+    case "Complement factor B":
+    case "Complement factor D":
+      return [
+        3521040,
+        "Factor B binds C3b and is cleaved by factor D. The resulting C3bBb complex cleaves more C3, amplifying complement deposition on the surface.",
+      ];
+    case "Bile acids":
+      return [
+        2821506,
+        "Interrupting enterohepatic recycling increases fecal bile acid loss. Hepatocytes use cholesterol to replenish the bile acid pool, increasing demand for circulating LDL.",
+      ];
+    case "Subtilisin/kexin type 9":
+      return [
+        4166010,
+        "PCSK9 binding directs internalized LDL receptors toward lysosomal degradation. Reducing this interaction allows more receptors to recycle to the hepatocyte surface.",
+      ];
+    case "Cystine":
+      return [
+        4841061,
+        "In lysosomes, cysteamine reacts with cystine by disulfide exchange. The resulting cysteine and mixed disulfide can leave by routes that bypass the defective cystine transporter.",
+      ];
+    case "Thymidylate synthase":
+      return [
+        3315608,
+        "Thymidylate synthase uses methylenetetrahydrofolate to convert dUMP to dTMP. This reaction supplies thymidine nucleotides for DNA synthesis.",
+      ];
+    case "Asparagine":
+      return [
+        9279693,
+        "Asparaginase hydrolyzes asparagine to aspartate and ammonia. Cells unable to synthesize enough asparagine may struggle to maintain protein synthesis.",
+      ];
+    case "Cytochrome P450 19A1":
+      return [
+        3286233,
+        "Aromatase catalyzes successive oxidations that convert androgens into estrogens. Testosterone yields estradiol, while androstenedione yields estrone.",
+      ];
+    case "Fibroblast growth factor 23":
+      return [
+        6324980,
+        "FGF23 signals through FGF receptors with α-Klotho. It reduces sodium–phosphate cotransport in the proximal tubule, increasing urinary phosphate loss.",
+      ];
+    case "Atrial natriuretic peptide receptor B":
+      return [
+        9180634,
+        "In growth plate chondrocytes, C-type natriuretic peptide activates the guanylate cyclase domain of NPR-B. The resulting cGMP signal promotes cartilage growth.",
+      ];
     case "Dopa decarboxylase":
     case "Dopamine supply":
       return [
@@ -331,6 +427,7 @@ export function targetScience(t: ActiveDrug): Science | undefined {
         "Basolateral Na⁺/K⁺-ATPase maintains a sodium gradient. SGLT2 uses it to cotransport Na⁺ and glucose across the apical membrane of proximal tubular cells.",
       ];
     case "Renal salt transport":
+    case "Sodium-(potassium)-chloride cotransporter 2":
     case "Salt reabsorption":
     case "Thiazide-sensitive sodium-chloride cotransporter":
       return [
@@ -375,6 +472,8 @@ export function targetScience(t: ActiveDrug): Science | undefined {
     case "Fibrinogen cleavage":
     case "Fibrin formation":
     case "Clotting factor VIII":
+    case "Coagulation factor VIII":
+    case "Coagulation factor IX":
     case "Clotting factor IX":
     case "Factor IX production":
     case "Clotting proteins":
@@ -460,6 +559,7 @@ export function targetScience(t: ActiveDrug): Science | undefined {
     case "Norepinephrine transporters":
     case "Serotonin and norepinephrine transporters":
     case "Monoamine transport":
+    case "Monoamine transporter":
       return [
         5841473,
         "SERT, DAT and NET couple transmitter uptake to Na⁺ and Cl⁻ gradients. Reuptake limits extracellular monoamine availability and helps refill presynaptic pools.",
@@ -539,6 +639,8 @@ export function targetScience(t: ActiveDrug): Science | undefined {
         "In type 2 inflammation, IL-13 activates a receptor complex containing IL-4Rα. STAT6 signaling can increase epithelial mucus production.",
       ];
     case "IL-6 receptors":
+    case "Interleukin-2 receptor":
+    case "Interferon alpha/beta receptor":
     case "Erythropoietin receptors":
     case "G-CSF receptors":
     case "Thrombopoietin receptors":
@@ -684,6 +786,10 @@ export function targetScience(t: ActiveDrug): Science | undefined {
       ];
     case "RET kinase":
     case "VEGF signaling":
+    case "Vascular endothelial growth factor A":
+    case "Vascular endothelial growth factor receptor 2":
+    case "Macrophage colony stimulating factor receptor":
+    case "ErbB-2/ErbB-3 heterodimer":
     case "Vascular endothelial growth factor receptor":
     case "Fibroblast growth factor receptor":
       return [
@@ -707,6 +813,7 @@ export function targetScience(t: ActiveDrug): Science | undefined {
         "Dystrophin links the intracellular actin cytoskeleton to a membrane protein complex connected to the extracellular matrix, stabilizing the muscle fiber during contraction.",
       ];
     case "Survival motor neuron protein":
+    case "SMN2 pre-mRNA":
       return [
         6026014,
         "The SMN2 transcript often skips exon 7 during splicing. Including this exon permits production of more full-length SMN protein.",
@@ -773,6 +880,31 @@ export function evidenceScience(t: ActiveDrug): Science {
     ];
   if (t.records?.length === 1) {
     const role = t.records[0][1];
+    if (role === "chelating agent")
+      return [
+        3654245,
+        "A chelating ligand coordinates a metal ion through multiple donor atoms. Complex stability and competition with endogenous ligands influence how much free metal remains.",
+      ];
+    if (
+      role === "hydrolytic enzyme" &&
+      /^(Glycogen|Glucocerebroside|Globotriosylceramide|High mannose oligosaccharides|Glycosaminoglycans|Sphingomyelin)$/.test(
+        t.target,
+      )
+    )
+      return [
+        5828774,
+        "Hydrolases use water to split a chemical bond. In lysosomal storage diseases, for example, insufficient hydrolysis can cause undegraded substrates to accumulate.",
+      ];
+    if (
+      role === "binding agent" &&
+      /antigen|CD19|CD38|CD3|glycoprotein|Claudin|PMEL|receptor superfamily/i.test(
+        t.target,
+      )
+    )
+      return [
+        3792396,
+        "Immune recognition depends on a complementary binding surface. Hydrogen bonds, electrostatic interactions and hydrophobic contacts help distinguish one antigenic epitope from another.",
+      ];
     if (role === "exogenous gene")
       return [
         12126783,
