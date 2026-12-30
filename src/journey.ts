@@ -14,8 +14,11 @@ import { inject, label, type Drug, type Location } from "./science.ts";
 
 import {
   insulinPair,
+  liraglutideLabel,
   peptideName,
   selectableSite,
+  soliquaLabel,
+  xultophyLabel,
   type Region,
 } from "./delivery.ts";
 
@@ -140,17 +143,30 @@ function peptideStages(
       },
     );
   }
-  const albumin = name === "Semaglutide" || name === "Tirzepatide";
+  let bindingText, bindingSource;
+  if (name === "Semaglutide" || name === "Tirzepatide") {
+    bindingText = `Most circulating ${name.toLowerCase()} binds to albumin, a blood protein.`;
+  } else if (name === "Liraglutide") {
+    bindingSource = insulin ? xultophyLabel : liraglutideLabel;
+    bindingText = insulin
+      ? "Both liraglutide and insulin degludec bind extensively to plasma proteins."
+      : "Most circulating liraglutide binds to plasma proteins.";
+  } else if (name === "Lixisenatide" && insulin) {
+    bindingSource = soliquaLabel;
+    bindingText =
+      "About half of circulating lixisenatide binds to proteins. This describes the lixisenatide component, not insulin glargine.";
+  }
   stages.push({
     title: "Bloodstream",
-    binding: albumin,
+    binding: !!bindingText,
+    reference: bindingSource
+      ? { source: bindingSource, citation: "DailyMed, distribution" }
+      : undefined,
     phase: "distribution",
     interior: "vessel",
     seconds: 8,
-    caption: albumin
-      ? "Most circulating " +
-        name.toLowerCase() +
-        " binds to albumin, a blood protein. Gold particles attach to the blue carriers and separate again as they circulate."
+    caption: bindingText
+      ? bindingText + " Gold particles attach to the blue carriers and separate again as they circulate."
       : "Blood carries the peptide through the body. The glowing markers show circulation without estimating the amount absorbed or the speed of uptake.",
   });
   if (name === "Insulin glargine" || insulin) {

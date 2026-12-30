@@ -203,6 +203,17 @@ test("Albumin and label-supported binding are part of a single bloodstream scene
     }
   }
   assert.equal(cases.length, 5);
+  for (const [name, text] of [
+    ["Liraglutide", /liraglutide binds/],
+    ["XULTOPHY", /liraglutide and insulin degludec/],
+    ["SOLIQUA", /lixisenatide component, not insulin glargine/],
+  ]) {
+    const drug = product(`${name} (Injectable)`);
+    const blood = path(drug).find((s) => s.binding);
+    assert.match(blood.caption, text);
+    assert.match(blood.reference.source, /dailymed/);
+    cases.push(drug);
+  }
   for (const d of cases) {
     const blood = path(d).filter((s) => s.interior === "vessel");
     assert.equal(blood.length, 1, d.name);

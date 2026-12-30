@@ -1,6 +1,7 @@
 import drugs, {
   entry,
   inject,
+  label,
   openingExample,
   type Drug,
   type Entry,
@@ -149,6 +150,10 @@ export function peptideExamples(library?: LibraryData, glpOnly = false) {
   return examples;
 }
 
+export const liraglutideLabel = label("35e613e3-7aae-4152-b827-99d1ee7841be");
+export const soliquaLabel = label("4bba538b-cf7c-4310-ae8f-cb711ed21bcc");
+export const xultophyLabel = label("21335fe4-d395-4501-ac2a-2f20d7520da9");
+
 export const deliverySources = [
   [
     "Oral semaglutide, DailyMed",
@@ -162,10 +167,7 @@ export const deliverySources = [
     "Tirzepatide, DailyMed",
     "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=d2d7da5d-ad07-4228-955f-cf7e355c8cc0",
   ],
-  [
-    "Liraglutide, DailyMed",
-    "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=35e613e3-7aae-4152-b827-99d1ee7841be",
-  ],
+  ["Liraglutide, DailyMed", liraglutideLabel],
   [
     "Exenatide, MedlinePlus",
     "https://medlineplus.gov/druginfo/meds/a605034.html",
@@ -174,14 +176,8 @@ export const deliverySources = [
     "Dulaglutide, MedlinePlus",
     "https://medlineplus.gov/druginfo/meds/a614047.html",
   ],
-  [
-    "Insulin glargine and lixisenatide, DailyMed",
-    "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=4bba538b-cf7c-4310-ae8f-cb711ed21bcc",
-  ],
-  [
-    "Insulin degludec and liraglutide, DailyMed",
-    "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=21335fe4-d395-4501-ac2a-2f20d7520da9",
-  ],
+  ["Insulin glargine and lixisenatide, DailyMed", soliquaLabel],
+  ["Insulin degludec and liraglutide, DailyMed", xultophyLabel],
   [
     "Insulin glargine, DailyMed",
     "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=ae27bb66-5dbe-4f01-a89e-f4fa7cb09c99",

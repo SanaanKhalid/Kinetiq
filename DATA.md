@@ -62,7 +62,7 @@ The [coverage report](public/data/coverage.json) counts distinct product options
 - **3,229** combination products have component scenes. Expand **Component targets** or **Partially mapped** during an action scene to jump to a mapped component. **641** products have partial target coverage.
 - **1,473** products have a multi-tissue action, including combinations. **882** have at least one component with multiple database actions that cannot be clinically ranked here.
 - **4,044** products use **Active drug**. Of those, **1,023** illustrate a broad action, **191** have mechanism records but a label that explicitly describes uncertainty, and **2,830** have no mapped target example. Unknown sites stay unassigned.
-- **8,445** products include a referenced blood transport, binding, metabolism or urinary clearance scene. References include general distribution examples as well as matched product labels. **2,802** injectable options have a resolved injection route in the label index or the curated haloperidol examples.
+- **8,450** products include a referenced blood transport, binding, metabolism or urinary clearance scene. References include general distribution examples as well as matched product labels. **2,802** injectable options have a resolved injection route in the label index or the curated haloperidol examples.
 - **9,861** journeys end with a clearance scene, including general illustrations of declining exposure. **7,325** journeys have six or more stages. Stage count measures playback depth only. The 24 guided examples are separate from these directory counts.
 
 ### Sources and limitations
