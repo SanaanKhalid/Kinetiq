@@ -266,6 +266,8 @@ test("Advanced keeps delivery, action, disease biology and clearance distinct", 
 
 test("Broad target labels do not substitute one ingredient’s mechanism for another", () => {
   for (const [name, expected, unrelated] of [
+    ["TEGSEDI (Injectable)", /RNase H1/, /Argonaute/],
+    ["Vutrisiran (Injectable)", /Argonaute/, /RNase H1/],
     ["Terbinafine (Topical)", /Squalene epoxidase/, /CYP51/],
     ["guaiFENesin (Oral Pill)", /mucin network/, /CFTR/],
     ["Propofol (Injectable)", /transmembrane domain/, /benzodiazepine/],

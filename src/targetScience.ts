@@ -45,16 +45,23 @@ export function targetScience(t: ActiveDrug): Science | undefined {
       ];
     case "Transthyretin mRNA":
     case "Hydroxyacid oxidase 1 mRNA":
-      return [
-        3916955,
-        "A guide strand directs the RNA-induced silencing complex to complementary messenger RNA. Argonaute cleaves the transcript, reducing the template available for translation.",
-      ];
     case "Apo-B 100 mRNA":
     case "SOD1 mRNA":
-      return [
-        3916955,
-        "An antisense oligonucleotide pairs with a complementary RNA sequence. RNase H can then cleave the RNA strand of the hybrid, reducing production of the encoded protein.",
-      ];
+      if (t.records?.length !== 1) return;
+      switch (t.records[0][1]) {
+        case "rnai inhibitor":
+          return [
+            3916955,
+            "A guide strand directs the RNA-induced silencing complex to complementary messenger RNA. Argonaute cleaves the transcript, reducing the template available for translation.",
+          ];
+        case "antisense inhibitor":
+          return [
+            11695194,
+            "An antisense oligonucleotide pairs with a complementary RNA sequence. RNase H1 cleaves the RNA strand of the hybrid, reducing production of the encoded protein.",
+          ];
+        default:
+          return;
+      }
     case "Dystrophin pre-mRNA":
       return [
         9320322,
