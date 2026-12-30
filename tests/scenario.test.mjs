@@ -158,6 +158,25 @@ test("Formulation rows preserve release time, pen volume and component strengths
     { name: "dimethicone", strength: "10 MG/ML" },
     { name: "zinc oxide", strength: "100 MG/ML" },
   ]);
+  for (const term of lib.terms) {
+    for (const p of term[3]) {
+      const { parts, form, brand, prefix } = formulation(p);
+      if (form === "Pack") {
+        assert.equal(parts.length, 1);
+        assert.equal(parts[0].strength, undefined);
+      } else {
+        for (const part of parts)
+          assert.match(part.strength, /^[\d.]+ (?:\S+|Amb a 1-U)$/, p[1]);
+      }
+      const contents = parts
+        .map(({ name, strength }) => [name, strength].filter(Boolean).join(" "))
+        .join(" / ");
+      assert.equal(
+        [prefix, contents, form, brand && `[${brand}]`].filter(Boolean).join(" "),
+        p[1],
+      );
+    }
+  }
 });
 
 test("Albumin and label-supported binding are part of a single bloodstream scene", () => {

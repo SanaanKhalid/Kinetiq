@@ -114,8 +114,9 @@ export function formulation([code, raw, form]: Product) {
     /^((?:(?:[\d.]+ MG, )*[\d.]+ MG Dose )?[\d.]+ ML|\d+ HR) /i,
   )?.[1];
   const contents = prefix ? body.slice(prefix.length + 1) : body;
-  const parts = contents.split(" / ").map((part) => {
-    const match = part.match(/^(.+?) ([\d.]+ (?:[a-z%]+|UNT)\b.*)$/i);
+  const ingredients = form === "Pack" ? [body] : contents.split(" / ");
+  const parts = ingredients.map((part) => {
+    const match = part.match(/^(.+) ([\d.]+ (?:[A-Z/-]+|%|Amb a 1-U))$/);
     return match ? { name: match[1], strength: match[2] } : { name: part };
   });
   return { code, brand, form, prefix, parts };
