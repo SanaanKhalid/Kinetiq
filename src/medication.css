@@ -1,0 +1,380 @@
+.byDiagnosis {
+  margin: 10px 0 14px;
+  color: var(--soft);
+  font-size: 13px;
+}
+.byDiagnosis summary {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  gap: 8px;
+  min-height: 32px;
+}
+.byDiagnosis summary:hover,
+.byDiagnosis[open] summary {
+  color: var(--white);
+}
+.byDiagnosis[open] summary svg:last-child,
+.formPicker > button[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.byDiagnosis[open] {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  padding: 8px 14px 12px;
+}
+.linkedDrugs {
+  max-height: min(330px, 37dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.byDiagnosis button {
+  width: 100%;
+  justify-content: space-between;
+  padding: 12px 0;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+.byDiagnosis small,
+.pairChoices small {
+  margin: 9px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.pairChoices:empty {
+  display: none;
+}
+.pairChoices {
+  max-height: 145px;
+  overflow: auto;
+  flex-shrink: 0;
+}
+.pairChoices label {
+  color: var(--soft);
+  font-size: 13px;
+  margin: 0 0 8px;
+}
+.planner .diagnosisField,
+.diagnosisField,
+.scenarioUnits {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin: 14px 0;
+  color: var(--soft);
+  font-size: 14px;
+  font-weight: 400;
+}
+.diagnosisField small {
+  display: inline;
+  margin-left: 5px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.byDiagnosis input,
+.byDiagnosis select,
+.diagnosisField select,
+.pairChoices select,
+.scenarioUnits input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin: 7px 0 0;
+  background: var(--glass);
+  color: var(--white);
+  border: 1px solid var(--strong-line);
+  height: 42px;
+  padding: 0 10px;
+  font-size: 14px;
+  text-overflow: ellipsis;
+}
+.diagnosisField select {
+  margin: 0;
+  flex: 1 1 220px;
+}
+.diagnosisField select:disabled {
+  color: var(--muted);
+}
+.advanced .medCard :is(.diagnosisField, .scenarioUnits) {
+  font-size: 12px;
+  margin-block: 10px;
+}
+.advanced .medCard select {
+  font-size: 13px;
+  height: 37px;
+}
+.scenarioUnits input {
+  margin: 0;
+  width: 70px;
+  height: 36px;
+}
+.halfLife {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 7px;
+  font-size: 13px;
+  color: var(--soft);
+  margin: 13px 0;
+}
+.halfLife a {
+  color: var(--white);
+  font-weight: 500;
+}
+.halfLife small,
+.halfLife span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.halfLife a:hover,
+.referenceTime:hover {
+  text-decoration: underline;
+}
+.modelSources {
+  margin: 4px var(--pad) 16px;
+  align-self: flex-start;
+}
+.formPicker,
+.oneForm {
+  margin: 12px 0;
+  border: 1px solid var(--strong-line);
+  background: var(--glass);
+}
+.formPicker:has([aria-expanded="true"]) {
+  border-color: var(--focus);
+}
+.formPicker button,
+.oneForm {
+  width: 100%;
+  min-height: 58px;
+  padding: 12px 15px;
+  text-align: left;
+  justify-content: space-between;
+}
+.formPicker button:hover,
+.formPicker button[aria-pressed="true"] {
+  background: var(--hover);
+}
+.formPicker button[aria-pressed="true"] svg {
+  color: var(--pulse);
+}
+.formOptions label {
+  border-block: 1px solid var(--strong-line);
+  padding: 0 14px;
+  gap: 9px;
+  color: var(--muted);
+}
+.formOptions input {
+  min-width: 0;
+  flex: 1;
+  background: transparent;
+  padding: 12px 0;
+  border: none;
+  color: var(--white);
+}
+.formOptions label:focus-within {
+  border-color: var(--focus);
+}
+.formOptions input:focus {
+  outline: none;
+}
+.formOptions > div {
+  max-height: min(310px, 38dvh);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.formOptions button + button {
+  border-top: 1px solid var(--line);
+}
+.formOptions p {
+  padding: 12px;
+}
+.formLabel {
+  display: block;
+  text-align: left;
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+}
+.formLabel b {
+  display: block;
+  color: var(--white);
+  font-size: 14px;
+}
+.formLabel b::first-letter {
+  text-transform: uppercase;
+}
+.formLabel em {
+  font-size: 12px;
+  font-style: normal;
+  background: var(--hover);
+  margin-left: 8px;
+  padding: 2px 6px;
+  color: var(--soft);
+}
+.formLabel small {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  color: var(--soft);
+  margin-top: 4px;
+  font-size: 13px;
+}
+.formLabel small strong {
+  color: var(--white);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+.formLabel small span {
+  color: var(--muted);
+  font-size: 11px;
+  margin-left: auto;
+}
+.scenarioRisk,
+.eventGroup,
+.riskEvidence {
+  display: block;
+  background: var(--warning-bg);
+  color: #ffdfbc;
+  padding: 10px 12px;
+  font-size: 12px;
+  line-height: 1.55;
+  border-left: 2px solid #ffb358;
+  margin: 10px 0;
+}
+.scenarioRisk b {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  margin-bottom: 3px;
+}
+.scenarioRisk a {
+  display: block;
+  margin-top: 6px;
+  text-decoration: underline;
+}
+.stage .riskBanner {
+  position: absolute;
+  top: 64px;
+  left: 16px;
+  z-index: 4;
+  max-width: calc(100% - 2 * var(--edge));
+  pointer-events: none;
+}
+.stage:not(.touring):has(.riskBanner) .routeLegend {
+  display: none;
+}
+.stage.touring .riskBanner {
+  top: 75px;
+  left: var(--edge);
+}
+.stage.cinema .riskBanner {
+  top: 10px;
+}
+.riskBanner .scenarioRisk {
+  margin: 0;
+  padding: 6px 10px;
+}
+.riskBanner b {
+  margin: 0;
+}
+.eventGroup {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.eventGroup span:first-child {
+  display: grid;
+  grid-template-columns: repeat(10, 4px);
+  gap: 2px;
+}
+.eventGroup i {
+  width: 4px;
+  height: 4px;
+  background: #ffc986;
+  border-radius: 50%;
+}
+.stage .referenceTime,
+.diagnosisTag {
+  display: block;
+  margin-top: 8px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--soft);
+}
+.diagnosisTag {
+  margin: 0 0 6px;
+  color: #ffcd95;
+}
+.touring .narration:has(.eventGroup) {
+  max-height: calc(100dvh - var(--dock) - 255px);
+  overflow: auto;
+  pointer-events: auto;
+}
+@media (max-width: 760px) {
+  .formLabel small span {
+    margin-left: 0;
+  }
+  .formPicker button {
+    padding: 10px;
+  }
+  .stage.touring .riskBanner {
+    top: 113px;
+  }
+  .stage .riskBanner b {
+    font-size: 11px;
+  }
+  .stage .referenceTime {
+    font-size: 12px;
+  }
+}
+.byDiagnosis .pathTabs {
+  display: flex;
+  gap: 8px;
+  margin: 12px 0;
+}
+.byDiagnosis .pathTabs button {
+  justify-content: center;
+  min-height: 36px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  font-size: 12px;
+}
+.byDiagnosis .pathTabs [aria-pressed="true"] {
+  border-color: var(--red);
+  background: var(--hover);
+}
+.pathChoice {
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.pathChoice b {
+  font-weight: 500;
+}
+.byDiagnosis .pathChoice small {
+  display: block;
+  margin: 3px 0 0;
+  line-height: 1.35;
+}
+.byDiagnosis .pathChoice small:last-child {
+  color: var(--soft);
+}
+.byDiagnosis .linkedDrugs button {
+  gap: 8px;
+}
+.diagnosisField .linkScope {
+  flex: 1 0 100%;
+  font-size: 12px;
+  color: var(--soft);
+}
+.linkScope a {
+  text-decoration: underline;
+}

@@ -127,7 +127,6 @@ footer,
 .tones,
 .search,
 .stats,
-.levelTitle,
 .drugName,
 .asideNote {
   display: flex;
@@ -399,34 +398,6 @@ select,
   font-size: 13px;
   font-weight: 450;
 }
-.levelTitle {
-  gap: 8px;
-  color: var(--muted);
-  font-size: 12.5px;
-  margin-top: 20px;
-}
-.chartTop {
-  gap: 8px;
-  align-items: baseline;
-  margin: 5px 0 10px;
-}
-.chartTop strong {
-  font-size: 31px;
-  letter-spacing: -1.45px;
-  font-variant-numeric: tabular-nums;
-  font-weight: 450;
-}
-.chartTop em {
-  font-size: 24px;
-  font-style: normal;
-}
-.chartPlot svg {
-  display: block;
-  overflow: visible;
-  width: 100%;
-  height: clamp(72px, 12.5vh, 150px);
-  cursor: crosshair;
-}
 .ticks {
   display: flex;
   justify-content: space-between;
@@ -696,12 +667,8 @@ article a {
   .link {
     margin-top: 8px;
   }
-  .levelTitle,
   .stats {
     margin-top: 13px;
-  }
-  .chartPlot svg {
-    height: 10vh;
   }
   .asideNote {
     padding: 12px;
@@ -771,20 +738,8 @@ article a {
     grid-column: 2;
     min-height: 555px;
   }
-  .rightPanel {
-    grid-column: 1/-1;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    border-top: 1px solid var(--line);
-  }
-  .rightPanel section {
-    border: 0;
-  }
   .asideNote {
     margin-top: 12px;
-  }
-  .chartPlot svg {
-    height: 100px;
   }
   footer {
     order: 3;
@@ -834,8 +789,7 @@ article a {
   nav svg {
     width: 15px;
   }
-  main,
-  .rightPanel {
+  main {
     display: flex;
     flex-direction: column;
   }
@@ -878,15 +832,6 @@ article a {
   }
   .fields {
     gap: 14px;
-  }
-  .rightPanel section + section {
-    border-top: 1px solid var(--line);
-  }
-  .rightPanel {
-    padding-bottom: 10px;
-  }
-  .chartPlot svg {
-    height: 118px;
   }
   footer {
     padding: 13px 14px 16px;
@@ -1152,7 +1097,6 @@ article a {
 .medTop,
 .medCard,
 .guidedLink,
-.rightPanel,
 .search {
   overflow-wrap: anywhere;
   min-width: 0;

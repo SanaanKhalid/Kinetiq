@@ -1,3 +1,4 @@
+import { FormSelector, HalfLife, DiagnosisField } from "./MedicationDetails";
 import { useMemo, useState } from "react";
 import {
   ArrowRight,
@@ -29,6 +30,7 @@ export type Plan = {
   list: Entry[];
   choose: (i: number) => void;
   change: (d: Drug) => void;
+  pair: (id?: string) => void;
   locate: (site: Region) => void;
   remove: () => void;
   add: () => void;
@@ -37,12 +39,6 @@ export type Plan = {
   libraryFailed: boolean;
   next: () => void;
 };
-function subtitle(d: Drug) {
-  if (!d.selection) return exampleName(d)[1] + " · Guided";
-  const [, description] = d.selection.product;
-  return d.name + " · " + description.replace(/\s*\[[^\]]+\]$/, "");
-}
-
 export function JourneyPlan({
   plan,
   library,
@@ -63,8 +59,8 @@ export function JourneyPlan({
   const routes = useMemo(() => variants(drug, library), [drug, library]);
   const choices = routes.get(route)!;
   const chapters = useMemo(
-    () => journey(drug, library, site),
-    [drug, library, site],
+    () => journey(drug, library, site, { diagnosis: item.diagnosis }),
+    [drug, library, site, item.diagnosis],
   );
   const isResearch = drug.category === "Investigational";
   const [stopped, stop] = useState(false);
@@ -225,27 +221,15 @@ export function JourneyPlan({
             : "Loading other products and routes…"}
         </p>
       )}
-      {choices.length === 1 && drug.selection && (
-        <p>{drug.selection.product[1]}</p>
-      )}
-      {choices.length > 1 && (
-        <div className="planSelect">
-          <select
-            aria-label="Product and form"
-            value={key}
-            onChange={(e) =>
-              change(choices.find((d) => drugKey(d) === e.target.value)!)
-            }
-          >
-            {choices.map((d) => (
-              <option value={drugKey(d)} key={drugKey(d)} disabled={used(d)}>
-                {subtitle(d)}
-              </option>
-            ))}
-          </select>
-          <ChevronDown size={16} />
-        </div>
-      )}
+      <FormSelector
+        key={key}
+        drug={drug}
+        choices={choices}
+        used={used}
+        change={change}
+      />
+      <HalfLife drug={drug} />
+      <DiagnosisField entry={item} advanced={false} change={plan.pair} />
       {site && (
         <>
           <div className="setupLine">
@@ -297,7 +281,7 @@ export function JourneyPlan({
               : site
                 ? "The region sets the opening shot. The simulation does not predict differences in absorption by site."
                 : route === "Injectable"
-                  ? "This product has no verified region in the simulator. The scene uses a general injection marker."
+                  ? "The journey follows the selected formulation. The injection site is shown only where supported."
                   : "Explore forms with the same ingredients. Products and strengths may differ. The simulation is for education only."}
       </p>
       <button

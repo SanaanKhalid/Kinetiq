@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { haloperidolForm } from "../src/indications.ts";
 import { journey, journeyTarget } from "../src/journey.ts";
 import { pairKey, us, directoryDrug, tabletModel } from "../src/atlas.ts";
 
@@ -90,7 +91,8 @@ for (const term of terms)
     const shared = library.actions.shared?.[group];
     const row = groups[group];
     if (shared) journeys.sharedLabelsExcluded++;
-    const stages = journey(directoryDrug(term, product), library);
+    const drug = directoryDrug(term, product);
+    const stages = journey(drug, library);
     const summary = journeyTarget(stages);
     const level = summary.level;
     if (stages.some((s) => s.title === "Active drug"))
@@ -180,21 +182,21 @@ for (const term of terms)
     if (stages.some((s) => s.target?.organ || s.target?.penile))
       journeys.primaryOrgan++;
     if (
-      !shared &&
-      term[2] === "Injectable" &&
-      library.actions.paths[product[0]]
+      haloperidolForm(drug) ||
+      (!shared && term[2] === "Injectable" && library.actions.paths[product[0]])
     )
       journeys.preciseInjectionRoute++;
     if (
       stages.some(
         (s) =>
-          [
-            "Bloodstream",
-            "Protein binding",
-            "Liver metabolism",
-            "Metabolism",
-            "Urinary clearance",
-          ].includes(s.title) && s.reference,
+          (s.binding ||
+            [
+              "Bloodstream",
+              "Liver metabolism",
+              "Metabolism",
+              "Urinary clearance",
+            ].includes(s.title)) &&
+          s.reference,
       )
     )
       journeys.processesShown++;

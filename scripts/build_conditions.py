@@ -10,7 +10,6 @@ import re
 import sys
 import zipfile
 
-import ijson
 
 root = Path(__file__).resolve().parents[1]
 data = root / 'public' / 'data'
@@ -29,6 +28,8 @@ sections = {
 guides = set(re.findall(r'source: label\("([0-9a-f-]+)"\)', (root / 'src/science.ts').read_text()))
 guides.update(['201b860d-dc3c-4380-affa-e757bf2103cf', '4a64522f-b7d8-47f7-bf07-c9e8f1086425'])
 products = defaultdict(list)
+library = json.loads((data / 'library.json').read_text())
+by_product = {p[0]: (ids, route) for _, ids, route, forms in library['terms'] for p in forms}
 for rxcui, records in json.loads((data / 'labels.json').read_text()).items():
     for set_id, version in records:
         products[set_id, version].append(rxcui)
@@ -56,9 +57,52 @@ def mentions(text):
     return found
 
 
+@lru_cache(maxsize=None)
+def half_life_pattern(ingredient):
+    """Only a complete sentence naming the parent and a single value or range."""
+    name = re.escape(ingredient)
+    metric = r'(?:(?:mean|average|terminal|elimination|plasma|serum|apparent|effective) ){0,4}half[- ]life'
+    number = r'\d+(?:\.\d+)?'
+    return re.compile(
+        rf'(?:the )?(?:{metric} (?:of|for) {name} (?:is|was|ranges from)|'
+        rf'{name} has (?:a |an )?{metric} of) '
+        rf'(?P<value>(?:about |approximately )?{number}(?: ?(?:to|[-–]) ?{number})? '
+        r'(?:minutes?|hours?|days?|weeks?))\.', re.I)
+
+
+def half_lives(row, codes):
+    # Exclude shared kit labels, mixed routes, dose-specific statements,
+    # metabolites and headings that supply no identifiable active substance.
+    if len({tuple(by_product[c][0]) for c in codes}) != 1:
+        return
+    ids, _ = by_product[codes[0]]
+    if len(ids) != 1:
+        return
+    meta = row.get('openfda', {})
+    routes = set(meta.get('route', []))
+    if len(routes) != 1:
+        return
+    pattern = half_life_pattern(library['ingredients'][ids[0]])
+    fields = row.get('pharmacokinetics') or row.get('clinical_pharmacology', [])
+    for sentence in re.split(r'(?<=\.)\s+', ' '.join(' '.join(fields).split())):
+        match = pattern.fullmatch(sentence)
+        if not match:
+            continue
+        for code in codes:
+            _, route = by_product[code]
+            if code not in meta.get('rxcui', []):
+                continue
+            if ((route in ('Oral Pill', 'Oral Liquid') and routes == {'ORAL'}) or
+                    (route == 'Injectable' and routes <= {'INTRAVENOUS', 'INTRAMUSCULAR', 'SUBCUTANEOUS'})):
+                yield code, match['value'].lower()
+
+
 def build(folder):
+    import ijson
+
     meta = json.loads((folder / 'download.json').read_text())['results']['drug']['label']
     by_key = {}
+    estimates = defaultdict(dict)
     hashes = []
     for i, part in enumerate(meta['partitions'], 1):
         archive = folder / f'{i:02}.zip'
@@ -71,6 +115,8 @@ def build(folder):
                 count += 1
                 source = row['set_id'], row['version']
                 keys = list(products.get(source, []))
+                for code, value in half_lives(row, keys):
+                    estimates[code].setdefault(value, source)
                 if source[0] in guides:
                     keys.append(source[0])
                 if not keys:
@@ -104,6 +150,12 @@ def build(folder):
         index[name] = groups.setdefault(group, len(groups))
     result = dict(date=meta['export_date'], sources=sources, sections=list(sections.values()),
                   index=index, groups=list(groups))
+    # Withhold a readout when mapped labels disagree. These are references
+    # for display only. Never derive a curve or dose from label text.
+    half = {code: [value, *source] for code, found in sorted(estimates.items())
+            if len(found) == 1 for value, source in found.items()}
+    (data / 'half-lives.json').write_text(json.dumps(half, separators=(',', ':')) + '\n')
+    print(len(half), 'product half-life references')
     (data / 'condition-labels.json').write_text(json.dumps(result, separators=(',', ':')) + '\n')
     (root / 'scripts/condition-sources.sha256').write_text('\n'.join(hashes) + '\n')
     print(sum(k.isdecimal() for k in index), 'directory products searched,',

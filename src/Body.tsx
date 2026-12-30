@@ -1,3 +1,12 @@
+import {
+  halfLife,
+  multiUnit,
+  riskExample,
+  scenarioUnit,
+  validUnits,
+} from "./scenario";
+import { indication } from "./indications";
+import { RiskNotice } from "./MedicationDetails";
 import { compoundUrl } from "./targetSites";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
@@ -107,6 +116,19 @@ function startOf(stages: Stage[], index: number) {
 }
 function preview(stage: Stage, shape: string) {
   if (
+    stage.condition &&
+    stage.highlight &&
+    ![
+      "Veins",
+      "Airways",
+      "Esophagus",
+      "Lungs",
+      "Gallbladder",
+      "Spleen",
+    ].includes(stage.highlight)
+  )
+    return stage.highlight;
+  if (
     stage.diagram === "plasma" ||
     stage.target?.organ === "Arteries" ||
     stage.target?.organ === "Veins"
@@ -166,10 +188,20 @@ export function Body(props: Props) {
     oral,
     directory,
   } = props;
-  const product = list[index].drug;
+  const current = list[index];
+  const product = current.drug;
+  const pair = indication(product, current.diagnosis);
+  const estimate = halfLife(product, props.library);
+  const multiple = !simple && multiUnit(current);
+  const risk = multiple && riskExample(product);
+  const invalid = !validUnits(current.units ?? 1);
   const stages = useMemo(
-    () => journey(product, props.library, props.site),
-    [product, props.library, props.site],
+    () =>
+      journey(product, props.library, props.site, {
+        advanced: !simple,
+        diagnosis: current.diagnosis,
+      }),
+    [product, props.library, props.site, simple, current.diagnosis],
   );
   const total = startOf(stages, stages.length);
   const touring = seconds !== null;
@@ -210,28 +242,30 @@ export function Body(props: Props) {
   const ref = target ?? shot.stage.reference;
   const diagram = shot.stage.diagram;
   const scope = target?.scope;
-  const sourceKind = scope
-    ? {
-        "multi-tissue": "Across tissues",
-        unranked: "Multiple actions",
-        uncertain: "Product label",
-        origin: "Disease context",
-        response: "Downstream effect",
-        indication: "Use example",
-      }[scope]
-    : (target?.level ??
-      (shot.stage.phase === "safety"
-        ? "Safety context"
-        : shot.stage.title === "In the body"
-          ? "Label excerpt"
-          : ref?.citation.startsWith("DailyMed")
-            ? "Label context"
-            : "Illustration"));
+  const sourceKind = shot.stage.condition
+    ? "Condition background"
+    : scope
+      ? {
+          "multi-tissue": "Across tissues",
+          unranked: "Multiple actions",
+          uncertain: "Product label",
+          origin: "Disease context",
+          response: "Downstream effect",
+          indication: "Use example",
+        }[scope]
+      : (target?.level ??
+        (shot.stage.phase === "safety"
+          ? "Safety context"
+          : shot.stage.title === "In the body"
+            ? "Label excerpt"
+            : ref?.citation.startsWith("DailyMed")
+              ? "Label context"
+              : "Illustration"));
   const caption =
     body && shot.stage.bodyCaption
       ? shot.stage.bodyCaption
       : shot.stage.caption;
-  const finished = seconds === total;
+  const finished = seconds !== null && seconds >= total;
   const focusCaption = focus
     ? ((drug.sites as Partial<Record<AtlasPart, string>>)[focus] ??
       stages.find((s) => s.organ === focus)?.caption)
@@ -298,7 +332,7 @@ export function Body(props: Props) {
     });
   }
   function start(index = 0) {
-    if (status) return;
+    if (status || invalid) return;
     returnFocus.current = document.activeElement as HTMLElement;
     props.pause();
     rotate(false);
@@ -473,6 +507,11 @@ export function Body(props: Props) {
   const Icon = finished ? RotateCcw : running ? Pause : Play;
   return (
     <section className={stageClass} aria-label="Anatomy viewer">
+      {multiple && !props.setup && (
+        <div className="riskBanner">
+          <RiskNotice compact entry={current} />
+        </div>
+      )}
       <div className="scene" ref={host}>
         {!status &&
           !props.setup &&
@@ -640,10 +679,18 @@ export function Body(props: Props) {
                       </>
                     )}
                   </div>
+                  {estimate && (
+                    <div className="referenceTime">
+                      Half-life {estimate.value} · {estimate.note}
+                    </div>
+                  )}
+                  {pair && (
+                    <div className="referenceTime">{pair.condition.name}</div>
+                  )}
                   <button
                     className="follow"
                     onClick={() => start()}
-                    disabled={!!status}
+                    disabled={!!status || invalid}
                   >
                     <Play fill="currentColor" size={18} />
                     Follow dose
@@ -765,7 +812,7 @@ export function Body(props: Props) {
           {(expanded || !simple) && !focus && (
             <button
               className="route"
-              disabled={!!status}
+              disabled={!!status || invalid}
               onClick={() => start()}
             >
               <Play size={15} fill="currentColor" />
@@ -800,7 +847,9 @@ export function Body(props: Props) {
               <Route size={14} />
               {peptide
                 ? peptide + " · guided journey"
-                : directory + " · route only"}
+                : directory +
+                  " · " +
+                  (pair?.condition.name ?? "route overview")}
             </div>
           )}
         </>
@@ -953,7 +1002,37 @@ export function Body(props: Props) {
                     </span>
                   )}
               </div>
-              <h1>{shot.stage.title}</h1>
+              {pair && !shot.stage.condition && (
+                <span className="diagnosisTag">{pair.condition.name}</span>
+              )}
+              {shot.stage.condition && !pair && (
+                <span className="diagnosisTag">Background only</span>
+              )}
+              <h1>{shot.stage.condition ?? shot.stage.title}</h1>
+              {multiple && shot.index === 0 && (
+                <div className="eventGroup">
+                  <span aria-hidden="true">
+                    {Array.from({ length: current.units! }, (_, i) => (
+                      <i key={i} />
+                    ))}
+                  </span>
+                  <span>
+                    {current.units} {scenarioUnit(product)}s together · one
+                    representative pathway. Concentration and injury cannot be
+                    predicted.
+                  </span>
+                </div>
+              )}
+              {risk && (shot.index === 0 || shot.stage.target) && (
+                <a
+                  className="riskEvidence"
+                  href={risk.source}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {risk.message} ↗
+                </a>
+              )}
               {target && (
                 <div className="targetSummary">
                   <strong>{target.names}</strong>
@@ -1046,6 +1125,38 @@ export function Body(props: Props) {
                 )}
                 {caption}
               </p>
+              {estimate &&
+                (shot.index === stages.length - 1 || shot.stage.context) && (
+                  <a
+                    className="referenceTime"
+                    href={estimate.source}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Half-life {estimate.value} · {estimate.note} ↗
+                  </a>
+                )}
+              {shot.stage.context && (
+                <a
+                  className="referenceTime"
+                  href={shot.stage.context.source}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {shot.stage.context.role} ↗
+                </a>
+              )}
+              {shot.stage.scienceSource &&
+                shot.stage.scienceSource !== ref?.source && (
+                  <a
+                    className="referenceTime"
+                    href={shot.stage.scienceSource}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Mechanism reference ↗
+                  </a>
+                )}
               {body && diagram && !body.pin && (
                 <button
                   className="seeTarget"
@@ -1241,7 +1352,7 @@ export function Body(props: Props) {
                 <button
                   key={i}
                   aria-label={"Jump to " + stage.title}
-                  disabled={!!status}
+                  disabled={!!status || invalid}
                   aria-current={
                     touring && shot.index === i ? "step" : undefined
                   }

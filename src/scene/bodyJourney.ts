@@ -56,6 +56,19 @@ export function bodyCue(stage: Stage, next?: Stage, sex?: string): BodyCue {
       label: region,
     };
   const part = stage.target?.organ ?? stage.highlight;
+  if (stage.condition && part)
+    return {
+      targets: [part],
+      pin:
+        part === "Lungs"
+          ? [0.096, 1.325, 0.023]
+          : part === "Airways"
+            ? "air"
+            : part === "Spleen" || part === "Gallbladder" || part === "Veins"
+              ? undefined
+              : part,
+      label: part,
+    };
   if (part === "Lungs")
     return {
       targets: [part],

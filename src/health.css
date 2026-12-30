@@ -47,13 +47,6 @@
 .healthSheet svg {
   flex: none;
 }
-.conditionButton.health-insights {
-  align-items: start;
-}
-.conditionButton.health-insights small {
-  margin-top: 6px;
-  line-height: 1.55;
-}
 @media (max-width: 690px) {
   .advanced .leftPanel > section:first-child {
     flex-wrap: wrap;

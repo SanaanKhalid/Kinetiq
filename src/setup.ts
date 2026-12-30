@@ -1,26 +1,33 @@
+import { orderDrugs } from "./atlas.ts";
 import drugs, { type Drug, type Profile } from "./science.ts";
 
 // A mix of guided journeys, including tablets, a capsule and an injection.
-export const featured = [
-  "Acetaminophen",
-  "Ibuprofen",
-  "Semaglutide",
-  "Metformin",
-  "Atorvastatin",
-  "Omeprazole",
-  "Sertraline",
-  "Amlodipine",
-  "Lisinopril",
-  "Levothyroxine",
-].map((name) => drugs.find((drug) => drug.name === name)!);
+export const featured = orderDrugs(
+  [
+    "Acetaminophen",
+    "Ibuprofen",
+    "Semaglutide",
+    "Metformin",
+    "Atorvastatin",
+    "Omeprazole",
+    "Sertraline",
+    "Amlodipine",
+    "Lisinopril",
+    "Levothyroxine",
+  ].map((name) => drugs.find((drug) => drug.name === name)!),
+  false,
+);
 
 export function findExamples(text: string) {
   const query = text.trim().toLowerCase();
   if (!query) return featured;
-  return drugs.filter((drug) =>
-    [drug.name, drug.aliases, drug.category].some((s) =>
-      s.toLowerCase().includes(query),
+  return orderDrugs(
+    drugs.filter((drug) =>
+      [drug.name, drug.aliases, drug.category].some((s) =>
+        s.toLowerCase().includes(query),
+      ),
     ),
+    false,
   );
 }
 

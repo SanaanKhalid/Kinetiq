@@ -1,3 +1,8 @@
+import {
+  haloperidolForm,
+  haloperidolDepot,
+  haloperidolImmediate,
+} from "./indications.ts";
 import type { Stage } from "./journey.ts";
 import type { Drug } from "./science.ts";
 import type { ActiveDrug } from "./targets.ts";
@@ -127,6 +132,36 @@ export function addPath(
 ) {
   const s = d.selection!;
   const route = stages[0].route;
+  const haloperidol = haloperidolForm(d);
+  if (haloperidol) {
+    const depot = haloperidol === "depot";
+    const reference = {
+      source: depot ? haloperidolDepot : haloperidolImmediate,
+      citation: depot
+        ? "DailyMed · decanoate"
+        : "DailyMed · haloperidol injection",
+    };
+    stages[0] = {
+      ...injections.im,
+      reference,
+      seconds: 10,
+      title: depot ? "Muscle depot" : "Into muscle",
+      caption: depot
+        ? "Haloperidol decanoate forms a slow-release depot in muscle. The oil-based formulation releases drug gradually, so blood levels rise over several days."
+        : "This short-acting injection places haloperidol in muscle. The water-based solution allows the drug to enter nearby blood vessels more quickly than the long-acting decanoate form.",
+    };
+    stages.push({
+      title: "Bloodstream",
+      interior: "vessel",
+      phase: "distribution",
+      seconds: 8,
+      reference,
+      caption: depot
+        ? "The decanoate ester is converted to active haloperidol. Circulating haloperidol reaches the brain. Its apparent half-life after this injection is about three weeks."
+        : "After absorption from muscle, the bloodstream carries haloperidol to the brain, where it can interact with dopamine receptors.",
+    });
+    return;
+  }
   const first = keys.find((k) => Object.hasOwn(injections, k));
   if (first && (s.route === "Injectable" || s.route === "Pack") && reference) {
     stages[0] = { ...injections[first], reference, seconds: 8 };
@@ -177,23 +212,30 @@ export function addPath(
       title: "Bloodstream",
       phase: "distribution",
       caption: uptake
-        ? "The label describes uptake or the drug’s presence in blood. Circulation can carry it to different tissues. The moving points illustrate transport, with no estimate of blood levels."
+        ? "Blood carries " +
+          d.name +
+          " through the circulation. As blood flows through small vessels, molecules can move between plasma and nearby tissues. The markers illustrate transport without estimating blood levels."
         : "Blood can carry absorbed molecules from the digestive tract to distant tissues. The gold markers show this pathway without estimating how much reaches the target.",
       interior: "vessel",
       seconds: 7,
       reference: uptake ? reference : oralExample,
     });
   }
-  if (has("binding"))
-    stages.push({
-      title: "Protein binding",
-      caption:
-        "Some drug in the bloodstream can associate with plasma proteins. Bound and free molecules can exchange places. The free fraction can move into tissues.",
-      diagram: "plasma",
-      interior: "vessel",
-      seconds: 7,
-      reference,
-    });
+}
+
+export function showProteinBinding(stages: Stage[], d: Drug, reference: Ref) {
+  const blood = stages.find((stage) => stage.interior === "vessel");
+  if (!blood || blood.binding) return;
+  blood.binding = true;
+  blood.reference = reference;
+  blood.seconds = 10;
+  blood.caption =
+    (blood.title === "Into a vein"
+      ? "This intravenous form enters blood directly. "
+      : "") +
+    "In the bloodstream, some " +
+    d.name +
+    " binds to plasma proteins. Watch the gold markers attach to blue carriers and separate again.";
 }
 
 export function addClearance(stages: Stage[], keys: string[], reference?: Ref) {
@@ -283,7 +325,13 @@ export function addTarget(
         : t.scope === "origin"
           ? "Cancer origin"
           : t.scope === "response" && site
-            ? site + " response"
+            ? (site === "Intestines"
+                ? "Intestinal"
+                : site === "Arteries"
+                  ? "Arterial"
+                  : site === "Airways"
+                    ? "Airway"
+                    : site) + " response"
             : (site ?? (scene.diagram ? "Molecular target" : "Active drug"));
   const repeated = stages.some((s) => s.title === title);
   const component = combination && stages.filter((s) => s.target).length + 1;
@@ -309,32 +357,19 @@ export function addMolecularDetail(stages: Stage[], t: ActiveDrug) {
   if (t.scope === "origin" || t.scope === "response") return;
   const reference = { source: t.source, citation: t.citation };
   const organ = t.organ;
-  // Link a tissue close-up to its verified organ on the whole-body map.
-  if (
-    organ &&
-    /receptor|transporter|channel|enzyme|proton pumps|reductase|SGLT2|Extracellular DNA/i.test(
-      t.target,
-    )
-  ) {
-    stages.push({
-      title: "Molecular target",
-      phase: "effect",
-      diagram: t.diagram ?? diagramFor(t.target),
-      highlight: organ,
-      caption:
-        t.target +
-        " · " +
-        t.where +
-        ". " +
-        (t.diagram === "channel"
-          ? "Ion channels allow charged particles to pass across a cell membrane. Drug binding can change the flow of these particles."
-          : diagramFor(t.target) === "membrane"
-            ? "Binding here can change the signals or substances moving across the cell membrane."
-            : "The gold marker highlights the molecular target. This close-up illustrates the interaction at a smaller scale."),
-      seconds: 7,
-      reference,
-    });
-  }
+  // Only split out a close-up if it teaches a distinct transport process.
+  if (!organ || t.diagram !== "channel") return;
+  stages.push({
+    title: "Molecular target",
+    phase: "effect",
+    diagram: "channel",
+    highlight: organ,
+    caption:
+      t.target +
+      " · Ion channels form selective pores through cell membranes. Changes in ion flow can alter membrane voltage and the electrical activity of the cell.",
+    seconds: 9,
+    reference,
+  });
 }
 
 const cellSource = {

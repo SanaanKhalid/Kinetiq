@@ -1,3 +1,5 @@
+import { describeJourney, type StoryOptions } from "./scenario.ts";
+import { applyDiagnosis } from "./diagnosisActions.ts";
 import {
   guidedMatch,
   tabletModel,
@@ -20,6 +22,7 @@ import {
 import {
   addContext,
   addPath,
+  showProteinBinding,
   addTarget,
   addMolecularDetail,
   portalPass,
@@ -38,6 +41,10 @@ export type Interior =
   | "depot"
   | "suspension";
 export type Stage = {
+  binding?: boolean;
+  scienceSource?: string;
+  context?: { label: string; source: string; role: string };
+  condition?: string;
   diagram?: Diagram;
   region?: import("./scene/targetRegions.ts").RegionSite;
   highlight?: AtlasPart;
@@ -133,17 +140,18 @@ function peptideStages(
       },
     );
   }
+  const albumin = name === "Semaglutide" || name === "Tirzepatide";
   stages.push({
     title: "Bloodstream",
+    binding: albumin,
     phase: "distribution",
     interior: "vessel",
     seconds: 8,
-    caption:
-      name === "Semaglutide" || name === "Tirzepatide"
-        ? "Most circulating " +
-          name.toLowerCase() +
-          " binds to albumin, a blood protein. Gold particles trace the medicine through plasma among red blood cells."
-        : "Blood carries the peptide through the body. The glowing markers show circulation without estimating the amount absorbed or the speed of uptake.",
+    caption: albumin
+      ? "Most circulating " +
+        name.toLowerCase() +
+        " binds to albumin, a blood protein. Gold particles attach to the blue carriers and separate again as they circulate."
+      : "Blood carries the peptide through the body. The glowing markers show circulation without estimating the amount absorbed or the speed of uptake.",
   });
   if (name === "Insulin glargine" || insulin) {
     stages.push({
@@ -312,13 +320,13 @@ export function journey(
   drug: Drug,
   library?: LibraryData,
   site: Region = "Abdomen",
+  options: StoryOptions = {},
 ): Stage[] {
   const example = tabletModel(drug)?.drug ?? drug;
   const route = routeJourney(example, site);
-  const { target, components, kinetics, ref, paths } = activeDrug(
-    drug,
-    library,
-  );
+  const action = activeDrug(drug, library);
+  if (options.diagnosis) applyDiagnosis(drug, action, options.diagnosis);
+  const { target, components, kinetics, ref, paths } = action;
   const peptide = peptideName(drug);
   const directory = example.selection && !selectableSite(drug) && !peptide;
   const oral = oralReference(drug);
@@ -370,12 +378,12 @@ export function journey(
     }
     if (!target.organ && !target.penile) addContext(stages, target);
   }
+  if (ref && paths.includes("binding")) showProteinBinding(stages, drug, ref);
   if (components.length) {
     for (const component of components) addTarget(stages, component, target);
   } else {
     addTarget(stages, target);
-    // The product label remains available on the action itself. A detached
-    // excerpt can introduce a different use after the illustrated effect.
+
     if (directory) addMolecularDetail(stages, target);
   }
   stages.push(...secondary);
@@ -405,7 +413,7 @@ export function journey(
       },
     });
   }
-  return [...stages, ...clearance];
+  return describeJourney([...stages, ...clearance], drug, options);
 }
 // A site can describe travel, action, a side effect or elimination. Its
 // anatomic name alone cannot distinguish those roles.
@@ -489,7 +497,7 @@ function routeStages(drug: Drug): Stage[] {
       seconds: 8,
       caption: drug.peak
         ? "This peptide is injected under the skin. It gradually moves from the tissue into circulation. Gold points represent the medicine."
-        : "This example represents an injection. The gold points mark a dose event. Site and uptake are not modeled.",
+        : "Injected insulin reaches the bloodstream and signals tissues that help regulate blood glucose. The rate of absorption varies by insulin formulation. This class overview leaves the injection site unspecified.",
     });
   } else {
     stages.push(
@@ -538,7 +546,9 @@ function routeStages(drug: Drug): Stage[] {
       interior: "vessel",
       seconds: 7,
       caption:
-        "The heart pumps blood around the body. The gold points represent dissolved drug traveling in plasma among red blood cells.",
+        "The heart pumps blood around the body. The gold points represent dissolved " +
+        drug.name.toLowerCase() +
+        " traveling in plasma among red blood cells.",
     });
   const clearance: Stage[] = [];
   for (const [organ, caption] of Object.entries(drug.sites) as [

@@ -13,11 +13,7 @@
   padding-inline: var(--pad);
 }
 .advanced main {
-  grid-template-columns: clamp(252px, 23.3vw, 374px) minmax(0, 1fr) clamp(
-      282px,
-      25vw,
-      412px
-    );
+  grid-template-columns: clamp(288px, 26vw, 390px) minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
 }
 .advanced aside,
@@ -32,9 +28,6 @@
 /* Profile, medication selection and interaction search */
 .advanced .leftPanel {
   border-right: 1px solid var(--line);
-}
-.advanced .rightPanel {
-  border-left: 1px solid var(--line);
 }
 .advanced aside > section {
   flex: 0 0 auto;
@@ -256,124 +249,9 @@
   color: var(--white);
 }
 
-/* Readouts and interactive exposure plot */
-.advanced .drugName {
-  font-weight: 450;
-  font-size: 14px;
-  color: var(--soft);
-}
-.advanced .levelTitle {
-  font-size: 12px;
-  margin-top: 18px;
-}
-.advanced .levelTitle button {
-  width: 25px;
-  height: 25px;
-  margin: -5px;
-}
-.advanced .drugName + p {
-  margin-top: 10px;
-  font-size: 13px;
-}
-.advanced .curveNotice {
-  margin-top: 7px;
-  font-size: 12px;
-}
-.advanced .chartTop {
-  margin: 3px 0 9px;
-  gap: 7px;
-  font-variant-numeric: tabular-nums;
-}
-.advanced .chartTop strong {
-  font-size: 31px;
-  font-weight: 450;
-  letter-spacing: -1px;
-}
-.advanced .chartTop em {
-  font-size: 22px;
-  letter-spacing: 0;
-}
-.advanced .chartTop small {
-  font-size: 11.5px;
-  line-height: 1.3;
-  align-self: center;
-}
-.advanced .chart .chartTop small {
-  max-width: 68px;
-}
-.advanced .peakLink {
-  color: var(--white);
-  font-size: 12px;
-  gap: 5px;
-  margin-left: auto;
-  align-self: center;
-  min-height: 30px;
-  text-align: right;
-}
-.advanced .peakLink:hover {
-  color: var(--white);
-}
-.advanced .chartPlot {
-  position: relative;
-  margin-inline: 4px;
-}
-.advanced .chartPlot svg:focus-visible {
-  outline: 2px solid var(--red);
-  outline-offset: 4px;
-}
-.advanced .chartPlot svg {
-  height: clamp(82px, 12vh, 150px);
-  touch-action: pan-y;
-  user-select: none;
-}
-.advanced .plotScale {
-  white-space: nowrap;
-  width: max-content;
-  display: flex;
-  flex-direction: column;
-  position: absolute;
-  justify-content: space-between;
-  align-items: flex-end;
-  right: calc(100% + 10px);
-  top: calc(11.32% - 6px);
-  bottom: calc(5.66% - 6px);
-  font-size: 10px;
-  font-variant-numeric: tabular-nums;
-  line-height: 12px;
-  color: var(--muted);
-}
-.advanced .chartPlot,
-.advanced .chart .ticks {
-  margin-left: 43px;
-}
-.advanced .plotCursor {
-  position: absolute;
-  pointer-events: none;
-  transform: translate(-50%, -50%);
-  width: 11px;
-  height: 11px;
-  background: var(--panel);
-  border: 2px solid;
-  border-radius: 50%;
-  box-shadow: 0 0 0 5px color-mix(in srgb, currentColor 16%, transparent);
-}
 .advanced .extendWindow {
   margin: 14px 0 0;
   font-size: 12px;
-}
-.advanced .plotTip {
-  position: absolute;
-  top: 5px;
-  transform: translateX(-50%);
-  background: var(--glass);
-  box-shadow: 0 4px 10px #0004;
-  border: 1px solid var(--strong-line);
-  padding: 6px 9px;
-  color: var(--white);
-  white-space: nowrap;
-  font-size: 11.5px;
-  font-variant-numeric: tabular-nums;
-  pointer-events: none;
 }
 .advanced .stats {
   border: 1px solid var(--line);
@@ -575,27 +453,6 @@
 .advanced .duration > svg {
   color: var(--muted);
 }
-.advanced .chartTop :is(strong, .peakLink) {
-  white-space: nowrap;
-}
-.advanced .chartTop .peakLink {
-  flex-shrink: 0;
-}
-.advanced .chart {
-  container-type: inline-size;
-}
-@container (max-width: 265px) {
-  .advanced .peakLink svg {
-    display: none;
-  }
-  .advanced .chart .chartTop small {
-    max-width: 60px;
-  }
-  .advanced .chartTop strong {
-    font-size: 27px;
-  }
-}
-
 /* Match Advanced dialogs to the workspace */
 .advanced dialog {
   color: var(--white);
@@ -701,18 +558,11 @@
   .advanced .sites .sectionTitle {
     margin-bottom: 5px;
   }
-  .advanced .levelTitle,
   .advanced .stats {
     margin-top: 12px;
   }
   .advanced .stats {
     padding: 10px 12px;
-  }
-  .advanced .chartTop {
-    margin-bottom: 3px;
-  }
-  .advanced .chartPlot svg {
-    height: clamp(65px, 10.8vh, 90px);
   }
   .advanced .organ {
     padding-block: 8px;
@@ -788,7 +638,6 @@
     padding-inline: max(0px, (100% - 560px) / 2);
   }
   .advanced main:not([data-pane="plan"]) .leftPanel,
-  .advanced main:not([data-pane="insights"]) .rightPanel,
   .advanced main:not([data-pane="model"]) .stage:not(.expanded) {
     display: none;
   }
@@ -796,7 +645,7 @@
     background: var(--black);
     border-top: 1px solid var(--line);
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(2, 1fr);
     padding: 5px max(12px, (100% - 520px) / 2);
     gap: 5px;
   }
@@ -818,9 +667,6 @@
   }
   .advanced .edit {
     min-height: 39px;
-  }
-  .advanced .chartPlot svg {
-    height: 120px;
   }
   .advanced aside section + section {
     border-top: 1px solid var(--line);
@@ -922,9 +768,6 @@
   .advanced .tools button svg {
     width: 16px;
     height: 16px;
-  }
-  .advanced .chartPlot svg {
-    height: 105px;
   }
   .advanced footer {
     display: grid;

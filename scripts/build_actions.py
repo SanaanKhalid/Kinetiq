@@ -1,6 +1,6 @@
 """Build product-linked label excerpts offline from the condition review archives.
 
-Use the same openFDA download, order and hashes as build_conditions.py.
+Use the openFDA download and order pinned in action-sources.sha256.
 Run with a path to the folder containing 01.zip through 14.zip.
 """
 
@@ -106,7 +106,7 @@ def build(folder):
     selected = {}
     found = {}
     for i, line in enumerate(
-        (root / "scripts/condition-sources.sha256").read_text().splitlines(), 1
+        (root / "scripts/action-sources.sha256").read_text().splitlines(), 1
     ):
         file = folder / f"{i:02}.zip"
         with file.open("rb") as f:

@@ -57,6 +57,8 @@ function checkRoute(drug, ingredientKey) {
 }
 
 function checkStage(stage) {
+  assert.notEqual(stage.title, "Protein binding");
+  if (stage.binding) assert.equal(stage.interior, "vessel");
   assert.ok(stage.seconds > 0 && Number.isFinite(stage.seconds));
   assert.ok(stage.caption && !stage.caption.includes("undefined"));
 }
@@ -236,6 +238,9 @@ test("Every product keeps its route, targets, label evidence and clearance order
       const drug = directoryDrug(term, product);
       try {
         checkRoute(drug, key);
+        journey(drug, library, undefined, { advanced: true }).forEach(
+          checkStage,
+        );
         const { summary, sites } = checkJourney(
           journey(drug, library),
           names,

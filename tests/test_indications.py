@@ -1,0 +1,34 @@
+import unittest
+from scripts.build_indications import (
+    find_scopes, RULES, appropriate_product, identity, labeled_products, TERMS
+)
+
+
+class Indications(unittest.TestCase):
+    def conditions(self, text):
+        return {key for i in find_scopes(text) for key in RULES[i][0]}
+
+    def test_indications_do_not_override_negative_qualifiers(self):
+        self.assertFalse(self.conditions("This product is not indicated for type 1 diabetes."))
+        self.assertFalse(self.conditions("Use in asthma has not been studied."))
+        self.assertFalse(self.conditions("Not for use in bipolar disorder."))
+        self.assertNotIn("pressure", self.conditions("Treatment of pulmonary arterial hypertension."))
+        self.assertEqual(self.conditions("For the treatment of Crohn's disease."), {"crohn", "colitis"})
+        self.assertEqual(self.conditions("For use in type 2 diabetes. Not indicated for type 1 diabetes."),
+                         {"diabetes", "type2"})
+        self.assertEqual(self.conditions("Partial onset seizures with and without secondary generalization."),
+                         {"seizures"})
+        self.assertEqual(self.conditions("Hypothyroidism (1) Limitations of Use Not indicated for hyperthyroidism."),
+                         {"thyroid", "hypothyroid"})
+
+    def test_injection_kits_exclude_the_prep_pad(self):
+        codes = labeled_products(("5ef1c7cf-466f-495e-8d13-82e2ddfa7a4f", "9"))
+        self.assertEqual({identity(c) for c in codes}, {("Injectable", "adalimumab")})
+
+    def test_weight_product_does_not_inherit_diabetes_use(self):
+        codes = [k for k, item in TERMS.items() if item[0] == "SAXENDA (Injectable)"]
+        self.assertTrue(codes)
+        for code in codes:
+            for i, (keys, _, _) in enumerate(RULES):
+                if "type2" in keys:
+                    self.assertFalse(appropriate_product(code, i))

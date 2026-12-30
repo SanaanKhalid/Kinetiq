@@ -1,3 +1,4 @@
+import prescriptionOrder from "./prescriptionOrder.json" with { type: "json" };
 import type { AtlasPart } from "./scene/anatomy.ts";
 import drugs, { type Drug, type Entry, pairs, label } from "./science.ts";
 
@@ -23,6 +24,7 @@ export type ClassRow = [
   physiology: string[],
 ];
 export type LibraryData = {
+  halfLives?: Record<string, [value: string, setId: string, version: string]>;
   mechanisms?: import("./targetSites.ts").Mechanisms;
   actions?: import("./targets.ts").ActionData;
   classes: {
@@ -511,7 +513,23 @@ export function assess(items: Entry[], atlas: Atlas | null): Assessment[] {
   });
 }
 export const hasEvidence = (p: Assessment) => !!(p.note || p.matches.length);
-export function searchTerms(data: LibraryData, query: string) {
+const byName = new Intl.Collator("en", { sensitivity: "base", numeric: true });
+const prescriptionRanks = new Map(prescriptionOrder.map((id, i) => [id, i]));
+function popularity(ingredients: string[]) {
+  return prescriptionRanks.get(ingredients.join("|")) ?? prescriptionRanks.size;
+}
+export function orderDrugs(list: Drug[], advanced: boolean) {
+  return [...list].sort(
+    (a, b) =>
+      (!advanced && popularity(ids(a)) - popularity(ids(b))) ||
+      byName.compare(a.name, b.name),
+  );
+}
+export function searchTerms(
+  data: LibraryData,
+  query: string,
+  advanced = false,
+) {
   const q = query.toLowerCase().trim();
   const keys = q.split(/\s+/);
   const result = data.terms.filter(([display, ids, , products]) => {
@@ -530,7 +548,12 @@ export function searchTerms(data: LibraryData, query: string) {
         : name.toLowerCase().includes(q)
           ? 2
           : 3;
-  return q ? result.sort((a, b) => rank(a) - rank(b)) : result;
+  return result.sort(
+    (a, b) =>
+      (!advanced && q && rank(a) - rank(b)) ||
+      (!advanced && popularity(a[1]) - popularity(b[1])) ||
+      byName.compare(a[0], b[0]),
+  );
 }
 
 // Organ illustrations require an explicit sourced effect. A co-mention,

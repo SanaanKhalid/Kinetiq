@@ -490,6 +490,18 @@ export function createInterior(
   // The leading motes share the existing point buffer. Analytic spherical
   // highlights make them legible up close without a new mesh or draw call.
   const tracers = 14;
+  // One cloud of carrier lobes shares the tracer clock, including on rewind.
+  const carriers = new T.InstancedMesh(
+    new T.IcosahedronGeometry(1, 1),
+    new T.MeshPhongMaterial({
+      color: 0x4abfe8,
+      emissive: 0x123c64,
+      shininess: 34,
+    }),
+    18,
+  );
+  carriers.frustumCulled = false;
+  scene.add(carriers);
   const points = new T.BufferGeometry();
   const particles = new T.BufferAttribute(new Float32Array(count * 3), 3);
   points.setAttribute("position", particles);
@@ -728,6 +740,7 @@ export function createInterior(
     look: T.Vector2,
     firstPerson = false,
     tissueOnly = false,
+    proteinBinding = false,
   ) {
     const shapes = assets.get(next);
     quality.sample(performance.now(), t);
@@ -997,6 +1010,35 @@ export function createInterior(
         (pill ? tabletY : y) + r * Math.sin(phase),
         depth,
       );
+    }
+    carriers.visible = next === "vessel" && proteinBinding;
+    if (carriers.visible) {
+      // Stagger association and dissociation. The blue lobes follow the
+      // same stream as the gold tracer while it sits in the pocket.
+      for (let i = 0; i < 6; i++) {
+        const tracer = 2 * i + 1;
+        const angle = i * 2.4 + t * 2.3;
+        const separation =
+          0.23 +
+          0.68 * T.MathUtils.smoothstep(Math.cos(11 * t + 2.4 * i), -0.35, 0.8);
+        for (let lobe = 0; lobe < 3; lobe++) {
+          const theta = angle + (lobe - 1) * 1.65;
+          dummy.position.set(
+            particles.getX(tracer) +
+              separation * Math.cos(angle) +
+              0.15 * Math.cos(theta),
+            particles.getY(tracer) +
+              separation * Math.sin(angle) +
+              0.15 * Math.sin(theta),
+            particles.getZ(tracer) - 0.06,
+          );
+          dummy.rotation.set(t + i, theta, theta);
+          dummy.scale.set(0.135, 0.18, 0.13);
+          dummy.updateMatrix();
+          carriers.setMatrixAt(3 * i + lobe, dummy.matrix);
+        }
+      }
+      carriers.instanceMatrix.needsUpdate = true;
     }
     // Independent seeds keep the ambient specks continuous on release.
     const doseRandom = sequence();

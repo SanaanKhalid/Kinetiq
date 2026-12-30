@@ -1,3 +1,4 @@
+import { DiagnosisBrowser, FormLabel } from "./MedicationDetails";
 import { Specimen } from "./Specimen";
 import { useHealth } from "./Health";
 import { useEffect, useMemo, useState } from "react";
@@ -10,28 +11,23 @@ import {
   Check,
   FlaskConical,
   Network,
-  Route,
-  Clock3,
   TriangleAlert,
 } from "lucide-react";
-import { regionOf } from "./delivery";
-import drugs, { label, time, type Drug, type Entry } from "./science.ts";
+import drugs, { label, type Drug, type Entry } from "./science.ts";
 import {
   activeNames,
   pairRisks,
   tabletModel,
   directoryDrug,
   drugKey,
-  events,
   festURL,
   guidedMatch,
   hasEvidence,
   ids,
   matchKinds,
   pairKey,
-  routeText,
-  routeView,
   searchTerms,
+  orderDrugs,
   simpleName,
   us,
   type Assessment,
@@ -73,8 +69,10 @@ export function useAtlas() {
       data<Atlas["evidence"]>("evidence"),
       data<LibraryData["mechanisms"]>("mechanisms").catch(() => undefined),
       data<LibraryData["actions"]>("actions").catch(() => undefined),
+      data<LibraryData["halfLives"]>("half-lives").catch(() => undefined),
     ])
-      .then(([library, evidence, mechanisms, actions]) => {
+      .then(([library, evidence, mechanisms, actions, halfLives]) => {
+        library.halfLives = halfLives;
         library.mechanisms = mechanisms;
         if (actions?.index && Array.isArray(actions.groups))
           library.actions = actions;
@@ -170,13 +168,8 @@ function Products({
             onClick={() => add(directoryDrug(term, p))}
           >
             <span className="grow">
-              <b>
-                {p[2]}
-                {p[3] && p[3] !== "mixed" ? " · " + p[3] : ""}
-              </b>
-              <small>{p[1]}</small>
+              <FormLabel drug={directoryDrug(term, p)} />
               <small className="meta">
-                RxCUI {p[0]} ·{" "}
                 {p[4]
                   ? p[4] + " label" + (p[4] === 1 ? "" : "s")
                   : "No direct label"}
@@ -202,23 +195,26 @@ export function Library({
 }: {
   state: State;
   list: Entry[];
-  add: (d: Drug) => void;
+  add: (d: Drug, diagnosis?: string) => void;
   initialQuery: string;
   initialTerm?: Term;
 }) {
-  const { images } = useHealth();
+  const { images, advanced } = useHealth();
   const [query, search] = useState(initialQuery);
   const [tab, switchTab] = useState(initialQuery ? "directory" : "guided");
   const [selected, choose] = useState<Term | null>(initialTerm ?? null);
   const [limit, more] = useState(40);
   const lib = state.atlas?.library;
   const q = query.trim().toLowerCase();
-  const guided = drugs.filter((d) =>
-    (d.name + " " + d.aliases + " " + d.category).toLowerCase().includes(q),
+  const guided = orderDrugs(
+    drugs.filter((d) =>
+      (d.name + " " + d.aliases + " " + d.category).toLowerCase().includes(q),
+    ),
+    advanced,
   );
   const terms = useMemo(
-    () => (lib ? searchTerms(lib, query) : []),
-    [lib, query],
+    () => (lib ? searchTerms(lib, query, advanced) : []),
+    [lib, query, advanced],
   );
   const toTop = () => document.querySelector("dialog")?.scrollTo(0, 0);
   const dir = tab === "directory" || (tab === "auto" && guided.length === 0);
@@ -251,6 +247,12 @@ export function Library({
           }}
         />
       </div>
+      <DiagnosisBrowser
+        library={lib}
+        advanced={advanced}
+        used={(d) => list.some((e) => drugKey(e.drug) === drugKey(d))}
+        select={add}
+      />
       <div className="choice">
         <button aria-pressed={!dir} onClick={() => switchTab("guided")}>
           Guided ({guided.length})
@@ -263,8 +265,8 @@ export function Library({
       {!dir ? (
         <>
           <p>
-            Explore kinetic curves and organ effects where available. For a
-            specific strength or formulation, open RxTerms.
+            Explore organ effects and half-lives where available. For a specific
+            strength or formulation, open RxTerms.
           </p>
           {guided.map((d) => {
             const used = list.some((m) => m.drug === d);
@@ -283,7 +285,7 @@ export function Library({
                     {d.category === "Investigational"
                       ? "Research only"
                       : d.half
-                        ? "Curve + organs"
+                        ? "Half-life + organs"
                         : "Mechanism"}
                   </small>
                 </span>
@@ -308,8 +310,7 @@ export function Library({
         <>
           <p>
             Choose an entry for its product options, route, timeline and
-            ingredient checks. Products marked Guided match can use a reference
-            curve.
+            ingredient checks. Guided matches include reference timing.
           </p>
           {terms.slice(0, limit).map((t) => (
             <button
@@ -481,91 +482,6 @@ export function Labels({ selection: s }: { selection: Selection }) {
         </button>
       )}
     </details>
-  );
-}
-export function DirectoryStats({
-  e,
-  atlas,
-  now,
-  span,
-  go,
-  open,
-}: {
-  e: Entry;
-  atlas: Atlas;
-  now: number;
-  span: number;
-  go: (t: number) => void;
-  open: (s: string) => void;
-}) {
-  const s = e.drug.selection!;
-  const { count, next, previous } = events(e, now);
-  const total = events(e, span).count;
-  return (
-    <>
-      <div className="levelTitle">
-        <Clock3 size={14} /> Scheduled events
-      </div>
-      <div className="chartTop row">
-        <strong>{count}</strong>
-        <small>of {total} in this view</small>
-      </div>
-      <div className="eventRail" aria-label="Scheduled events on timeline">
-        {Array.from({ length: total }, (_, i) => {
-          const h = e.start + i * e.repeat;
-          return (
-            <i
-              key={i}
-              style={{ left: (h / span) * 100 + "%" }}
-              className={h <= now ? "past" : ""}
-            />
-          );
-        })}
-        <div style={{ left: (now / span) * 100 + "%" }} />
-      </div>
-      <div className="ticks">
-        <span>0h</span>
-        <span>{time(span)}</span>
-      </div>
-      <div className="stats">
-        <div>
-          <small>Last event</small>
-          <b>{previous === null ? "—" : time(previous)}</b>
-        </div>
-        <div>
-          <small>Next event</small>
-          <b>{next === null ? "—" : time(next)}</b>
-        </div>
-      </div>
-      {next !== null && next <= span && (
-        <button className="link" onClick={() => go(next)}>
-          Jump to event <ChevronRight size={13} />
-        </button>
-      )}
-      <div className="routeNote">
-        <b>
-          <Route size={16} />
-          {s.route} · {s.product[2]}
-        </b>
-        <p>
-          {regionOf(e)
-            ? "Subcutaneous journey · " +
-              regionOf(e) +
-              " view. Site-specific uptake is not estimated."
-            : routeText[routeView(s)]}
-        </p>
-        <small>Event timing only. No concentration estimate.</small>
-      </div>
-      <div className="pills">
-        {activeNames(e.drug, atlas.library).map((n) => (
-          <span key={n}>{n}</span>
-        ))}
-      </div>
-      <Pharmacology s={s} lib={atlas.library} />
-      <button className="link" onClick={() => open("Model and sources")}>
-        Product and label sources <ExternalLink size={14} />
-      </button>
-    </>
   );
 }
 export function Related({

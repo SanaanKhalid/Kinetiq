@@ -175,7 +175,7 @@ const drugs: Drug[] = [
     interval: 24,
     sites: {
       Brain:
-        "Affects dopamine and norepinephrine signaling. This curve represents the d-amphetamine component.",
+        "Affects dopamine and norepinephrine signaling. The reference timing describes the d-amphetamine component.",
       Heart: "Heart rate and blood pressure can increase.",
       Kidneys: "Urinary pH influences elimination.",
     },
@@ -352,7 +352,7 @@ const drugs: Drug[] = [
       Arteries:
         "PDE5 inhibition promotes smooth muscle relaxation and can lower blood pressure.",
       Liver:
-        "The liver produces an active metabolite. The curve models the parent drug under fasting conditions.",
+        "The liver produces an active metabolite. Reference timing describes the parent drug under fasting conditions.",
     },
     source: label("dc998a9c-0770-111b-e053-2a95a90a88a4"),
   },
@@ -366,7 +366,7 @@ const drugs: Drug[] = [
     interval: 24,
     sites: {
       Liver:
-        "First-pass metabolism forms an active metabolite. This curve only tracks the parent drug.",
+        "First-pass metabolism forms an active metabolite. Reference timing describes losartan itself.",
       Arteries:
         "Blocking angiotensin II receptors reduces blood vessel constriction.",
     },
@@ -384,7 +384,7 @@ const drugs: Drug[] = [
       Intestines:
         "Oral absorption produces a peak around three to four hours in adults.",
       Kidneys:
-        "Renal excretion accounts for part of elimination. The curve cannot measure anticoagulant effect.",
+        "Renal excretion accounts for part of elimination. The time course of anticoagulant activity can differ.",
     },
     source: label("7be1f4c1-bb2f-4ded-ae9a-515d2a22f93e"),
   },
@@ -424,6 +424,8 @@ export const inject = (drug: Drug) =>
   drug.selection?.route === "Injectable" ||
   [peptide, "Investigational"].includes(drug.category);
 export type Entry = {
+  diagnosis?: string;
+  units?: number;
   drug: Drug;
   dose: number;
   repeat: number;
@@ -606,11 +608,11 @@ export const openingExample: Entry = {
   dose: 500,
 };
 
-// Match the chart at dosing boundaries and nominal single-dose peaks.
+// Sample at dosing boundaries and nominal single-dose peaks.
 // Only built-in example data is exported. No profile or free text is used.
 export function curveCSV(item: Entry, span: number) {
   const { drug, repeat, start, dose } = item;
-  if (!drug.peak || drug.selection) return null;
+  if (!drug.peak || drug.selection || (item.units ?? 1) !== 1) return null;
   const response = makeCurve(item);
   const hours = new Set<number>();
   const step = span <= 24 ? 1 / 60 : span <= 672 ? 0.25 : 1;

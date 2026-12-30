@@ -47,12 +47,33 @@ const normalize = (s: string) =>
     .replace(/['’]/g, "")
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
-export function searchConditions(query: string) {
+// Common US chronic conditions first. Other entries have no comparable rank.
+const common = [
+  "pressure",
+  "obesity",
+  "cholesterol",
+  "arthritis",
+  "depression",
+  "type2",
+  "asthma",
+  "heart",
+  "copd",
+  "kidney",
+  "stroke",
+];
+const order = (id: string) =>
+  common.includes(id) ? common.indexOf(id) : common.length;
+export function searchConditions(query: string, advanced = false) {
   const q = normalize(query);
-  return conditions.filter((c) =>
+  const matches = conditions.filter((c) =>
     [c.name, c.organ ?? "", ...c.terms, ...(c.aliases ?? [])].some((value) =>
       normalize(value).includes(q),
     ),
+  );
+  return matches.sort(
+    (a, b) =>
+      (!advanced && order(a.id) - order(b.id)) ||
+      a.name.localeCompare(b.name, "en"),
   );
 }
 
@@ -67,7 +88,9 @@ const peptideLabels: Record<string, [string, string]> = {
 // These summaries use a named reference label. No severity
 // or clinical direction is ever generated from the text search below.
 function summary(drug: Drug, condition: Condition): Finding | undefined {
-  const key = condition.id;
+  const key = ["afib", "longQT"].includes(condition.id)
+    ? "rhythm"
+    : condition.id;
   const liver = ["liver", "cirrhosis", "fattyLiver", "hepatitis"].includes(key);
   const kidney = key === "kidney" || key === "dialysis";
   const note = (product: string, id: string, message: string): Finding => ({
@@ -340,12 +363,12 @@ export function reviewCondition(
         ? "Label index unavailable"
         : group
           ? "No indexed mention"
-          : "No matched label",
+          : "No safety index match",
     message: investigational
       ? "This investigational example has no supported product label check."
       : group
         ? "The sections searched had no matching term. This does not rule out a risk."
-        : "There is not enough label information here to assess this combination.",
+        : "The safety index has no matching label sections for this product. A journey may still use a separate reference for its mechanism or formulation.",
     source: investigational
       ? drug.source
       : lookup(drug.selection?.product[1] ?? drug.name),

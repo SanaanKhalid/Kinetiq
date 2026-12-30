@@ -1,3 +1,12 @@
+import {
+  DiagnosisField,
+  HalfLife,
+  Quantity,
+  RiskNotice,
+  FormSelector,
+} from "./MedicationDetails";
+import { indication } from "./indications";
+import { multiUnit, validUnits } from "./scenario";
 import { Specimen } from "./Specimen";
 import React, { useEffect, useState, useMemo, useRef } from "react";
 import { createRoot } from "react-dom/client";
@@ -5,14 +14,12 @@ import {
   Volume2,
   VolumeX,
   Download,
-  Activity,
   BookOpen,
   Box,
   ChevronDown,
   ChevronRight,
   CircleHelp,
   ExternalLink,
-  Info,
   Network,
   Pause,
   Pencil,
@@ -29,12 +36,11 @@ import {
   Clock3,
   ArrowUpRight,
   Check,
-  ChartSpline,
   ScanHeart,
   SlidersHorizontal,
   StepForward,
 } from "lucide-react";
-import drugs, {
+import {
   openingExample as initial,
   modelRates,
   curveCSV,
@@ -53,7 +59,6 @@ import {
   Library,
   ProductCard,
   Labels,
-  DirectoryStats,
   Pharmacology,
   Related,
   Interactions,
@@ -61,7 +66,6 @@ import {
 } from "./Explorer";
 import {
   assess,
-  pairRisks,
   hasEvidence,
   drugKey,
   guidedMatch,
@@ -84,25 +88,31 @@ import {
 } from "./Onboarding";
 import { profileFields } from "./setup";
 import "./onboarding.css";
-import { deliverySources, modelEntry, regionOf, type Region } from "./delivery";
+import {
+  deliverySources,
+  deliveryRoute,
+  variants,
+  modelEntry,
+  regionOf,
+  type Region,
+} from "./delivery";
 import "./plan.css";
 import "./advanced.css";
 import "./journeyView.css";
-import { HealthProvider, ConditionButton } from "./Health";
+import { HealthProvider, ConditionButton, useHealth } from "./Health";
 import { RememberModel, useModel, type ModelSettings } from "./ModelMemory";
 import "./health.css";
+import "./medication.css";
 
 const landingUrl = import.meta.env.DEV
   ? import.meta.env.VITE_LANDING_URL || "http://localhost:4321/"
   : "/";
-const hours = (value: number) =>
-  value >= 48 ? +(value / 24).toFixed(1) + " days" : value + " h";
 const color = ["#ff5267", "#bf9dff", "#ffb36c", "#7bb8ff", "#fc8fc4"];
 const routes = (d: Drug) =>
   d.selection?.route ?? (inject(d) ? "Injection" : "Oral");
 
 // The model clock can span a year. Keep minute boundaries and delayed
-// sample events consistent across the plot, transport and event list.
+// sample events consistent across playback and the event list.
 function clock(h: number) {
   const minutes = Math.floor(h * 60 + 1e-8);
   const hh = String(Math.floor(minutes / 60) % 24).padStart(2, "0");
@@ -185,12 +195,15 @@ function ProfileEditor({
   memory: ModelSettings["memory"];
 }) {
   const [draft, edit] = useState(value);
+  const { list, updatePlan } = useHealth();
+  const [plan, stagePlan] = useState(list);
   const change = (values: Partial<Profile>) => edit({ ...draft, ...values });
   const [fields, setFields] = useState<Record<string, string>>({});
   return (
     <form
       onSubmit={(e) => {
         e.preventDefault();
+        if (plan !== list) updatePlan(plan);
         apply(draft);
       }}
     >
@@ -263,7 +276,11 @@ function ProfileEditor({
           </button>
         ))}
       </div>
-      <ConditionButton draft={draft} change={edit} />
+      <ConditionButton
+        draft={draft}
+        change={edit}
+        planDraft={{ list: plan, updatePlan: stagePlan }}
+      />
       <RememberModel memory={memory} editing />
       <p>
         Height sets the upright scale. Weight approximates body shape and age
@@ -329,179 +346,6 @@ function ModelDetails({ item, span }: { item: Entry; span: number }) {
     </details>
   );
 }
-function Chart({
-  item,
-  span,
-  now,
-  setNow,
-  accent,
-}: {
-  item: Entry;
-  span: number;
-  now: number;
-  setNow: (v: number) => void;
-  accent: string;
-}) {
-  const curve = useMemo(() => makeCurve(item), [item]);
-  const { path, max } = useMemo(() => {
-    const steps = Math.min(5000, Math.max(330, span * 3));
-    // Include dose boundaries and peaks even when the axis spans an entire year.
-    const grid = new Set(
-      Array.from({ length: steps + 1 }, (_, i) => (i * span) / steps),
-    );
-    for (let h = item.start; h <= span; h += item.repeat || span + 1) {
-      grid.add(h);
-      if (h > 0 && !item.drug.peak) grid.add(h - 0.001);
-      if (h + item.drug.peak <= span) grid.add(h + item.drug.peak);
-    }
-    const samples = Array.from(grid).sort((a, b) => a - b);
-    const levels = samples.map(curve);
-    const max = Math.max(...levels);
-    const path = levels
-      .map(
-        (y, i) =>
-          (i ? "L" : "M") +
-          ((samples[i] / span) * 300).toFixed(2) +
-          " " +
-          (100 - (88 * y) / (max || 1)).toFixed(2),
-      )
-      .join(" ");
-    return { path, max };
-  }, [curve, span, item]);
-  const level = curve(now);
-  const x = (now / span) * 300;
-  const y = 100 - (88 * level) / (max || 1);
-  const [cursor, inspect] = useState<number | null>(null);
-  const pointerTime = (e: React.PointerEvent<SVGSVGElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    return Math.max(
-      0,
-      Math.min(span, ((e.clientX - rect.left) / rect.width) * span),
-    );
-  };
-  const reading = cursor === null ? null : cursor * span;
-  const firstPeak = item.start + item.drug.peak;
-  return (
-    <div className="chart">
-      <div className="row chartTop">
-        <strong>
-          {level.toFixed(2)}
-          <em>×</em>
-        </strong>
-        <small>reference peak</small>
-        {item.drug.peak > 0 &&
-          firstPeak <= span &&
-          (!item.repeat || item.repeat > item.drug.peak) && (
-            <button className="peakLink" onClick={() => setNow(firstPeak)}>
-              <ChartSpline size={14} />{" "}
-              {item.repeat ? "First peak" : "Go to peak"}
-            </button>
-          )}
-      </div>
-      <div className="chartPlot">
-        <span className="plotScale" aria-hidden="true">
-          <span>{(max || 1).toFixed(2)}×</span>
-          <span>{((max || 1) / 2).toFixed(2)}×</span>
-          <span>0</span>
-        </span>
-        <svg
-          viewBox="0 0 300 106"
-          preserveAspectRatio="none"
-          onPointerDown={(e) => {
-            if (e.button !== 0) return;
-            e.currentTarget.setPointerCapture(e.pointerId);
-            inspect(null);
-            setNow(pointerTime(e));
-          }}
-          onPointerMove={(e) => {
-            if (e.currentTarget.hasPointerCapture(e.pointerId))
-              setNow(pointerTime(e));
-            else if (e.pointerType === "mouse") inspect(pointerTime(e) / span);
-          }}
-          onPointerLeave={() => inspect(null)}
-          onPointerCancel={() => inspect(null)}
-          role="slider"
-          tabIndex={0}
-          aria-label={
-            (item.drug.peak ? "Relative plasma level" : "Illustrative decay") +
-            " over time"
-          }
-          aria-valuemin={0}
-          aria-valuemax={span}
-          aria-valuenow={now}
-          aria-valuetext={
-            clock(now) + ", " + level.toFixed(2) + " times the reference peak"
-          }
-          onKeyDown={(e) => {
-            const step = e.shiftKey ? span / 10 : span / 100;
-            const keys: Record<string, number> = {
-              ArrowRight: now + step,
-              ArrowUp: now + step,
-              ArrowLeft: now - step,
-              ArrowDown: now - step,
-              Home: 0,
-              End: span,
-            };
-            if (!Object.hasOwn(keys, e.key)) return;
-            e.preventDefault();
-            inspect(null);
-            setNow(Math.min(span, Math.max(0, keys[e.key])));
-          }}
-        >
-          <defs>
-            <linearGradient id="area" x1="0" y1="0" x2="0" y2="1">
-              <stop stopColor={accent} stopOpacity=".36" />
-              <stop offset="1" stopColor={accent} stopOpacity=".025" />
-            </linearGradient>
-          </defs>
-          {[12, 34, 56, 78, 100].map((h) => (
-            <path
-              key={h}
-              stroke="#ffffff26"
-              strokeDasharray={h === 100 ? undefined : "3 4"}
-              d={"M0 " + h + "H300"}
-            />
-          ))}
-          <path d={path + " L300 100H0Z"} fill="url(#area)" />
-          <path
-            d={path}
-            fill="none"
-            stroke={accent}
-            strokeWidth="2.4"
-            vectorEffect="non-scaling-stroke"
-            strokeLinejoin="round"
-          />
-          <path d={"M" + x + " 4V100"} stroke={accent} strokeDasharray="3 3" />
-          {cursor !== null && (
-            <path
-              d={"M" + cursor * 300 + " 4V100"}
-              stroke="#f5f5f7"
-              strokeDasharray="3 3"
-            />
-          )}
-        </svg>
-        <i
-          aria-hidden="true"
-          className="plotCursor"
-          style={{
-            left: x / 3 + "%",
-            top: (y / 106) * 100 + "%",
-            color: accent,
-          }}
-        />
-        {cursor !== null && reading !== null && (
-          <span
-            className="plotTip"
-            style={{ left: "clamp(72px," + cursor * 100 + "%,100% - 72px)" }}
-          >
-            {clock(reading)} · {curve(reading).toFixed(2)}×
-          </span>
-        )}
-      </div>
-      <div className="ticks">{ticks(span, 4)}</div>
-    </div>
-  );
-}
 function ticks(span: number, n: number) {
   return Array.from({ length: n + 1 }, (_, i) => {
     const amount = (i / n) * span;
@@ -534,7 +378,7 @@ function App() {
   const [index, pick] = useState(0);
   const [mode, setMode] = useState<Mode>("Anatomy");
   const [focus, select] = useState<AtlasPart | null>(null);
-  const [pane, setPane] = useState<"model" | "plan" | "insights">("model");
+  const [pane, setPane] = useState<"model" | "plan">("model");
   const [now, move] = useState(0);
   const [span, horizon] = useState(24);
   const [playing, play] = useState(false);
@@ -543,6 +387,15 @@ function App() {
   const [thumbs, images] = useState<Record<string, string>>({});
   const [resetId, reload] = useState(0);
   const [changes, edit] = useState<Entry>(initial);
+  const formulations = useMemo(
+    () =>
+      dialog === "Medication settings"
+        ? variants(changes.drug, state.atlas?.library).get(
+            deliveryRoute(changes.drug),
+          )
+        : undefined,
+    [changes.drug, state.atlas, dialog],
+  );
   const [replace, swap] = useState(false);
   const [solo, startSolo] = useState(false);
   const item = list[index];
@@ -567,9 +420,15 @@ function App() {
   ).length;
   const curve = useMemo(() => makeCurve(viewItem), [viewItem]);
   const active = now >= item.start;
-  const level = active && example.half === 0 ? 1 : curve(now);
+  const validQuantity = validUnits(item.units ?? 1);
+  const level = !validQuantity
+    ? 0
+    : multiUnit(item)
+      ? Number(active)
+      : active && example.half === 0
+        ? 1
+        : curve(now);
   useEffect(() => {
-    document.querySelector(".rightPanel")?.scrollTo(0, 0);
     document
       .querySelector(".medCard.current")
       ?.scrollIntoView({ block: "nearest" });
@@ -587,8 +446,19 @@ function App() {
     select(null);
     setMode("Anatomy");
   }
-  function switchMedication(d: Drug, preserveSite = false) {
+  function updateEntry(patch: Partial<Entry>) {
+    if ("units" in patch) play(false);
+    assign(list.map((e, i) => (i === index ? { ...e, ...patch } : e)));
+  }
+  function switchMedication(d: Drug, preserveSite = false, diagnosis?: string) {
     const value = modelEntry(d);
+    const requested = preserveSite ? item.diagnosis : diagnosis;
+    if (
+      !preserveSite ||
+      indication(d, requested) ||
+      !indication(item.drug, requested)
+    )
+      value.diagnosis = requested;
     if (preserveSite && item.site) value.site = item.site;
     assign(list.map((e, i) => (i === index ? value : e)));
     choose(index);
@@ -597,15 +467,15 @@ function App() {
     horizon(list.length > 1 ? Math.max(span, duration) : duration);
     show("");
   }
-  function selectExample(d: Drug) {
+  function selectExample(d: Drug, diagnosis?: string) {
     if (adding) {
-      assign([...list, modelEntry(d)]);
+      assign([...list, { ...modelEntry(d), diagnosis }]);
       choose(list.length);
       seek(0);
       if ((tabletModel(d)?.drug ?? d).half >= 13) horizon(Math.max(168, span));
       setAdding(false);
       show("");
-    } else switchMedication(d);
+    } else switchMedication(d, false, diagnosis);
     setSetup("route");
   }
   function editJourney(addNew = false) {
@@ -618,10 +488,10 @@ function App() {
   function locate(site: Region) {
     assign(list.map((e, i) => (i === index ? { ...e, site } : e)));
   }
-  function prepare(d: Drug) {
+  function prepare(d: Drug, diagnosis?: string) {
     play(false);
     const newEntry = entry(d);
-    edit(newEntry);
+    edit({ ...newEntry, diagnosis });
     show("Medication settings");
   }
   function add() {
@@ -631,6 +501,7 @@ function App() {
     open("Medication library");
   }
   function apply() {
+    if (!validUnits(changes.units ?? 1)) return;
     if (solo && !replace) {
       assign([changes]);
       choose(0);
@@ -730,6 +601,7 @@ function App() {
               if (!model.memory.complete) model.apply(profile);
               setAdding(false);
               setPane("model");
+              if (advanced) assign(list.map(({ units, ...entry }) => entry));
               setAdvanced(!advanced);
             }}
           >
@@ -936,6 +808,16 @@ function App() {
                           </div>
                         </div>
                       )}
+                      <HalfLife drug={e.drug} />
+                      <DiagnosisField
+                        advanced
+                        entry={e}
+                        change={(diagnosis) => updateEntry({ diagnosis })}
+                      />
+                      <Quantity
+                        entry={e}
+                        change={(units) => updateEntry({ units })}
+                      />
                       <div className="row settings">
                         <button
                           onClick={() => {
@@ -945,7 +827,7 @@ function App() {
                           }}
                         >
                           <Clock3 size={14} />
-                          Starts at {clock(e.start)} <ChevronRight size={14} />
+                          Edit · {clock(e.start)} <ChevronRight size={14} />
                         </button>
                         {list.length > 1 && (
                           <button
@@ -962,6 +844,11 @@ function App() {
                     </>
                   ) : (
                     <small className="condensed">
+                      {multiUnit(e) && (
+                        <strong className="stageWarning">
+                          {e.units}× · Possible overdose
+                        </strong>
+                      )}
                       {e.drug.doses.length
                         ? e.dose + " " + (e.drug.unit ?? "mg") + " · "
                         : ""}
@@ -988,6 +875,62 @@ function App() {
                 </button>
               )}
             </section>
+            {item.start > span && (
+              <button
+                className="guidedLink extendWindow"
+                onClick={() => {
+                  horizon(
+                    spans.find((s) => s > item.start) ??
+                      spans[spans.length - 1],
+                  );
+                  seek(item.start);
+                }}
+              >
+                <Clock3 size={16} />
+                <span>
+                  Starts after this window. Show the first event at{" "}
+                  {clock(item.start)}.
+                </span>
+                <ChevronRight size={15} />
+              </button>
+            )}
+            <button
+              className="link modelSources"
+              onClick={() => open("Model and sources")}
+            >
+              Model and sources <ArrowUpRight size={16} />
+            </button>
+            {sites.length > 0 && (
+              <section className="sites">
+                <div className="row sectionTitle">
+                  <h2>Organ activity</h2>
+                  <ScanHeart size={19} />
+                </div>
+                {sites.map((site) => (
+                  <button
+                    key={site}
+                    className={
+                      "row organ " + (focus === site ? "highlight" : "")
+                    }
+                    onClick={() => chooseOrgan(site)}
+                    aria-pressed={focus === site}
+                  >
+                    <span className="organPic">
+                      {thumbs[site] ? (
+                        <img src={thumbs[site]} alt="" />
+                      ) : (
+                        <ScanHeart />
+                      )}
+                    </span>
+                    <span className="grow">
+                      <b>{site}</b>
+                      <small>{example.sites[site]}</small>
+                    </span>
+                    <ChevronRight size={16} />
+                  </button>
+                ))}
+              </section>
+            )}
             {state.atlas && (
               <section className="interactionIndex">
                 <Related
@@ -1040,6 +983,7 @@ function App() {
                       choose,
                       locate,
                       change: (d) => switchMedication(d, true),
+                      pair: (diagnosis) => updateEntry({ diagnosis }),
                       add: () => editJourney(true),
                       checks: () => open("Interactions"),
                       remove: () => {
@@ -1109,152 +1053,6 @@ function App() {
           thumbs={images}
         />
         {advanced && (
-          <aside
-            className="rightPanel"
-            aria-label="Simulation insights"
-            inert={overlay}
-          >
-            <section>
-              <div className="row sectionTitle">
-                <h2>Simulation insights</h2>
-                <Activity size={20} />
-              </div>
-              <div className="drugName">
-                <i
-                  className="dot"
-                  style={{ background: color[index % color.length] }}
-                />
-                {drug.name}
-              </div>
-              {item.start > span && (
-                <button
-                  className="guidedLink extendWindow"
-                  onClick={() => {
-                    horizon(
-                      spans.find((s) => s > item.start) ??
-                        spans[spans.length - 1],
-                    );
-                    seek(item.start);
-                  }}
-                >
-                  <Clock3 size={16} />
-                  <span>
-                    Starts after this window. Show the first event at{" "}
-                    {clock(item.start)}.
-                  </span>
-                  <ChevronRight size={15} />
-                </button>
-              )}
-              {example.selection && state.atlas ? (
-                <DirectoryStats
-                  e={item}
-                  atlas={state.atlas}
-                  now={now}
-                  span={span}
-                  go={seek}
-                  open={open}
-                />
-              ) : example.half > 0 ? (
-                <>
-                  {drug.selection && (
-                    <small className="curveNotice">
-                      Guided match · one {viewItem.dose} {example.unit ?? "mg"}{" "}
-                      unit per example event
-                    </small>
-                  )}
-                  <div className="levelTitle">
-                    {example.peak
-                      ? "Relative plasma level"
-                      : "Illustrative decay"}
-                    <button
-                      aria-label="How the model works"
-                      onClick={() => open("Model and sources")}
-                    >
-                      <Info size={14} />
-                    </button>
-                  </div>
-                  <Chart
-                    key={drugKey(drug)}
-                    item={viewItem}
-                    span={span}
-                    now={now}
-                    setNow={seek}
-                    accent={color[index % color.length]}
-                  />
-                  <div className="stats">
-                    <div>
-                      <small>Half-life</small>
-                      <b>~{hours(example.half)}</b>
-                    </div>
-                    <div>
-                      <small>{example.peak ? "Time to peak" : "Status"}</small>
-                      <b>
-                        {example.peak
-                          ? "~" + hours(example.peak)
-                          : "In research"}
-                      </b>
-                    </div>
-                  </div>
-                  <ModelDetails item={viewItem} span={span} />
-                </>
-              ) : (
-                <p>
-                  Mechanism and interaction notes only. This entry has no
-                  exposure curve.
-                </p>
-              )}
-            </section>
-            {(profile.conditions.length > 0 ||
-              interactions.some(
-                (p) =>
-                  (p.first === drug || p.second === drug) &&
-                  pairRisks(p).length,
-              )) && (
-              <section>
-                <h2>Condition review</h2>
-                <ConditionButton variant="insights" />
-              </section>
-            )}
-            {!example.selection && (
-              <section className="sites">
-                <div className="row sectionTitle">
-                  <h2>Organ activity</h2>
-                  <ScanHeart size={19} />
-                </div>
-                {sites.map((site) => (
-                  <button
-                    key={site}
-                    className={
-                      "row organ " + (focus === site ? "highlight" : "")
-                    }
-                    onClick={() => chooseOrgan(site)}
-                    aria-pressed={focus === site}
-                  >
-                    <span className="organPic">
-                      {thumbs[site] ? (
-                        <img src={thumbs[site]} alt="" />
-                      ) : (
-                        <Activity />
-                      )}
-                    </span>
-                    <span className="grow">
-                      <b>{site}</b>
-                      <small>{example.sites[site]}</small>
-                    </span>
-                    <ChevronRight size={16} />
-                  </button>
-                ))}
-                <button
-                  className="link"
-                  onClick={() => open("Model and sources")}
-                >
-                  Model and sources <ArrowUpRight size={16} />
-                </button>
-              </section>
-            )}
-          </aside>
-        )}
-        {advanced && (
           <div
             className="paneSwitch"
             role="group"
@@ -1273,12 +1071,6 @@ function App() {
             >
               <Box size={16} /> 3D model
             </button>
-            <button
-              aria-pressed={pane === "insights"}
-              onClick={() => setPane("insights")}
-            >
-              <Activity size={16} /> Insights
-            </button>
           </div>
         )}
       </main>
@@ -1290,6 +1082,7 @@ function App() {
             </button>
             <button
               className="play"
+              disabled={!validQuantity}
               aria-label={playing ? "Pause" : "Play"}
               onClick={() => {
                 if (now >= span) move(0);
@@ -1469,9 +1262,34 @@ function App() {
                   </small>
                 </div>
               </div>
+              {formulations && (
+                <FormSelector
+                  key={drugKey(changes.drug)}
+                  drug={changes.drug}
+                  choices={formulations}
+                  used={(d) =>
+                    list.some(
+                      (e, i) =>
+                        (!replace || i !== index) &&
+                        drugKey(e.drug) === drugKey(d),
+                    )
+                  }
+                  change={(d) =>
+                    edit({
+                      ...modelEntry(d),
+                      start: changes.start,
+                      site: changes.site,
+                      diagnosis:
+                        indication(d, changes.diagnosis) ||
+                        !indication(changes.drug, changes.diagnosis)
+                          ? changes.diagnosis
+                          : undefined,
+                    })
+                  }
+                />
+              )}
               {changes.drug.selection && state.atlas && (
                 <>
-                  <ProductCard drug={changes.drug} l={state.atlas.library} />
                   <label>Example timing</label>
                   <Select
                     label="Repeat"
@@ -1485,9 +1303,10 @@ function App() {
                   <p>
                     Track schedule events and check ingredients. These intervals
                     are for illustration only.{" "}
-                    {tabletModel(changes.drug)
-                      ? "A reference curve is available for matching sample schedules."
-                      : "This product has no matching concentration curve."}
+                    {!multiUnit(changes) &&
+                      (tabletModel(changes.drug)
+                        ? "A reference curve is available for matching single-unit schedules."
+                        : "This product has no matching concentration curve.")}
                   </p>
                 </>
               )}
@@ -1533,6 +1352,16 @@ function App() {
                   apply();
                 }}
               >
+                <HalfLife drug={changes.drug} />
+                <DiagnosisField
+                  entry={changes}
+                  advanced
+                  change={(diagnosis) => edit({ ...changes, diagnosis })}
+                />
+                <Quantity
+                  entry={changes}
+                  change={(units) => edit({ ...changes, units })}
+                />
                 <label htmlFor="start">
                   Start time in hours from the beginning
                 </label>
@@ -1585,6 +1414,13 @@ function App() {
           )}
           {dialog === "Model and sources" && (
             <>
+              <HalfLife drug={drug} />
+              {multiUnit(item) ? (
+                <RiskNotice entry={item} />
+              ) : (
+                advanced &&
+                validQuantity && <ModelDetails item={viewItem} span={span} />
+              )}
               {drug.selection && state.atlas ? (
                 <>
                   <ProductCard drug={drug} l={state.atlas.library} />
@@ -1593,7 +1429,7 @@ function App() {
                     A label match alone does not establish an interaction or a
                     kinetic model.
                   </p>
-                  {example !== drug && (
+                  {example !== drug && !multiUnit(item) && (
                     <>
                       <h3>{example.name} reference curve</h3>
                       <p>
@@ -1637,29 +1473,35 @@ function App() {
               ) : (
                 <>
                   <h3>{drug.name}</h3>
-                  <p>
-                    {drug.half === 0
-                      ? "Mechanism only."
-                      : drug.peak
-                        ? "A simplified model estimates absorption and elimination with a representative peak time and half-life. 1× is the estimated peak of one " +
-                          (drug.name === "Semaglutide" ? 1 : drug.doses[0]) +
-                          " " +
-                          (drug.unit ?? "mg") +
-                          " dose. Repeated doses add together."
-                        : "Investigational. An exponential illustration assumes instant input of one arbitrary unit each week. Real absorption is unknown here."}
-                  </p>
-                  {drug.name === "Acetaminophen" && (
-                    <p>
-                      Timing comes from a small study of a 1,000 mg tablet in
-                      eight adult men. The illustrative amounts here assume
-                      linear scaling.
-                    </p>
+                  {validQuantity && !multiUnit(item) && (
+                    <>
+                      <p>
+                        {drug.half === 0
+                          ? "Mechanism only."
+                          : drug.peak
+                            ? "A simplified model estimates absorption and elimination with a representative peak time and half-life. 1× is the estimated peak of one " +
+                              (drug.name === "Semaglutide"
+                                ? 1
+                                : drug.doses[0]) +
+                              " " +
+                              (drug.unit ?? "mg") +
+                              " dose. Repeated doses add together."
+                            : "Investigational. An exponential illustration assumes instant input of one arbitrary unit each week. Real absorption is unknown here."}
+                      </p>
+                      {drug.name === "Acetaminophen" && (
+                        <p>
+                          Timing comes from a small study of a 1,000 mg tablet
+                          in eight adult men. The illustrative amounts here
+                          assume linear scaling.
+                        </p>
+                      )}
+                      <p>
+                        Curves are independent teaching examples. Organ colors
+                        show relevant sites. They cannot quantify tissue
+                        exposure, predict outcomes or establish safety.
+                      </p>
+                    </>
                   )}
-                  <p>
-                    Curves are independent teaching examples. Organ colors show
-                    relevant sites. They cannot quantify tissue exposure,
-                    predict outcomes or establish safety.
-                  </p>
                   <Source href={drug.source}>Medication evidence</Source>
                   {drug.pdb && (
                     <>
@@ -1755,9 +1597,10 @@ function App() {
               <p>
                 Turn on Advanced mode to edit the profile, compare schedules,
                 view supporting evidence and inspect the exposure model. Play or
-                drag the timeline. Change the duration to see repeated doses
-                accumulate. Colored particles illustrate the route. Select a
-                medication to inspect its own curve.
+                drag the timeline. Open Model and sources for parameters and CSV
+                export. Explore up to 100 pills or events at once. Multiple
+                units switch to a qualitative pathway with a warning. Switching
+                to Simple resets quantities to one.
               </p>
               <h3>Try a comparison</h3>
               <p>
@@ -1768,8 +1611,8 @@ function App() {
               <p>
                 Choose RxTerms to track any of the 9,422 directory entries.
                 Select a product for its schedule and ingredient checks. A
-                matching Guided example can provide a curve and organ effects
-                for selected forms and strengths. The interaction index includes
+                matching Guided example can provide timing and organ effects for
+                selected forms and strengths. The interaction index includes
                 group and indirect matches.
               </p>
               <button
@@ -1801,6 +1644,8 @@ function App() {
     <HealthProvider
       advanced={advanced}
       interactions={interactions}
+      atlas={state.atlas}
+      updatePlan={assign}
       profile={profile}
       save={model.save}
       list={list}

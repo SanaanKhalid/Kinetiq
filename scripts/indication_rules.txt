@@ -1,0 +1,83 @@
+# Each scope is deliberately narrower than the searchable diagnosis.
+# The ids on a line can group specific subtypes under their parent topic.
+# This is an indication finder, never a diagnosis or prescribing rule.
+# ids | scope displayed to the reader | expression in Indications and Usage
+liver hepatitis|chronic hepatitis B|(?:chronic )?hepatitis b(?: virus)?(?: infection)?
+liver hepatitis|hepatitis C infection|hepatitis c(?: virus)?(?: infection)?
+liver hepatitis|autoimmune hepatitis|autoimmune hepatitis
+liver fattyLiver|the specified stage of steatohepatitis|(?:nonalcoholic|non alcoholic|metabolic dysfunction associated) steatohepatitis|mash|nash
+liver cirrhosis|fluid retention associated with cirrhosis|cirrhosis (?:of the liver )?(?:with|accompanied by) (?:edema|ascites)|(?:edema|ascites).{0,60}(?:cirrhosis|cirrhotic)
+liver cirrhosis|hepatic encephalopathy in advanced liver disease|(?:porto systemic|portosystemic|hepatic) encephalopathy
+liver|primary biliary cholangitis|primary biliary (?:cholangitis|cirrhosis)
+kidney|chronic kidney disease progression or related outcomes in the specified population|(?:progression|decline|risk of|end stage|reduce).{0,170}(?:chronic kidney disease|diabetic nephropathy|ckd)|(?:treatment of|treat) (?:diabetic nephropathy|chronic kidney disease)
+kidney anemia|anemia associated with chronic kidney disease|anemia (?:due to|associated with|of|in|related to).{0,70}(?:chronic kidney disease|chronic renal failure|ckd)
+kidney dialysis|mineral imbalance in patients receiving dialysis|(?:phosphorus|hyperphosphatemia|hyperparathyroidism|phosphate).{0,150}dialysis
+kidney dialysis anemia|anemia in a dialysis population|(?:anemia|iron deficiency).{0,140}(?:on dialysis|requiring dialysis|hemodialysis dependent)
+stones|prevention or management of specific urinary stones|(?:uric acid|calcium oxalate|cystine|kidney|renal) (?:stones?|calculi|nephrolithiasis)|hypocitraturic|cystinuria
+heart failure|heart failure in the population described|(?:chronic|symptomatic|congestive|acute|treat(?:ment of)?) (?:chronic |congestive |symptomatic )?heart failure|(?:patients|adults) with (?:chronic |symptomatic )?heart failure
+heart rhythm afib|atrial fibrillation, including rate control, rhythm control or embolic risk depending on the product|atrial fibrillation
+heart rhythm|a specific ventricular or supraventricular rhythm disorder|(?:ventricular|supraventricular|atrial) (?:tachycardia|tachyarrhythmias?|arrhythmias?|flutter|fibrillation)
+heart coronary|angina, coronary disease or care after myocardial infarction|angina(?: pectoris)?|(?:documented |established )?coronary (?:artery|heart) disease|(?:following|after|post|recent|acute) (?:an? )?(?:acute )?myocardial infarction
+pressure|systemic hypertension|(?<!pulmonary )(?<!arterial )(?<!ocular )(?<!intracranial )(?<!portal )(?<!intraocular )(?<!pulmonic )hypertension|high blood pressure
+lowPressure|symptomatic orthostatic hypotension|orthostatic hypotension
+lowPressure|blood pressure support in shock or acute hypotension|(?:acute |severe |acute severe )?hypotension|(?:septic|vasodilatory) shock
+clot dvt|prevention or treatment of deep vein thrombosis|deep (?:vein|venous) thrombosis|dvt
+clot pe|prevention or treatment of pulmonary embolism|pulmonary emboli(?:sm)?|pe
+clot|venous thromboembolism prevention or management|venous thromboemboli(?:c|sm)|venous thrombosis|vte
+ulcer|healing, prevention or recurrence of a specified peptic ulcer|(?:gastric|duodenal|peptic) ulcers?|duodenal ulcer disease
+giBleed|reducing the risk of recurrent or clinically important upper GI bleeding|(?:upper gastrointestinal|upper gi|ulcer) (?:rebleeding|bleeding)|rebleeding
+gastroparesis|symptoms of diabetic gastroparesis|(?:diabetic |diabetic gastric stasis|diabetic gastric )?gastroparesis|diabetic gastric stasis
+reflux|reflux symptoms or healing of reflux-related esophageal injury|gastroesophageal reflux|gerd|heartburn|erosive esophagitis
+swallow|eosinophilic esophagitis, one cause of difficulty swallowing|eosinophilic esophagitis
+colitis crohn|Crohn’s disease|crohn s disease|crohn disease
+colitis ulcerative|ulcerative colitis|ulcerative colitis|ulcerative proctitis
+diabetes type1|glycemic management in type 1 diabetes|type (?:1|i) diabetes
+diabetes type2|management of type 2 diabetes or a specified diabetes-related outcome|type (?:2|ii) diabetes
+diabetes|glucose regulation in diabetes mellitus|(?:control|hyperglycemia|glycemia).{0,90}diabetes mellitus
+pancreatitis|exocrine pancreatic insufficiency, a possible consequence of chronic pancreatitis|exocrine pancreatic insufficiency|pancreatic exocrine insufficiency
+gallbladder|dissolving or preventing selected cholesterol gallstones|gallstones?|gall stones?|cholelithiasis
+lung asthma|asthma in the indicated population|asthma
+lung copd|maintenance or symptom management in COPD|chronic obstructive pulmonary disease|copd
+lung|pulmonary hypertension or fibrotic lung disease|pulmonary arterial hypertension|idiopathic pulmonary fibrosis|interstitial lung disease
+stroke|secondary prevention after ischemic stroke or transient ischemic attack|(?:recent|previous|prior|following|after|history of|had an?) (?:noncardioembolic |ischemic |thrombotic )?stroke|transient ischemic attack|stroke recurrence
+seizures|management of a specified seizure type or epilepsy syndrome|seizures?|epilepsy|status epilepticus|lennox gastaut|dravet syndrome
+parkinson|Parkinson’s disease or related symptoms|parkinson s disease|parkinson disease|parkinsonism
+dementia alzheimer|Alzheimer’s disease or a specific associated symptom|alzheimer s disease|alzheimer disease|alzheimer s type|alzheimer type
+dementia|dementia associated with Parkinson’s disease|dementia associated with parkinson
+depression majorDepression|major depressive disorder, including adjunctive use where specified|major depressive disorder|mdd
+depression|a specified depressive illness or its symptoms|(?:treatment of|symptoms of|treat|relief of) (?:endogenous |mental |major )?depression|depressive illness
+bipolar|a specified phase of bipolar disorder|bipolar (?:1 |i |ii |2 )?(?:disorder|depression)|manic episodes?
+spleen|myelofibrosis with spleen enlargement as a possible manifestation|myelofibrosis
+bleeding|a defined clotting disorder or bleeding episode|hemophilia|haemophilia|von willebrand|factor (?:vii|viii|ix|x|xiii) deficiency|congenital fibrinogen deficiency
+thyroid hypothyroid|thyroid hormone replacement in hypothyroidism|hypothyroidism
+thyroid hyperthyroid|control of hyperthyroidism|hyperthyroidism|thyrotoxicosis
+thyroid mtc|active advanced medullary thyroid carcinoma in the specified population|medullary thyroid (?:cancer|carcinoma)|(?:metastatic|mutant|advanced) mtc
+glaucoma|lowering intraocular pressure in the specified form of glaucoma|open angle glaucoma|angle closure glaucoma|chronic simple glaucoma|in patients with glaucoma
+retinopathy|diabetic retinopathy or associated macular edema|diabetic retinopathy|diabetic macular edema
+gout|gout flares or urate management in gout|gout|gouty arthritis
+anemia ironDeficiency|iron deficiency anemia|iron deficiency an(?:a)?emia
+anemia|a specific form of anemia|aplastic anemia|pernicious anemia|sickle cell anemia|anemia (?:due to|secondary to|associated with)
+myasthenia|myasthenia gravis in the specified population|myasthenia gravis
+schizophrenia|schizophrenia or related acute agitation|schizophrenia
+schizoaffective|schizoaffective disorder|schizoaffective disorder
+anxiety|generalized anxiety disorder|generalized anxiety disorder|gad
+panic|panic disorder|panic disorder
+ocd|obsessive-compulsive disorder|obsessive compulsive disorder|ocd
+ptsd|post-traumatic stress disorder|post ?traumatic stress disorder|ptsd
+adhd|attention-deficit/hyperactivity disorder|attention deficit (?:hyperactivity )?disorder|attention deficit disorder with hyperactivity|adhd
+migraine|acute migraine or migraine prevention|migraines?
+insomnia|difficulty falling or staying asleep|insomnia|nighttime sleep aid|sleeplessness
+ibs|a specified form of irritable bowel syndrome|irritable bowel syndrome|ibs
+cholesterol|elevated LDL cholesterol or a specified lipid disorder|hypercholesterolemia|hyperlipidemia|mixed dyslipidemia|(?:reduce|lower) (?:elevated )?ldl
+obesity|chronic weight management in the indicated population|(?:weight management|weight reduction|treatment of obesity|reduce excess body weight|management of exogenous obesity|weight loss).{0,160}(?:obesity|overweight|obese|body mass index)|(?:obese|obesity|overweight).{0,100}(?:weight management|weight reduction|weight loss)|management of (?:exogenous )?obesity
+allergy|seasonal or perennial allergic rhinitis symptoms|allergic rhinitis|hay fever|upper respiratory allergies
+arthritis oa|osteoarthritis or associated joint symptoms|osteoarthritis
+arthritis ra|rheumatoid arthritis or associated joint symptoms|rheumatoid arthritis
+arthritis|temporary relief of minor arthritis pain|(?:minor|pain of) arthritis|arthritis pain
+osteoporosis|osteoporosis prevention or management|osteoporosis
+ed|erectile dysfunction|erectile dysfunction
+pain|temporary relief of minor aches and pains|minor (?:muscle |arthritic )?(?:aches|pains?|discomfort)|temporarily relieves (?:these )?aches and pains
+fever|fever reduction|(?:reduce|reduces|reducing|relieve|relieves|reduction of|treatment of|relief of) (?:a )?fever|fever reducer
+candida|a susceptible Candida infection at a specified site|candidiasis|candidemia|candidosis|vaginal yeast infections?|candida infections?|infections? caused by (?:yeast )?candida
+thyroid hypothyroid|myxedema coma, an emergency complication of severe hypothyroidism|myxedema coma
+kidney|proteinuria or loss of kidney function in primary IgA nephropathy|primary (?:immunoglobulin a|iga) nephropathy

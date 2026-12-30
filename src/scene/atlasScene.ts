@@ -863,6 +863,7 @@ export function createScene(
         look,
         options.firstPerson,
         !!tissue,
+        !!shot?.stage.binding,
       );
       finish();
       return;
@@ -924,14 +925,16 @@ export function createScene(
       track.visible = true;
     }
     const distributed = shot?.stage.target?.scope === "multi-tissue";
-    flow.visible = body
-      ? !!body.pin || distributed || !!shot?.stage.declining
-      : !options.preview &&
-        (!options.focus ||
-          !!shot ||
-          options.sites.some((site) => site === options.focus)) &&
-        options.mode === "Anatomy" &&
-        (options.simple || options.elapsed >= 0 || !!shot);
+    flow.visible = shot?.stage.condition
+      ? false
+      : body
+        ? !!body.pin || distributed || !!shot?.stage.declining
+        : !options.preview &&
+          (!options.focus ||
+            !!shot ||
+            options.sites.some((site) => site === options.focus)) &&
+          options.mode === "Anatomy" &&
+          (options.simple || options.elapsed >= 0 || !!shot);
     if (flow.visible) {
       const clock = shot ? shot.progress : options.active ? now * 0.00014 : 0;
       const focus = body

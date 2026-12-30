@@ -1,3 +1,4 @@
+import { DiagnosisBrowser } from "./MedicationDetails";
 import { Specimen } from "./Specimen";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
@@ -19,6 +20,7 @@ import {
   directoryDrug,
   drugKey,
   searchTerms,
+  orderDrugs,
   simpleName,
   type LibraryData,
   type Term,
@@ -89,7 +91,7 @@ type Props = {
   adding: boolean;
   model: ModelSettings;
   drug: Drug;
-  select: (drug: Drug) => void;
+  select: (drug: Drug, diagnosis?: string) => void;
   browse: (query: string, term?: Term) => void;
   library?: LibraryData;
   images: Record<string, string>;
@@ -136,7 +138,7 @@ export function Onboarding({
   const examples = useMemo(
     () =>
       (!q && peptides) || glpOnly
-        ? peptideExamples(library, glpOnly)
+        ? orderDrugs(peptideExamples(library, glpOnly), false)
         : findExamples(q),
     [q, peptides, glpOnly, library],
   );
@@ -292,6 +294,12 @@ export function Onboarding({
                 </button>
               )}
             </form>
+            <DiagnosisBrowser
+              advanced={false}
+              library={library}
+              used={used}
+              select={select}
+            />
             <div className="setupLine">
               {q ? (
                 <h2>Search results</h2>

@@ -71,6 +71,7 @@ export type ActiveDrug = {
     shared?: boolean;
     uncertain?: boolean;
     excerpt?: string;
+    mechanism?: string;
     source?: string;
     version?: string;
   };
@@ -728,6 +729,7 @@ export function activeDrug(d: Drug, lib?: LibraryData) {
       shared,
       uncertain,
       terms,
+      mechanism,
       excerpt: [mechanism, purpose, forPlayback(row?.[5])].find(
         (line) => line && !target.effect.includes(line),
       ),

@@ -25,7 +25,7 @@ const check = (name, key) => reviewCondition(guided(name), preset[key], data);
 
 test("Profiles start empty. Search includes every atlas part, common abbreviations and aliases", () => {
   assert.deepEqual(defaultProfile.conditions, []);
-  assert.equal(Object.keys(preset).length, 42);
+  assert.equal(Object.keys(preset).length, 78);
   assert.deepEqual(
     new Set(conditions.map((c) => c.organ).filter(Boolean)),
     new Set(atlasParts),
@@ -33,12 +33,12 @@ test("Profiles start empty. Search includes every atlas part, common abbreviatio
   for (const [query, id] of [
     ["CKD", "kidney"],
     ["kidneys", "dialysis"],
-    ["DVT", "clot"],
+    ["DVT", "dvt"],
     ["heartburn", "reflux"],
     ["fatty liver", "fattyLiver"],
     ["liver damage", "liver"],
-    ["T2D", "diabetes"],
-    ["Crohn’s disease", "colitis"],
+    ["T2D", "type2"],
+    ["Crohn’s disease", "crohn"],
   ]) {
     assert.ok(searchConditions(query).includes(preset[id]), query);
   }
@@ -176,9 +176,9 @@ test("Every indexed mention uses a catalog term, a named section and the mapped 
       else assert.equal(key, setId);
     }
   }
-  assert.equal(searchable, 16022);
-  assert.equal(matched, 13901);
-  assert.equal(data.sources.length, 7567);
+  assert.equal(searchable, 15971);
+  assert.equal(matched, 14052);
+  assert.equal(data.sources.length, 7997);
 });
 
 test("Each product and guided journey returns one explicit result per condition", () => {

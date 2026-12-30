@@ -1,3 +1,6 @@
+import { indication, diagnosisDirectory } from "./indications";
+import { drugKey, assess, type Atlas } from "./atlas";
+import { deliveryRoute, modelEntry, routeName } from "./delivery";
 import { pairRisks, type Assessment, type PairRisk } from "./atlas";
 import {
   createContext,
@@ -38,6 +41,8 @@ import {
 type Explore = (i: number, organ: AtlasPart) => void;
 type Context = {
   profile: Profile;
+  atlas: Atlas | null;
+  updatePlan: (entries: Entry[]) => void;
   save: (value: Profile) => void;
   list: Entry[];
   index: number;
@@ -56,6 +61,8 @@ export const useHealth = () => useContext(Health)!;
 export function HealthProvider({
   interactions,
   advanced,
+  atlas,
+  updatePlan,
   profile,
   save,
   list,
@@ -66,7 +73,14 @@ export function HealthProvider({
   children,
 }: Pick<
   Context,
-  "profile" | "save" | "list" | "index" | "images" | "explore"
+  | "profile"
+  | "save"
+  | "list"
+  | "index"
+  | "images"
+  | "explore"
+  | "atlas"
+  | "updatePlan"
 > & {
   interactions: Assessment[];
   advanced: boolean;
@@ -115,6 +129,8 @@ export function HealthProvider({
     <Health.Provider
       value={{
         profile,
+        atlas,
+        updatePlan,
         save,
         list,
         index,
@@ -192,7 +208,10 @@ function FindingCard({
   );
 }
 
+type PlanDraft = { list: Entry[]; updatePlan: (list: Entry[]) => void };
+
 function HealthSheet({
+  planDraft,
   selected,
   apply,
   cancel,
@@ -200,6 +219,7 @@ function HealthSheet({
   initialReview,
   inspect,
 }: {
+  planDraft?: PlanDraft;
   selected: Condition[];
   apply: (conditions: Condition[]) => void;
   cancel: () => void;
@@ -207,8 +227,19 @@ function HealthSheet({
   initialReview: boolean;
   inspect?: Explore;
 }) {
-  const { list, index, images, data, explore, retry, advanced, risks } =
-    useHealth();
+  const ctx = useHealth();
+  const { index, images, data, explore, retry, advanced, atlas } = ctx;
+  const { list: original, updatePlan } = planDraft ?? ctx;
+  const library = atlas?.library;
+  const [list, setList] = useState(original);
+  const directory = useMemo(
+    () => diagnosisDirectory(library, advanced),
+    [library, advanced],
+  );
+  const commit = () => {
+    if (list !== original) updatePlan(list);
+    apply(draft);
+  };
   const [draft, choose] = useState(selected);
   const update = (id: string, patch: Partial<Condition>) =>
     choose((prev) => prev.map((c) => (c.id === id ? { ...c, ...patch } : c)));
@@ -216,18 +247,39 @@ function HealthSheet({
   const [part, region] = useState<AtlasPart | "">("");
   const [review, showReview] = useState(initialReview);
   const ref = useRef<HTMLDialogElement>(null);
-  const results = searchConditions(query);
+  const results = searchConditions(query, advanced);
   const reports = useMemo(
     () => list.map((e) => reviewDrug(e.drug, draft, data)),
     [draft, list, data],
   );
   const all = reports.flat();
   const warnings = all.filter((r) => r.kind === "warning").length;
-  const alerts = warnings + risks[index].length;
+  const risks = useMemo(
+    () =>
+      assess(list, atlas)
+        .filter(
+          (p) => p.first === list[index].drug || p.second === list[index].drug,
+        )
+        .flatMap(pairRisks),
+    [list, index, atlas],
+  );
+  const alerts = warnings + risks.length;
   const refs = all.filter((r) => r.kind === "reference").length;
   const present = (c: Condition) => draft.some((d) => d.id === c.id);
-  const toggle = (c: Condition) =>
+  const toggle = (c: Condition) => {
+    if (present(c) && list.some((e) => e.diagnosis === c.id)) {
+      setList(
+        list.flatMap((e) => {
+          if (e.diagnosis !== c.id) return [e];
+          // Undo a new addition when its diagnosis is removed in this draft.
+          return original.some((old) => old.drug === e.drug)
+            ? [{ ...e, diagnosis: undefined }]
+            : [];
+        }),
+      );
+    }
     choose(present(c) ? draft.filter((d) => d.id !== c.id) : [...draft, c]);
+  };
   const name = query.trim();
   const canAdd =
     name &&
@@ -318,6 +370,93 @@ function HealthSheet({
                     <X size={13} />
                   </button>
                 ))}
+              </div>
+            )}
+            {!!draft.length && (
+              <div className="pairChoices">
+                {draft.map((c) => {
+                  const candidates = (directory.linked.get(c.id) ?? []).filter(
+                    (d) => !list.some((e) => drugKey(e.drug) === drugKey(d)),
+                  );
+                  const compatible = list.filter((e) =>
+                    indication(e.drug, c.id),
+                  );
+                  const addedHere = (e: Entry) =>
+                    e.diagnosis === c.id &&
+                    !original.some((old) => old.drug === e.drug);
+                  if (!candidates.length && !compatible.length) return null;
+                  return (
+                    <label key={c.id}>
+                      {c.name} · Optional pathway
+                      <select
+                        value=""
+                        aria-label={"Medication for " + c.name}
+                        onChange={(event) => {
+                          const key = event.target.value;
+                          const add = candidates.find(
+                            (d) => drugKey(d) === key,
+                          );
+                          if (add)
+                            setList([
+                              ...list,
+                              { ...modelEntry(add), diagnosis: c.id },
+                            ]);
+                          else if (
+                            compatible.some(
+                              (e) => drugKey(e.drug) === key && addedHere(e),
+                            )
+                          )
+                            setList(
+                              list.filter((e) => drugKey(e.drug) !== key),
+                            );
+                          else
+                            setList(
+                              list.map((e) =>
+                                drugKey(e.drug) === key
+                                  ? {
+                                      ...e,
+                                      diagnosis:
+                                        e.diagnosis === c.id ? undefined : c.id,
+                                    }
+                                  : e,
+                              ),
+                            );
+                        }}
+                      >
+                        <option value="" disabled>
+                          Choose medication
+                        </option>
+                        {compatible.map((e) => (
+                          <option key={drugKey(e.drug)} value={drugKey(e.drug)}>
+                            {addedHere(e)
+                              ? "Remove"
+                              : e.diagnosis === c.id
+                                ? "Unlink"
+                                : "Link"}{" "}
+                            · {e.drug.name} · {routeName(deliveryRoute(e.drug))}{" "}
+                            {e.drug.selection?.product[3]}
+                          </option>
+                        ))}
+                        {candidates.map((d) => (
+                          <option key={drugKey(d)} value={drugKey(d)}>
+                            Add · {d.name} · {routeName(deliveryRoute(d))} ·{" "}
+                            {d.selection
+                              ? d.selection.product[1] + " · " + drugKey(d)
+                              : "Guided"}{" "}
+                            · {indication(d, c.id)?.role}
+                          </option>
+                        ))}
+                      </select>
+                      {compatible
+                        .filter((e) => e.diagnosis === c.id)
+                        .map((e) => (
+                          <small key={drugKey(e.drug)}>
+                            ✓ {e.drug.name} · {routeName(deliveryRoute(e.drug))}
+                          </small>
+                        ))}
+                    </label>
+                  );
+                })}
               </div>
             )}
             <div className="conditionList" key={query}>
@@ -465,10 +604,10 @@ function HealthSheet({
                 ))}
               </section>
             )}
-            {risks[index].length > 0 && (
+            {risks.length > 0 && (
               <div className="medFindings">
                 <h3>Drug interactions</h3>
-                {risks[index].map((r, i) => (
+                {risks.map((r, i) => (
                   <section className="finding" data-kind="warning" key={i}>
                     <span>
                       <TriangleAlert size={15} />
@@ -488,7 +627,7 @@ function HealthSheet({
                         <button
                           type="button"
                           onClick={() => {
-                            apply(draft);
+                            commit();
                             inspectOrgan(index, r.organ);
                           }}
                         >
@@ -548,7 +687,7 @@ function HealthSheet({
                             inspect={
                               allowExplore && organ && inspectOrgan
                                 ? () => {
-                                    apply(draft);
+                                    commit();
                                     inspectOrgan(i, organ);
                                   }
                                 : undefined
@@ -580,12 +719,9 @@ function HealthSheet({
                   : "See review for coverage"
               : "Optional"}
           </span>
-          <button
-            type="button"
-            className="healthSave"
-            onClick={() => apply(draft)}
-          >
-            Save conditions <Check size={16} />
+          <button type="button" className="healthSave" onClick={commit}>
+            {list !== original ? "Save conditions and plan" : "Save conditions"}{" "}
+            <Check size={16} />
           </button>
         </footer>
       </div>
@@ -595,6 +731,7 @@ function HealthSheet({
 }
 
 export function ConditionButton({
+  planDraft,
   variant = "profile",
   draft,
   change,
@@ -602,7 +739,8 @@ export function ConditionButton({
   beforeOpen,
   inspect,
 }: {
-  variant?: "profile" | "compact" | "stage" | "insights";
+  variant?: "profile" | "compact" | "stage";
+  planDraft?: PlanDraft;
   draft?: Profile;
   change?: (next: Profile) => void;
   active?: Finding;
@@ -615,7 +753,9 @@ export function ConditionButton({
   const selected = profile.conditions;
   const short = variant === "stage" || variant === "compact";
   const reports = draft
-    ? ctx.list.map((entry) => reviewDrug(entry.drug, selected, ctx.data))
+    ? (planDraft?.list ?? ctx.list).map((entry) =>
+        reviewDrug(entry.drug, selected, ctx.data),
+      )
     : ctx.reports;
   const plan = variant === "profile" ? reports.flat() : [];
   const first =
@@ -633,7 +773,7 @@ export function ConditionButton({
         ? "Add health conditions"
         : variant === "stage" && !active
           ? "Condition review"
-          : short || variant === "insights"
+          : short
             ? first.condition.name
             : selected.length > 1
               ? selected.length + " health conditions"
@@ -669,11 +809,9 @@ export function ConditionButton({
               {pair && !active && variant !== "profile"
                 ? pair.note
                 : first
-                  ? variant === "insights"
-                    ? first.message
-                    : (totalWarnings > 1
-                        ? totalWarnings + " label warnings"
-                        : first.headline) + " · Review medications"
+                  ? (totalWarnings > 1
+                      ? totalWarnings + " label warnings"
+                      : first.headline) + " · Review medications"
                   : "Optional · Check medications against your profile"}
             </small>
           )}
@@ -683,6 +821,7 @@ export function ConditionButton({
       </button>
       {editing && (
         <HealthSheet
+          planDraft={planDraft}
           selected={selected}
           initialReview={(!!selected.length || !!pair) && !draft}
           apply={(conditions) => {
