@@ -273,6 +273,7 @@ test("Broad target labels do not substitute one ingredient’s mechanism for ano
     ["Latanoprost (Ophthalmic)", /uveoscleral/, /myometrial/],
     ["VIBATIV (Injectable)", /D-Ala–D-Ala/, /lipid A/],
     ["Colistin (Injectable)", /lipid A/, /D-Ala–D-Ala/],
+    ["RADIOGARDASE (Oral Pill)", /ion exchange/, /chelating ligand/],
     ["Terbinafine (Topical)", /Squalene epoxidase/, /CYP51/],
     ["guaiFENesin (Oral Pill)", /mucin network/, /CFTR/],
     ["Propofol (Injectable)", /transmembrane domain/, /benzodiazepine/],

@@ -38,6 +38,13 @@ const cellWall: Science = [
 // it. Keep the direction and clinical role in the product/component caption.
 export function targetScience(t: ActiveDrug): Science | undefined {
   switch (t.target) {
+    case "Radioactive metals":
+      if (t.names === "prussian blue insoluble")
+        return [
+          5727830,
+          "Insoluble Prussian blue traps cesium and thallium ions in the gut through ion exchange and adsorption within its crystal lattice. This limits reabsorption and promotes fecal elimination.",
+        ];
+      return;
     case "Exportin-1":
       return [
         13532322,
