@@ -73,8 +73,6 @@ import {
   type Term,
 } from "./atlas.ts";
 import { Body, type Mode } from "./Body";
-import { Lesson } from "./Lesson";
-import { lessonTitle, readLesson } from "./lessonSteps";
 import type { AtlasPart } from "./scene/anatomy";
 import "@fontsource-variable/inter/index.css";
 import { journeySources, isCapsule } from "./journey";
@@ -366,13 +364,10 @@ function ticks(span: number, n: number) {
 }
 function App() {
   const state = useAtlas();
-  const [sharedLesson, setSharedLesson] = useState(() =>
-    readLesson(window.location.hash),
-  );
   const [setup, setSetup] = useState<SetupStep | null>("start");
   const [adding, setAdding] = useState(false);
   const [selectedTerm, setSelectedTerm] = useState<Term>();
-  const [advanced, setAdvanced] = useState(!!sharedLesson);
+  const [advanced, setAdvanced] = useState(false);
   const [overlay, setOverlay] = useState(false);
   const [audio, setAudio] = useState(false);
   const toggleAudio = () => setAudio((v) => !v);
@@ -388,18 +383,7 @@ function App() {
   const [span, horizon] = useState(24);
   const [playing, play] = useState(false);
   const [speed, pace] = useState(1);
-  const [dialog, show] = useState(sharedLesson ? lessonTitle : "");
-  function closeDialog() {
-    if (sharedLesson) {
-      history.replaceState(
-        history.state,
-        "",
-        window.location.pathname + window.location.search,
-      );
-      setSharedLesson(undefined);
-    }
-    show("");
-  }
+  const [dialog, show] = useState("");
   const [thumbs, images] = useState<Record<string, string>>({});
   const [resetId, reload] = useState(0);
   const [changes, edit] = useState<Entry>(initial);
@@ -1041,7 +1025,6 @@ function App() {
           locate={locate}
           playlist={{ list, index, choose }}
           editJourney={editJourney}
-          lesson={() => open(lessonTitle)}
           pause={() => play(false)}
           simple={!advanced}
           name={drug.name}
@@ -1201,10 +1184,7 @@ function App() {
         </footer>
       )}
       {dialog && (
-        <Dialog key={dialog} title={dialog} close={closeDialog}>
-          {dialog === lessonTitle && (
-            <Lesson initial={sharedLesson} origin={window.location.origin} />
-          )}
+        <Dialog key={dialog} title={dialog} close={() => show("")}>
           {dialog === "Edit model profile" && (
             <ProfileEditor
               value={profile}

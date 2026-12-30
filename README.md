@@ -31,8 +31,6 @@ Built for the AWS Amplify Your Ideas Competition in **Commercial Potential** (#c
 
 Choose **Simplified** for plain language or **Advanced** for cellular mechanisms and evidence. Choose **Select diagnosis** or use **Options → Diagnosis** after choosing a medicine. All 80 conditions have a dedicated chapter in both modes. A journey diagnosis stays separate from saved health history. You can also link a medication while editing a condition in your profile.
 
-For the interactive lesson, pair semaglutide with type 2 diabetes in Advanced mode and select **Show how it works** during single-unit playback. Toggle the drug signal, predict changes in cAMP and insulin release, or compare oral and injected forms at matching stages. **Copy lesson link** shares the lesson view and step, not the profile, medication plan or answers. The lesson is schematic, not a prediction of insulin levels.
-
 The [diagnosis directory](DATA.md) includes 14,613 links across 7,232 directory formulations and 24 guided examples. Check the role and source for each link. Some illustrate prevention, symptom relief or research. **Background only** lets you explore the condition and medication separately when no link is available. Coverage is incomplete and the examples cannot determine an appropriate treatment.
 
 The product picker filters by name, strength and formulation. For haloperidol, compare the short-acting injection and the long-acting decanoate form. Each has its own muscle entry scene and half-life reference. Where supported, carrier proteins appear alongside the drug in the bloodstream.
