@@ -125,7 +125,7 @@ test("Label mentions remain unclassified. Missing sources, notes and unavailable
   const result = reviewCondition(warfarin, preset.liver, data);
   assert.equal(result.kind, "reference");
   assert.match(result.message, /mention alone does not establish/);
-  assert.match(result.citation, /Product label · v/);
+  assert.match(result.citation, /Product label v/);
   assert.equal(
     reviewCondition(warfarin, preset.liver, undefined).kind,
     "pending",

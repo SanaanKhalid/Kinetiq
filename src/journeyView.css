@@ -254,41 +254,6 @@
   border-radius: 50%;
 }
 
-.journeySettings {
-  position: relative;
-  flex: none;
-}
-.stage .journeySettings > button {
-  padding-inline: 11px;
-}
-.journeyOptions {
-  display: grid;
-  width: 202px;
-  gap: 3px;
-  position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
-  padding: 6px;
-  background: var(--glass);
-  border: 1px solid var(--strong-line);
-  box-shadow: 0 12px 34px var(--strong-line);
-}
-.stage .journeyOptions button {
-  justify-content: start;
-  gap: 11px;
-  height: 43px;
-  border: 0;
-  background: none;
-  box-shadow: none;
-  backdrop-filter: none;
-}
-.stage .journeyOptions button[aria-pressed="true"] {
-  background: var(--hover);
-  color: var(--white);
-}
-.stage .journeyOptions svg:nth-child(2) {
-  margin-left: auto;
-}
 .journeyMap {
   position: absolute;
   z-index: 2;
@@ -324,11 +289,8 @@
   max-width: min(330px, calc(50% - 378px));
 }
 @media (max-width: 1190px) {
-  .cineBar .editTour span {
-    display: none;
-  }
   .stage .cineBar > button,
-  .stage .journeySettings > button {
+  .stage .settingsMenu > button {
     padding-inline: 10px;
   }
   .stage .journeyViews button {
@@ -356,7 +318,7 @@
     padding-inline: 10px;
   }
   .stage .cineBar > button,
-  .stage .journeySettings > button {
+  .stage .settingsMenu > button {
     padding-inline: 8px;
   }
   .cineBar strong,
@@ -371,7 +333,7 @@
 @media (max-width: 720px) and (orientation: portrait), (max-width: 670px) {
   .stage:not(.cinema) .cineBar {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) repeat(4, auto);
+    grid-template-columns: auto minmax(0, 1fr) auto;
     row-gap: 8px;
   }
   .journeyViews {

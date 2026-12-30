@@ -195,7 +195,7 @@ function clinicalContext(d: Drug, id: string) {
   ) {
     const weight = id === "obesity";
     return {
-      role: "Investigational · phase 2 study",
+      role: "Investigational, phase 2 study",
       text: weight
         ? "Researchers studied how stimulation of GIP, GLP-1 and glucagon receptors affects body weight in adults with obesity. This is a research illustration."
         : "A phase 2 study of retatrutide in type 2 diabetes examined glucose control during activation of three hormone receptors. This is a research illustration.",
@@ -489,7 +489,7 @@ function scopedUse(d: Drug, id: string): Link | undefined {
     const [set, version] = sources[source];
     return {
       role:
-        (refCode ? "Matching formulation · v" : "Product label · v") + version,
+        (refCode ? "Matching formulation v" : "Product label v") + version,
       text:
         (refCode
           ? "A reference formulation with the same ingredients, route and strength has a labeled use involving "
@@ -513,7 +513,7 @@ function scopedUse(d: Drug, id: string): Link | undefined {
   for (const subtype of specific[id] ?? []) {
     const example = teachingUse(d, subtype);
     if (example)
-      return { ...example, role: "Example · " + catalog.get(subtype)!.name };
+      return { ...example, role: "Example, " + catalog.get(subtype)!.name };
   }
 }
 

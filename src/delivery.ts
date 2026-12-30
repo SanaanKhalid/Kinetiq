@@ -151,56 +151,56 @@ export function peptideExamples(library?: LibraryData, glpOnly = false) {
 
 export const deliverySources = [
   [
-    "Oral semaglutide · DailyMed",
+    "Oral semaglutide, DailyMed",
     "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=27f15fac-7d98-4114-a2ec-92494a91da98",
   ],
   [
-    "Semaglutide forms · DailyMed",
+    "Semaglutide forms, DailyMed",
     "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=ee06186f-2aa3-4990-a760-757579d8f77b",
   ],
   [
-    "Tirzepatide · DailyMed",
+    "Tirzepatide, DailyMed",
     "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=d2d7da5d-ad07-4228-955f-cf7e355c8cc0",
   ],
   [
-    "Liraglutide · DailyMed",
+    "Liraglutide, DailyMed",
     "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=35e613e3-7aae-4152-b827-99d1ee7841be",
   ],
   [
-    "Exenatide · MedlinePlus",
+    "Exenatide, MedlinePlus",
     "https://medlineplus.gov/druginfo/meds/a605034.html",
   ],
   [
-    "Dulaglutide · MedlinePlus",
+    "Dulaglutide, MedlinePlus",
     "https://medlineplus.gov/druginfo/meds/a614047.html",
   ],
   [
-    "Insulin glargine and lixisenatide · DailyMed",
+    "Insulin glargine and lixisenatide, DailyMed",
     "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=4bba538b-cf7c-4310-ae8f-cb711ed21bcc",
   ],
   [
-    "Insulin degludec and liraglutide · DailyMed",
+    "Insulin degludec and liraglutide, DailyMed",
     "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=21335fe4-d395-4501-ac2a-2f20d7520da9",
   ],
   [
-    "Insulin glargine · DailyMed",
+    "Insulin glargine, DailyMed",
     "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=ae27bb66-5dbe-4f01-a89e-f4fa7cb09c99",
   ],
   [
-    "Retatrutide · research mechanism",
+    "Retatrutide, research mechanism",
     "https://www.lilly.com/hcp/medical-information/answers/what-is-the-mechanism-of-action-of-retatrutide-301926",
   ],
-  ["Receptor binding · PubMed", "https://pubmed.ncbi.nlm.nih.gov/17635131/"],
+  ["Receptor binding, PubMed", "https://pubmed.ncbi.nlm.nih.gov/17635131/"],
   [
     "Peptide clearance review",
     "https://link.springer.com/article/10.1007/s00228-026-04234-0",
   ],
   [
-    "US dosage forms · MEPS 2024",
+    "US dosage forms, MEPS 2024",
     "https://meps.ahrq.gov/mepsweb/data_stats/download_data_files_codebook.jsp?PUFId=H254A&varName=RXFORM",
   ],
   [
-    "Retatrutide · FDA status",
+    "Retatrutide, FDA status",
     "https://www.fda.gov/drugs/drug-alerts-and-statements/fdas-concerns-unapproved-glp-1-drugs-used-weight-loss",
   ],
 ] as const;

@@ -11,8 +11,6 @@ import { Specimen } from "./Specimen";
 import React, { useEffect, useState, useMemo, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
-  Volume2,
-  VolumeX,
   Download,
   BookOpen,
   Box,
@@ -102,7 +100,9 @@ import "./journeyView.css";
 import { HealthProvider, ConditionButton, useHealth } from "./Health";
 import { RememberModel, useModel, type ModelSettings } from "./ModelMemory";
 import "./health.css";
+import { SettingsMenu, SoundSwitch } from "./SettingsMenu";
 import "./medication.css";
+import "./landing.css";
 
 const landingUrl = import.meta.env.DEV
   ? import.meta.env.VITE_LANDING_URL || "http://localhost:4321/"
@@ -364,7 +364,7 @@ function ticks(span: number, n: number) {
 }
 function App() {
   const state = useAtlas();
-  const [setup, setSetup] = useState<SetupStep | null>("medication");
+  const [setup, setSetup] = useState<SetupStep | null>("start");
   const [adding, setAdding] = useState(false);
   const [selectedTerm, setSelectedTerm] = useState<Term>();
   const [advanced, setAdvanced] = useState(false);
@@ -482,7 +482,7 @@ function App() {
     play(false);
     choose(index);
     setAdding(addNew);
-    setSetup(addNew ? "medication" : "route");
+    setSetup(addNew ? "start" : "route");
     show("");
   }
   function locate(site: Region) {
@@ -564,7 +564,7 @@ function App() {
           <img src="/mark.svg" alt="" />
           Kinetiq
         </a>
-        {setup && <SetupProgress step={setup} />}
+        {setup && <SetupProgress step={setup} go={setSetup} />}
         <nav>
           <button
             className="selected"
@@ -589,25 +589,33 @@ function App() {
           </button>
         </nav>
         <div className="rightActions">
-          <button
-            className="advancedToggle"
-            role="switch"
-            aria-checked={advanced}
-            aria-label="Advanced mode"
-            onClick={() => {
-              play(false);
-              select(null);
-              setSetup(null);
-              if (!model.memory.complete) model.apply(profile);
-              setAdding(false);
-              setPane("model");
-              if (advanced) assign(list.map(({ units, ...entry }) => entry));
-              setAdvanced(!advanced);
-            }}
-          >
-            Advanced<span> mode</span>
-            <i />
-          </button>
+          <SettingsMenu>
+            {(dismiss) => (
+              <>
+                <button
+                  role="switch"
+                  aria-checked={advanced}
+                  aria-label="Advanced mode"
+                  onClick={() => {
+                    dismiss();
+                    play(false);
+                    select(null);
+                    setSetup(null);
+                    if (!model.memory.complete) model.apply(profile);
+                    setAdding(false);
+                    setPane("model");
+                    if (advanced)
+                      assign(list.map(({ units, ...entry }) => entry));
+                    setAdvanced(!advanced);
+                  }}
+                >
+                  <SlidersHorizontal /> Advanced mode
+                  <i aria-hidden="true" />
+                </button>
+                <SoundSwitch audio={audio} toggle={toggleAudio} />
+              </>
+            )}
+          </SettingsMenu>
           {!setup && !advanced && (
             <button
               aria-label="Edit model profile"
@@ -617,13 +625,6 @@ function App() {
               <UserRound />
             </button>
           )}
-          <button
-            aria-label={audio ? "Mute sound" : "Enable sound"}
-            title={audio ? "Mute sound" : "Enable sound"}
-            onClick={toggleAudio}
-          >
-            {audio ? <Volume2 /> : <VolumeX />}
-          </button>
           <button
             onClick={() => open("How it works")}
             aria-label="How it works"
@@ -669,7 +670,7 @@ function App() {
                     {profile.sex}, {profile.age} years
                   </b>
                   <span>
-                    {profile.height} cm <i /> {profile.weight} kg
+                    {profile.height} cm, {profile.weight} kg
                   </span>
                   {profile.race !== "Unspecified" && (
                     <small>{profile.race}</small>
@@ -712,11 +713,11 @@ function App() {
                           ? "Investigational"
                           : e.drug.selection
                             ? e.drug.selection.route +
-                              " · " +
+                              ", " +
                               e.drug.selection.product[3] +
-                              " · " +
+                              ", " +
                               e.drug.selection.product[0]
-                            : routes(e.drug) + " · " + e.drug.category}
+                            : routes(e.drug) + ", " + e.drug.category}
                       </small>
                     </span>
                     <span
@@ -827,7 +828,7 @@ function App() {
                           }}
                         >
                           <Clock3 size={14} />
-                          Edit · {clock(e.start)} <ChevronRight size={14} />
+                          Edit, {clock(e.start)} <ChevronRight size={14} />
                         </button>
                         {list.length > 1 && (
                           <button
@@ -846,11 +847,11 @@ function App() {
                     <small className="condensed">
                       {multiUnit(e) && (
                         <strong className="stageWarning">
-                          {e.units}× · Possible overdose
+                          {e.units}×, Possible overdose
                         </strong>
                       )}
                       {e.drug.doses.length
-                        ? e.dose + " " + (e.drug.unit ?? "mg") + " · "
+                        ? e.dose + " " + (e.drug.unit ?? "mg") + ", "
                         : ""}
                       {clock(e.start)} start
                     </small>
@@ -1004,9 +1005,9 @@ function App() {
                     }}
                     library={state.atlas?.library}
                     images={thumbs}
-                    back={() => {
-                      setAdding(false);
-                      setSetup(setup === "route" ? "medication" : "route");
+                    go={(step) => {
+                      if (step === "route") setAdding(false);
+                      setSetup(step);
                     }}
                     start={() => {
                       setSetup(null);
@@ -1258,7 +1259,7 @@ function App() {
                 <div>
                   <b>{changes.drug.name}</b>
                   <small>
-                    {changes.drug.category} · {routes(changes.drug)}
+                    {changes.drug.category}, {routes(changes.drug)}
                   </small>
                 </div>
               </div>
@@ -1513,7 +1514,7 @@ function App() {
                       {drug.pdb.map((id, i) => (
                         <div key={id} className="term">
                           <Source href={"https://www.rcsb.org/3d-view/" + id}>
-                            {["GLP-1", "GIP", "Glucagon"][i]} receptor · {id}
+                            {["GLP-1", "GIP", "Glucagon"][i]} receptor, {id}
                           </Source>
                         </div>
                       ))}
@@ -1563,13 +1564,12 @@ function App() {
             <>
               <h3>Start a simulation</h3>
               <p>
-                Select a medication, choose a route and, where available, tap a
-                region on the body. Add medication queues another journey. Check
-                interactions to review pairs. Enter an adult profile or use the
-                sample and choose Start simulation. Add health conditions for an
-                optional medication label review. Amber highlights flag
-                warnings. These checks cannot predict a personal response or
-                measure injury.
+                Choose Select medicine to browse medications or Select diagnosis
+                to find a condition and its linked medicines. Choose a route.
+                Open Options to change the diagnosis or explore additional choices.
+                Select Continue and enter an adult profile or use the sample.
+                Under Optional details you can add health conditions for a label review.
+                Amber highlights flag warnings. Choose Start simulation when ready.
               </p>
               <h3>Explore the body</h3>
               <p>
@@ -1582,25 +1582,26 @@ function App() {
                 Choose Follow dose to travel with a medication. Use 1 for
                 Cinematic, 2 for First person and 3 for Whole body. Drag to look
                 around. Tap the body map to explore a location or press M to
-                toggle it. Journey settings also offer spoken introductions and
-                haptics on supported devices. Drag the body to rotate it and
-                pinch or scroll to zoom. Timeline-only stages have no specific
-                location to highlight. Select a stage or use the arrows to
-                change stages, H to hide or show controls and Escape to leave.
-                Switch medications at the top or let the journeys play in order.
-                Each plays separately. The simulation cannot predict combined
-                effects. Gold particles mark the route. Journey time is
+                toggle it. During playback, Settings also offers spoken
+                introductions and haptics on supported devices. Drag the body to
+                rotate it and pinch or scroll to zoom. Timeline-only stages have
+                no specific location to highlight. Select a stage or use the
+                arrows to change stages, H to hide or show controls and Escape
+                to leave. Switch medications at the top or let the journeys play
+                in order. Each plays separately. The simulation cannot predict
+                combined effects. Gold particles mark the route. Journey time is
                 independent of the model clock. If reduced motion is enabled,
                 press Play to begin.
               </p>
               <h3>Advanced mode</h3>
               <p>
-                Turn on Advanced mode to edit the profile, compare schedules,
-                view supporting evidence and inspect the exposure model. Play or
-                drag the timeline. Open Model and sources for parameters and CSV
-                export. Explore up to 100 pills or events at once. Multiple
-                units switch to a qualitative pathway with a warning. Switching
-                to Simple resets quantities to one.
+                Open Settings and turn on Advanced mode to edit the profile,
+                compare schedules, view supporting evidence and inspect the
+                exposure model. Play or drag the timeline. Open Model and
+                sources for parameters and CSV export. Explore up to 100 pills
+                or events at once. Multiple units switch to a qualitative
+                pathway with a warning. Switching to Simple resets quantities to
+                one.
               </p>
               <h3>Try a comparison</h3>
               <p>

@@ -84,7 +84,7 @@ export function halfLife(d: Drug, library?: LibraryData) {
     if (evidence)
       return {
         value: evidence[0],
-        note: "Label reference · v" + evidence[2],
+        note: "Label reference v" + evidence[2],
         source: label(evidence[1]),
       };
     return;
@@ -210,7 +210,7 @@ export function describeJourney(
   const strength = d.selection?.product[3];
   const title = [d.name, strength === "mixed" ? "" : strength, form]
     .filter(Boolean)
-    .join(" · ");
+    .join(", ");
   const action = stages.find((s) => s.target)!;
   if (d.selection && !first.site && !haloperidolForm(d)) {
     const route = routeView(d.selection);

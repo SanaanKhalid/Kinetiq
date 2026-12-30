@@ -4,9 +4,10 @@ import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
-  Check,
+  HeartPulse,
+  Pill,
+  ChevronDown,
   ChevronRight,
-  Play,
   Rotate3D,
   Search,
   ShieldCheck,
@@ -37,17 +38,34 @@ import {
 
 import { JourneyPlan, type Plan } from "./JourneyPlan";
 
-export type SetupStep = "medication" | "route" | "profile";
+export type SetupStep =
+  "start" | "medication" | "diagnosis" | "route" | "profile";
 const featuredCount = 6;
+const setupTabs = [
+  ["start", "Selection"],
+  ["route", "Route"],
+  ["profile", "Body profile"],
+] as const;
 
-export function SetupProgress({ step }: { step: SetupStep }) {
-  const active = ["medication", "route", "profile"].indexOf(step);
+export function SetupProgress({
+  step,
+  go,
+}: {
+  step: SetupStep;
+  go: (step: SetupStep) => void;
+}) {
+  const active = step === "profile" ? 2 : step === "route" ? 1 : 0;
   return (
     <ol className="setupProgress" aria-label="Simulation setup">
-      {["Medication", "Route", "Body profile"].map((label, i) => (
-        <li key={label} aria-current={active === i ? "step" : undefined}>
-          <span>{active > i ? <Check size={14} /> : i + 1}</span>
-          {label}
+      {setupTabs.map(([key, label], i) => (
+        <li key={key} aria-current={active === i ? "step" : undefined}>
+          {i < active || (i === 0 && step !== "start") ? (
+            <button type="button" onClick={() => go(key)}>
+              {label}
+            </button>
+          ) : (
+            label
+          )}
         </li>
       ))}
     </ol>
@@ -61,26 +79,80 @@ export function RaceField({
   value: string;
   change: (value: string) => void;
 }) {
+  const [open, setOpen] = useState(false);
+  const field = useRef<HTMLInputElement>(null);
+  const text = value === "Unspecified" ? "" : value;
+  const suggestions = (query: string) =>
+    backgrounds.filter((name) =>
+      name.toLowerCase().includes(query.trim().toLowerCase()),
+    );
+  const choices = suggestions(text);
+  function close() {
+    setOpen(false);
+    field.current?.focus({ preventScroll: true });
+  }
   return (
-    <div className="raceField">
+    <div
+      className="raceField"
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && open) {
+          event.preventDefault();
+          event.stopPropagation();
+          close();
+        }
+      }}
+    >
       <label htmlFor="race">
         Race or ethnicity <small>Optional</small>
       </label>
-      <input
-        className="race"
-        id="race"
-        list="races"
-        autoComplete="off"
-        value={value === "Unspecified" ? "" : value}
-        placeholder="Select or describe"
-        maxLength={48}
-        onChange={(e) => change(e.target.value || "Unspecified")}
-      />
-      <datalist id="races">
-        {backgrounds.map((r) => (
-          <option key={r} value={r} />
-        ))}
-      </datalist>
+      <div className="raceEntry">
+        <input
+          ref={field}
+          className="race"
+          id="race"
+          autoComplete="off"
+          value={text}
+          placeholder="Select or describe"
+          maxLength={48}
+          onChange={(e) => {
+            const next = e.target.value;
+            change(next || "Unspecified");
+            setOpen(
+              !!next &&
+                !backgrounds.includes(next) &&
+                suggestions(next).length > 0,
+            );
+          }}
+        />
+        <button
+          type="button"
+          aria-label="Race or ethnicity suggestions"
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+        >
+          <ChevronDown size={16} />
+        </button>
+      </div>
+      {open && (
+        <div className="raceChoices">
+          {(choices.length && !backgrounds.includes(text)
+            ? choices
+            : backgrounds
+          ).map((name) => (
+            <button
+              type="button"
+              key={name}
+              aria-pressed={name === text}
+              onClick={() => {
+                change(name);
+                close();
+              }}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -95,7 +167,7 @@ type Props = {
   browse: (query: string, term?: Term) => void;
   library?: LibraryData;
   images: Record<string, string>;
-  back: () => void;
+  go: (step: SetupStep) => void;
   start: () => void;
   status: string;
 };
@@ -110,7 +182,7 @@ export function Onboarding({
   browse,
   library,
   images,
-  back,
+  go,
   start,
   status,
 }: Props) {
@@ -131,6 +203,7 @@ export function Onboarding({
     }
   }, [expanded]);
   const choosing = step === "medication";
+  const first = step === "start";
   const q = query.trim();
   const featured = !q && !peptides;
   const planning = step === "route";
@@ -211,34 +284,58 @@ export function Onboarding({
           min={min}
           max={max}
           value={input[key]}
-          placeholder={min + "–" + max}
+          aria-describedby={"range-" + key}
           onChange={(e) => changeField(key, e.target.value)}
         />
         <span>{unit}</span>
+        <small className="rangeHint" id={"range-" + key}>
+          {min}–{max} {unit}
+        </small>
       </span>
     );
   };
 
   return (
     <>
-      <div className={"setupPane" + (planning ? " planning" : "")}>
+      <div
+        key={step}
+        className={"setupPane" + (planning ? " planning" : "")}
+        data-step={step}
+      >
         <div className="setupTitle">
-          {(!choosing || adding) && (
-            <button className="setupBack" onClick={back}>
-              <ArrowLeft size={15} />{" "}
-              {planning ? "Change medication" : "Back to journey"}
+          {(!first || adding) && (
+            <button
+              className="setupBack"
+              onClick={() =>
+                go(first || step === "profile" ? "route" : "start")
+              }
+            >
+              <ArrowLeft size={15} />
+              {planning
+                ? "Change selection"
+                : first || step === "profile"
+                  ? "Back to journey"
+                  : "Back"}
             </button>
           )}
           <h1 ref={heading} tabIndex={-1}>
-            {choosing
+            {first
               ? adding
-                ? "Add medication"
-                : "Select medication"
-              : planning
-                ? "Plan your journey"
-                : "Build your model"}
+                ? "Add to journey"
+                : "Start a journey"
+              : choosing
+                ? "Select medicine"
+                : step === "diagnosis"
+                  ? "Select diagnosis"
+                  : planning
+                    ? "Plan your journey"
+                    : "Build your model"}
           </h1>
-          {choosing ? (
+          {first ? (
+            <p>Choose how to explore the body.</p>
+          ) : step === "diagnosis" ? (
+            <p>Find a condition, then choose a medicine to follow.</p>
+          ) : choosing ? (
             <p>Choose a medication to follow through the body.</p>
           ) : planning ? (
             <p>
@@ -252,17 +349,38 @@ export function Onboarding({
               <b>{name}</b>
               <span>
                 {plan.list.length > 1
-                  ? "+ " + (plan.list.length - 1) + " more · Plays in order"
+                  ? "+ " + (plan.list.length - 1) + " more. Plays in order"
                   : drug.selection
                     ? [alias, drug.selection.product[3]]
                         .filter(Boolean)
-                        .join(" · ")
+                        .join(", ")
                     : alias}
               </span>
             </div>
           )}
         </div>
-        {choosing ? (
+        {first ? (
+          <div className="startChoices">
+            <button type="button" onClick={() => go("medication")}>
+              <Pill />
+              <span>Select medicine</span>
+              <ArrowRight />
+            </button>
+            <button type="button" onClick={() => go("diagnosis")}>
+              <HeartPulse />
+              <span>Select diagnosis</span>
+              <ArrowRight />
+            </button>
+          </div>
+        ) : step === "diagnosis" ? (
+          <DiagnosisBrowser
+            standalone
+            library={library}
+            advanced={false}
+            used={used}
+            select={select}
+          />
+        ) : choosing ? (
           <>
             <form
               className="setupSearch"
@@ -294,12 +412,6 @@ export function Onboarding({
                 </button>
               )}
             </form>
-            <DiagnosisBrowser
-              advanced={false}
-              library={library}
-              used={used}
-              select={select}
-            />
             <div className="setupLine">
               {q ? (
                 <h2>Search results</h2>
@@ -351,7 +463,7 @@ export function Onboarding({
                         {d.category === "Investigational"
                           ? "Research only"
                           : ingredients === title.toLowerCase()
-                            ? "GLP-1 · Injection"
+                            ? "GLP-1, Injection"
                             : ingredients || subtitle}
                       </small>
                     </span>
@@ -365,7 +477,7 @@ export function Onboarding({
                   <span>
                     <b>{simpleName(t[0])}</b>
                     <small>
-                      {routeName(t[2])} · {t[3].length}{" "}
+                      {routeName(t[2])}, {t[3].length}{" "}
                       {t[3].length === 1 ? "product" : "products"}
                     </small>
                   </span>
@@ -479,20 +591,25 @@ export function Onboarding({
                   ))}
                 </div>
               </div>
+            </div>
+            <details className="setupDetails">
+              <summary>
+                Optional details <ChevronDown size={17} />
+              </summary>
               <RaceField
                 value={profile.race}
                 change={(race) => update({ ...profile, race })}
               />
-            </div>
-            <ConditionButton />
-            <RememberModel memory={model.memory} />
+              <ConditionButton />
+              <RememberModel memory={model.memory} />
+            </details>
             <p className="setupNote">
               <ShieldCheck size={16} />
               Measurements change the illustration only. Race doesn’t affect the
               simulation.
             </p>
             <button className="setupStart" disabled={!!status} type="submit">
-              <Play size={17} fill="currentColor" /> Start simulation
+              Start simulation <ArrowRight size={17} />
             </button>
             {status && <p role="status">{status}</p>}
           </form>

@@ -138,8 +138,8 @@ export function addPath(
     const reference = {
       source: depot ? haloperidolDepot : haloperidolImmediate,
       citation: depot
-        ? "DailyMed · decanoate"
-        : "DailyMed · haloperidol injection",
+        ? "DailyMed. decanoate"
+        : "DailyMed. haloperidol injection",
     };
     stages[0] = {
       ...injections.im,
@@ -366,7 +366,7 @@ export function addMolecularDetail(stages: Stage[], t: ActiveDrug) {
     highlight: organ,
     caption:
       t.target +
-      " · Ion channels form selective pores through cell membranes. Changes in ion flow can alter membrane voltage and the electrical activity of the cell.",
+      ". Ion channels form selective pores through cell membranes. Changes in ion flow can alter membrane voltage and the electrical activity of the cell.",
     seconds: 9,
     reference,
   });
@@ -433,7 +433,7 @@ export function addContext(stages: Stage[], t: ActiveDrug) {
       seconds: 7,
       caption:
         t.names +
-        " · " +
+        ". " +
         t.target +
         ". " +
         (kind === "channel"
@@ -451,7 +451,7 @@ export function addContext(stages: Stage[], t: ActiveDrug) {
       seconds: 8,
       caption:
         t.target +
-        " · Signals from these receptors can change which genes the cell reads in its nucleus. This can alter the proteins the cell makes.",
+        ". Signals from these receptors can change which genes the cell reads in its nucleus. This can alter the proteins the cell makes.",
       reference: cellSource,
     });
   } else if (kind === "wall" || kind === "bacterium") {
@@ -462,7 +462,7 @@ export function addContext(stages: Stage[], t: ActiveDrug) {
       seconds: 7,
       caption:
         t.target +
-        " · " +
+        ". " +
         (kind === "wall"
           ? "The highlighted protein helps build a strong cell wall. Blocking it interferes with the protective layer around susceptible bacteria."
           : t.target.includes("ribosome")
@@ -481,7 +481,7 @@ export function addContext(stages: Stage[], t: ActiveDrug) {
       seconds: 7,
       caption:
         t.names +
-        " · Plasma is the liquid surrounding the blood cells. It carries large proteins throughout the circulation.",
+        ". Plasma is the liquid surrounding the blood cells. It carries large proteins throughout the circulation.",
       reference: { source: t.source, citation: t.citation },
     });
   } else if (kind === "plasma") {
@@ -492,7 +492,7 @@ export function addContext(stages: Stage[], t: ActiveDrug) {
       seconds: 7,
       caption:
         t.names +
-        " · " +
+        ". " +
         t.target +
         ". Blood carries proteins involved in making a clot. A change in one of these proteins can affect the rest of the clotting process.",
       reference: { source: t.source, citation: t.citation },

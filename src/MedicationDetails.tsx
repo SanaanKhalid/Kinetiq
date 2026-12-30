@@ -35,7 +35,7 @@ export function FormLabel({ drug }: { drug: Drug }) {
     return (
       <span className="formLabel">
         <b>{drug.name}</b>
-        <small>Guided example · {routeName(deliveryRoute(drug))}</small>
+        <small>Guided example, {routeName(deliveryRoute(drug))}</small>
       </span>
     );
   const [code, raw, form, strength] = product;
@@ -59,7 +59,7 @@ export function FormLabel({ drug }: { drug: Drug }) {
       <small>
         {!complex && strength && <strong>{units(strength)}</strong>}
         {form}
-        {volume && !complex && " · " + units(volume)}
+        {volume && !complex && ", " + units(volume)}
         <span>RxCUI {code}</span>
       </small>
     </span>
@@ -198,7 +198,7 @@ export function DiagnosisField({
   return (
     <label className="diagnosisField">
       <span>
-        Diagnosis <small>Optional · journey only</small>
+        Diagnosis <small>Optional, journey only</small>
       </span>
       <select
         aria-label={"Diagnosis for " + entry.drug.name}
@@ -215,10 +215,10 @@ export function DiagnosisField({
             ))}
           </optgroup>
         )}
-        <optgroup label="Background only · no verified use">
+        <optgroup label="Background only, no verified use">
           {other.map((c) => (
             <option key={c.id} value={c.id}>
-              {c.name} · background
+              {c.name}, background
             </option>
           ))}
         </optgroup>
@@ -239,12 +239,14 @@ export function DiagnosisField({
 }
 
 export function DiagnosisBrowser({
+  standalone = false,
   library,
   advanced,
   used,
   select,
 }: {
   library?: LibraryData;
+  standalone?: boolean;
   advanced: boolean;
   used: (d: Drug) => boolean;
   select: (d: Drug, diagnosis: string) => void;
@@ -253,7 +255,11 @@ export function DiagnosisBrowser({
   const [query, filter] = useState("");
   const [limit, more] = useState(30);
   const [background, compare] = useState(false);
-  const options = useMemo(() => searchConditions("", advanced), [advanced]);
+  const [conditionQuery, search] = useState("");
+  const options = useMemo(
+    () => searchConditions(conditionQuery, advanced),
+    [advanced, conditionQuery],
+  );
   const directory = useMemo(
     () => (id ? diagnosisDirectory(library, advanced) : undefined),
     [id, library, advanced],
@@ -286,28 +292,53 @@ export function DiagnosisBrowser({
     filter("");
     more(30);
   }
-  return (
-    <details className="byDiagnosis">
-      <summary>
-        <HeartPulse size={16} /> Start with a diagnosis{" "}
-        <ChevronDown size={15} />
-      </summary>
-      <select
-        value={id}
-        aria-label="Choose a diagnosis"
-        onChange={(e) => {
-          choose(e.target.value);
-          compare(false);
-          reset();
-        }}
-      >
-        <option value="">Choose a diagnosis</option>
-        {options.map((c) => (
-          <option key={c.id} value={c.id}>
-            {c.name}
-          </option>
-        ))}
-      </select>
+  function pick(next: string) {
+    choose(next);
+    compare(false);
+    reset();
+  }
+
+  const content = (
+    <>
+      {!id ? (
+        <>
+          <label className="setupSearch">
+            <Search size={19} />
+            <input
+              type="search"
+              aria-label="Search diagnoses"
+              placeholder="Search diagnoses"
+              value={conditionQuery}
+              onChange={(e) => search(e.target.value)}
+            />
+          </label>
+          <div
+            className="diagnosisList"
+            key={conditionQuery}
+            aria-label="Diagnoses"
+            role="group"
+          >
+            {options.map((c) => (
+              <button type="button" key={c.id} onClick={() => pick(c.id)}>
+                {c.name}
+                <ChevronRight size={16} />
+              </button>
+            ))}
+            {!options.length && (
+              <p role="status">No matching diagnoses. Try another name.</p>
+            )}
+          </div>
+        </>
+      ) : (
+        <button
+          className="selectedDiagnosis"
+          type="button"
+          onClick={() => pick("")}
+        >
+          <b>{options.find((c) => c.id === id)?.name}</b>
+          <span>Change</span>
+        </button>
+      )}
       {id && (
         <>
           <small>{topics[id].summary}</small>
@@ -368,12 +399,12 @@ export function DiagnosisBrowser({
               >
                 <span className="pathChoice">
                   <b>
-                    {d.name} · {routeName(deliveryRoute(d))}
-                    {!d.selection && " · Guided"}
+                    {d.name}, {routeName(deliveryRoute(d))}
+                    {!d.selection && ", Guided"}
                   </b>
                   {d.selection && (
                     <small>
-                      {units(d.selection.product[1])} · {drugKey(d)}
+                      {units(d.selection.product[1])}, {drugKey(d)}
                     </small>
                   )}
                   {!background && <small>{indication(d, id)?.role}</small>}
@@ -389,7 +420,18 @@ export function DiagnosisBrowser({
           </div>
         </>
       )}
+    </>
+  );
+  return !standalone ? (
+    <details className="byDiagnosis">
+      <summary>
+        <HeartPulse size={16} /> Start with a diagnosis{" "}
+        <ChevronDown size={15} />
+      </summary>
+      {content}
     </details>
+  ) : (
+    <div className="byDiagnosis">{content}</div>
   );
 }
 export function Quantity({
@@ -436,8 +478,7 @@ export function RiskNotice({
   return (
     <div className="scenarioRisk" role="alert">
       <b>
-        <TriangleAlert size={15} /> {entry.units}× simulation · Possible
-        overdose
+        <TriangleAlert size={15} /> {entry.units}× simulation, Possible overdose
       </b>
       {!compact && (
         <>

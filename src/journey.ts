@@ -293,7 +293,7 @@ const oralExamples = {
     clearance: "The kidneys remove much of the broken-down ibuprofen in urine.",
     reference: {
       source: label("4522b794-5c93-44cd-e063-6394a90ab39a"),
-      citation: "DailyMed · ibuprofen",
+      citation: "DailyMed, ibuprofen",
     },
   },
   Levothyroxine: {
@@ -301,7 +301,7 @@ const oralExamples = {
       "The kidneys help remove thyroid hormones. Some material also leaves the body in stool.",
     reference: {
       source: label("1e11ad30-1041-4520-10b0-8f9d30d30fcc"),
-      citation: "DailyMed · Synthroid",
+      citation: "DailyMed, Synthroid",
     },
   },
 };

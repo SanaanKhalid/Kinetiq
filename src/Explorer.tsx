@@ -156,7 +156,7 @@ function Products({
         </div>
       )}
       <div className="subheading">
-        {filtered.length} products · {route}
+        {filtered.length} products, {route}
       </div>
       {filtered.map((p) => {
         const used = list.some((e) => drugKey(e.drug) === p[0]);
@@ -173,7 +173,7 @@ function Products({
                 {p[4]
                   ? p[4] + " label" + (p[4] === 1 ? "" : "s")
                   : "No direct label"}
-                {tabletModel(directoryDrug(term, p)) ? " · Guided match" : ""}
+                {tabletModel(directoryDrug(term, p)) ? ", Guided match" : ""}
               </small>
             </span>
             {used ? <Check size={16} /> : <Plus size={17} />}
@@ -281,7 +281,7 @@ export function Library({
                 <span className="grow">
                   <b>{d.name}</b>
                   <small>
-                    {d.aliases} · {d.category} ·{" "}
+                    {d.aliases}, {d.category},{" "}
                     {d.category === "Investigational"
                       ? "Research only"
                       : d.half
@@ -329,7 +329,7 @@ export function Library({
               <span className="grow">
                 <b>{simpleName(t[0])}</b>
                 <small>
-                  {t[2]} · {t[3].length} product{t[3].length === 1 ? "" : "s"} ·{" "}
+                  {t[2]}, {t[3].length} product{t[3].length === 1 ? "" : "s"},{" "}
                   {t[1].length} ingredient{t[1].length === 1 ? "" : "s"}
                 </small>
               </span>
@@ -356,7 +356,7 @@ export function ProductCard({ drug, l }: { drug: Drug; l: LibraryData }) {
       <b>{s.display}</b>
       <p>{s.product[1]}</p>
       <small>
-        RxCUI {s.product[0]} · {s.product[2]}
+        RxCUI {s.product[0]}, {s.product[2]}
       </small>
       <div className="pills">
         {activeNames(drug, l).map((n) => (
@@ -388,22 +388,22 @@ export function Pharmacology({
             {s.ids.length > 1 && <small>{name.toLowerCase()}</small>}
             {!!category.length && (
               <p>
-                <span>Class</span> {category.join(" · ")}
+                <span>Class</span> {category.join(", ")}
               </p>
             )}
             {!!mechanism.length && (
               <p>
-                <span>Mechanism</span> {mechanism.join(" · ")}
+                <span>Mechanism</span> {mechanism.join(", ")}
               </p>
             )}
             {!!physiology.length && (
               <p>
-                <span>Physiologic effect</span> {physiology.join(" · ")}
+                <span>Physiologic effect</span> {physiology.join(", ")}
               </p>
             )}
             {full && (
               <small>
-                Index {id} · v{version} · linked label #{position + 1}
+                Index {id} v{version}, linked label #{position + 1}
               </small>
             )}
           </div>
@@ -472,7 +472,7 @@ export function Labels({ selection: s }: { selection: Selection }) {
       {result.slice(0, limit).map(([id, v], i) => (
         <div key={id + v} className="term">
           <Link href={label(id)}>
-            #{i + 1} · Set {id.slice(0, 8)} · mapped version {v}
+            #{i + 1}, Set {id.slice(0, 8)}, mapped version {v}
           </Link>
         </div>
       ))}
@@ -569,7 +569,7 @@ function Reference({ row }: { row: EvidenceRow }) {
         {multiple && <span>Group record</span>}
         {condition && <span>Conditional</span>}
       </div>
-      <b>{topics.join(" · ")}</b>
+      <b>{topics.join(", ")}</b>
       <p>
         {concern === 1
           ? "The source flags this combination for avoidance in the circumstances it describes."
@@ -598,7 +598,7 @@ function Reference({ row }: { row: EvidenceRow }) {
           {condition && <p>{condition}</p>}
           <p>{finding}</p>
         </div>
-        <small>Norwegian source text · FEST record {id}</small>
+        <small>Norwegian source text, FEST record {id}</small>
         <Link href={festURL}>FEST 2.5.1 data</Link>
         {pubs.map((p) => (
           <Link key={p} href={"https://pubmed.ncbi.nlm.nih.gov/" + p + "/"}>
@@ -610,7 +610,7 @@ function Reference({ row }: { row: EvidenceRow }) {
   );
 }
 const title = (d: Drug) =>
-  d.selection ? d.selection.display + " · " + d.selection.product[0] : d.name;
+  d.selection ? d.selection.display + ", " + d.selection.product[0] : d.name;
 function IndexCoverage({ atlas }: { atlas: Atlas }) {
   const { report, index } = atlas.evidence;
   const count = (n: number) => n.toLocaleString("en-US");
@@ -712,7 +712,7 @@ export function Interactions({
                   </b>
                   {!!p.shared.length && (
                     <div className="warning">
-                      <TriangleAlert size={16} /> Shared ingredient ·{" "}
+                      <TriangleAlert size={16} /> Shared ingredient,{" "}
                       {p.shared.join(", ")}. Check for duplicate exposure.
                     </div>
                   )}
@@ -731,7 +731,7 @@ export function Interactions({
                           }
                         >
                           <TriangleAlert size={14} />
-                          View risk area · {r.organ}
+                          View risk area, {r.organ}
                         </button>{" "}
                         <Link href={r.source}>Source</Link>
                       </div>
@@ -763,7 +763,7 @@ export function Interactions({
                         .map((c) => (
                           <div key={c.source + c.note}>
                             <small>
-                              Label, class warning or research · applicability
+                              Label, class warning or research, applicability
                               varies
                             </small>
                             <p>{c.note}</p>
@@ -777,7 +777,7 @@ export function Interactions({
                   ))}
                   {!hasEvidence(p) && state.atlas && (
                     <p>
-                      Unknown · No interaction evidence for this pair in
+                      Unknown. No interaction evidence for this pair in
                       Kinetiq. Safety is undetermined.
                     </p>
                   )}

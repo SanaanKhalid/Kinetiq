@@ -47,7 +47,7 @@ export function bodyCue(stage: Stage, next?: Stage, sex?: string): BodyCue {
       : {
           targets: [],
           pin: [0, 0.815, 0.107],
-          label: "Penis · erectile tissue",
+          label: "Penis, erectile tissue",
         };
   if (region)
     return {

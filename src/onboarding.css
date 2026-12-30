@@ -14,8 +14,7 @@
   display: none;
 }
 .setupProgress,
-.setupProgress li,
-.setupProgress span {
+.setupProgress li {
   display: flex;
   align-items: center;
 }
@@ -35,30 +34,8 @@
 .setupProgress li {
   gap: 9px;
 }
-.setupProgress li + li:before {
-  content: "";
-  width: clamp(40px, 5vw, 94px);
-  height: 1px;
-  background: var(--line);
-  margin-right: 4px;
-}
-.setupProgress span {
-  width: 25px;
-  height: 25px;
-  justify-content: center;
-  background: var(--red);
-  color: var(--white);
-  border-radius: 50%;
-  font-size: 12px;
-  font-weight: 450;
-}
 .setupProgress [aria-current] ~ li {
   color: var(--muted);
-}
-.setupProgress [aria-current] ~ li span {
-  background: transparent;
-  border: 1px solid var(--strong-line);
-  color: inherit;
 }
 .settingUp .stage {
   --split: calc(var(--gutter) + var(--panel));
@@ -466,14 +443,6 @@ dialog[aria-label="Select medication"] .search {
     justify-content: center;
     gap: 13px;
     font-size: 12px;
-  }
-  .setupProgress span {
-    width: 21px;
-    height: 21px;
-    font-size: 11px;
-  }
-  .setupProgress li + li:before {
-    width: 14vw;
   }
   .settingUp .stage {
     --mid: 81%;

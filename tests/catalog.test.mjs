@@ -188,7 +188,7 @@ function checkLabel(drug, summary, sites, sets, counts) {
     assert.equal(drug.selection.ids.length, 1);
     assert.equal(summary.level, "Example");
     assert.ok(summary.source.includes(set));
-    assert.equal(summary.citation, "DailyMed · v" + version);
+    assert.equal(summary.citation, "DailyMed v" + version);
     assert.equal(sites.size, summary.scope === "multi-tissue" ? 0 : 1);
     counts.labelSiteExamples += sites.size;
   }

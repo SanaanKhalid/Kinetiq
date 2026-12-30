@@ -121,7 +121,7 @@ at(
   "lamotrigine",
   "Brain",
   "Nerve cells in the brain",
-  "Sodium channels · proposed",
+  "Sodium channels, proposed",
   "One proposed mechanism is that stabilizing nerve cell membranes limits release of excitatory signals. The exact mechanism is uncertain.",
   "6090d21d-4304-70ff-e063-6294a90a0951",
   "channel",
@@ -213,7 +213,7 @@ at(
   "Injectable|Pack",
   "adalimumab|infliximab|golimumab|certolizumab pegol|etanercept",
   "Joint lining",
-  "Joint lining · inflammatory arthritis example",
+  "Joint lining, inflammatory arthritis example",
   "Tumor necrosis factor (TNF)",
   "Binding TNF limits the inflammatory signals it can send to nearby cells.",
   "608d4f0d-b19f-46d3-749a-7159aa5f933d",
@@ -283,7 +283,7 @@ at(
   "Topical|Paste",
   "petrolatum|zinc oxide|dimethicone",
   "Skin",
-  "Skin surface · protectant use",
+  "Skin surface, protectant use",
   "Outer skin barrier",
   "In a skin protectant, this ingredient forms a barrier over the treated area.",
   "a92c18f7-52b2-43e4-bae3-2bab9de22671",
@@ -293,7 +293,7 @@ at(
   "Topical|Soap",
   "salicylic acid",
   "Skin",
-  "Skin surface · acne example",
+  "Skin surface, acne example",
   "Clogged pores",
   "In acne products, this ingredient helps clear pores and prevent new blemishes. Other formulations have different uses.",
   "535aa2fd-6671-0787-e063-6394a90a5799",
@@ -343,7 +343,7 @@ at(
   "Vaginal",
   "estradiol",
   "Pelvic region",
-  "Vaginal tissue · local estrogen use",
+  "Vaginal tissue, local estrogen use",
   "Estrogen receptors",
   "In local estrogen therapy, signaling in the vaginal lining can help relieve symptoms of thinning and dryness.",
   "110b9865-5a07-4d45-b560-e89947f12600",
@@ -428,7 +428,7 @@ at(
   oral,
   "diphenhydramine|chlorpheniramine|brompheniramine",
   "Nose",
-  "Nasal lining · allergy example",
+  "Nasal lining, allergy example",
   "Histamine H1 receptors",
   "Blocking histamine signaling can reduce sneezing and a runny nose in allergies. Other uses involve different tissues.",
   "dd0a8069-18d8-5696-e053-2995a90a2f22",
@@ -469,7 +469,7 @@ at(
   "Injectable",
   "ustekinumab",
   "Skin",
-  "Skin · plaque psoriasis example",
+  "Skin, plaque psoriasis example",
   "IL-12 and IL-23",
   "Binding a shared part of these two messengers limits their ability to signal to immune cells.",
   "23b486eb-f48d-47d4-815e-1313d4ebfbfa",
@@ -596,7 +596,7 @@ at(
   "Injectable|Pack",
   "immunoglobulin g",
   "Circulation",
-  "Blood and tissue fluids · antibody replacement",
+  "Blood and tissue fluids, antibody replacement",
   "Antigens recognized by antibodies",
   "In replacement therapy, pooled antibodies recognize many different foreign substances. Immune-modulating uses can involve other mechanisms.",
   "6f1933e0-240f-48f4-b246-8a30e63a4160",
@@ -646,7 +646,7 @@ at(
   "Topical|Soap",
   "povidone-iodine",
   "Skin",
-  "Skin surface · antiseptic use",
+  "Skin surface, antiseptic use",
   "Microorganisms",
   "Acts on susceptible microorganisms on the skin surface.",
   "c9036a83-22f5-4a09-b01c-7093d4192c19",
@@ -656,7 +656,7 @@ at(
   "Shampoo|Topical|Soap",
   "coal tar",
   "Skin",
-  "Affected skin · psoriasis example",
+  "Affected skin, psoriasis example",
   "Itching and flaking",
   "Acts locally to help relieve the itching and flaking associated with psoriasis.",
   "e17bd664-748b-417c-a247-9acc7bc7eec3",
@@ -735,7 +735,7 @@ at(
   "Ophthalmic",
   "brimonidine",
   "Eye",
-  "Aqueous humor pathways · glaucoma example",
+  "Aqueous humor pathways, glaucoma example",
   "Alpha-2 adrenergic receptors",
   "Can lower eye pressure by reducing fluid production and increasing outflow.",
   "5a634ed6-f00a-472e-93c9-8dcd496997a2",
@@ -806,7 +806,7 @@ at(
   oral,
   "lamivudine",
   undefined,
-  "Inside infected cells · HIV example",
+  "Inside infected cells, HIV example",
   "HIV reverse transcriptase",
   "After activation in the cell, this medicine interrupts the chain of DNA the virus is making. Hepatitis B treatment involves a different viral enzyme.",
   "a8a492ab-396a-4b7c-99b3-bcb6d3386f71",
@@ -916,7 +916,7 @@ function pairedAction(
     return {
       source,
       region: "Peripheral nerve",
-      where: "Local nerve fibers · anesthetic example",
+      where: "Local nerve fibers, anesthetic example",
       target: "Voltage-gated sodium channels",
       effect:
         "Blocking sodium channels temporarily stops nerves near the injection from transmitting pain signals.",
@@ -1020,7 +1020,7 @@ export function siteExample(
     return {
       organ: "Brain" as const,
       scope: "indication" as const,
-      where: "Brain · cough suppression example",
+      where: "Brain, cough suppression example",
       target: "Cough reflex",
       effect:
         "In cough medicines, dextromethorphan reduces activity in the part of the brain that triggers coughing.",
@@ -1052,7 +1052,7 @@ export function siteExample(
     (name === "thrombin" || name === "fibrinogen")
   )
     return {
-      where: "Local clot formation · fibrin sealant",
+      where: "Local clot formation, fibrin sealant",
       target: name === "thrombin" ? "Fibrinogen cleavage" : "Fibrin formation",
       effect:
         name === "thrombin"
@@ -1079,7 +1079,7 @@ export function siteExample(
   ) {
     return {
       region: "Pelvic region" as const,
-      where: "Ovaries · combined contraceptive effect",
+      where: "Ovaries, combined contraceptive effect",
       scope: "response" as const,
       target:
         name === "ethinyl estradiol"
@@ -1159,7 +1159,7 @@ export function molecularExample(
   if (targets.length > 1 || roles.length > 1) {
     const diagrams = new Set(targets.map(diagramFor));
     const sources = new Set(records.map((r) => r[3]));
-    const joined = targets.join(" · ");
+    const joined = targets.join(", ");
     const sharedAction = roles.length === 1 ? roles[0] : undefined;
     return {
       names,
@@ -1190,17 +1190,17 @@ export function molecularExample(
   const diagram = diagramFor(target);
   const where =
     diagram === "bacterium" || diagram === "wall"
-      ? "Susceptible bacteria · infection site varies"
+      ? "Susceptible bacteria, infection site varies"
       : /^(Human immunodeficiency virus|Hepatitis [BC] virus|Viral |Influenza virus)/i.test(
             target,
           )
-        ? "Viral target · infection site varies"
+        ? "Viral target, infection site varies"
         : /^(Coagulation factor|Thrombin$|von Willebrand)/i.test(target)
           ? "Blood clotting system"
           : nuclearReceptor(target)
-            ? "Inside responsive cells · gene regulation"
+            ? "Inside responsive cells, gene regulation"
             : diagram === "channel" || diagram === "membrane"
-              ? "Cell membranes · tissue varies"
+              ? "Cell membranes, tissue varies"
               : "Organ depends on the clinical context";
   const effect =
     target === "DNA" && action === "inhibitor"

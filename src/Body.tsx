@@ -33,10 +33,6 @@ import {
   SkipForward,
   RotateCcw,
   SlidersHorizontal,
-  Eye,
-  EyeOff,
-  Volume2,
-  VolumeX,
   Pill,
   Syringe,
   Layers,
@@ -310,6 +306,36 @@ export function Body(props: Props) {
     () => window.matchMedia("(prefers-reduced-motion: reduce)"),
     [],
   ).matches;
+  // Keep the controls available while paused and during keyboard navigation.
+  // The timer only changes the chrome, never the animation clock.
+  useEffect(() => {
+    const stage = host.current?.parentElement;
+    if (!stage || !touring || !running || minimal || reduced) return;
+    let timer: number;
+    function wake(e?: Event) {
+      clearTimeout(timer);
+      stage?.classList.remove("idle");
+      if (e?.type === "keydown" || e?.type === "focusin") return;
+      timer = window.setTimeout(() => stage?.classList.add("idle"), 2800);
+    }
+    const events = [
+      "pointermove",
+      "pointerdown",
+      "pointerup",
+      "wheel",
+      "keydown",
+      "focusin",
+    ];
+    events.forEach((name) =>
+      window.addEventListener(name, wake, { passive: true }),
+    );
+    wake();
+    return () => {
+      clearTimeout(timer);
+      stage.classList.remove("idle");
+      events.forEach((name) => window.removeEventListener(name, wake));
+    };
+  }, [touring, running, minimal, reduced]);
   const hasMotion = !!focus;
   const animateOrgan = motion ?? !reduced;
   function switchTrack(i: number) {
@@ -602,7 +628,7 @@ export function Body(props: Props) {
               key={s}
               data-point={s}
               data-warning={warningOrgans.includes(s) || undefined}
-              title={warningOrgans.includes(s) ? "Risk area · " + s : undefined}
+              title={warningOrgans.includes(s) ? "Risk area, " + s : undefined}
               disabled={!!props.setup}
               onClick={() => props.select(s)}
             >
@@ -627,9 +653,9 @@ export function Body(props: Props) {
                 <>
                   <div className="eyebrow">
                     {pairRisk
-                      ? "Interaction · " + pairRisk.pair
+                      ? "Interaction, " + pairRisk.pair
                       : warning
-                        ? "Label warning · " + warning.condition.name
+                        ? "Label warning, " + warning.condition.name
                         : focusCaption
                           ? brand
                           : "Anatomy atlas"}
@@ -681,7 +707,7 @@ export function Body(props: Props) {
                   </div>
                   {estimate && (
                     <div className="referenceTime">
-                      Half-life {estimate.value} · {estimate.note}
+                      Half-life {estimate.value}, {estimate.note}
                     </div>
                   )}
                   {pair && (
@@ -846,10 +872,8 @@ export function Body(props: Props) {
             <div className="routeLegend">
               <Route size={14} />
               {peptide
-                ? peptide + " · guided journey"
-                : directory +
-                  " · " +
-                  (pair?.condition.name ?? "route overview")}
+                ? peptide + ", guided journey"
+                : directory + ", " + (pair?.condition.name ?? "route overview")}
             </div>
           )}
         </>
@@ -869,7 +893,7 @@ export function Body(props: Props) {
               >
                 {list.map((e, i) => (
                   <option key={i} value={i}>
-                    {i + 1}/{list.length} · {e.drug.name} ·{" "}
+                    {i + 1}/{list.length}, {e.drug.name},{" "}
                     {routeName(deliveryRoute(e.drug))}
                   </option>
                 ))}
@@ -890,7 +914,7 @@ export function Body(props: Props) {
                 <Clapperboard /> Cinematic
               </button>
               <button
-                title="First person (2) · Drag to look around"
+                title="First person (2), Drag to look around"
                 aria-pressed={camera === "first"}
                 onClick={() => setCamera("first")}
               >
@@ -904,40 +928,23 @@ export function Body(props: Props) {
                 <PersonStanding /> Whole body
               </button>
             </div>
-            {simple && (
-              <button
-                className="editTour"
-                aria-label="Edit journey"
-                onClick={() => {
-                  exit();
-                  props.editJourney();
-                }}
-              >
-                <SlidersHorizontal />
-                <span>Edit journey</span>
-              </button>
-            )}
-            <button
-              className="cinemaToggle"
-              aria-label={minimal ? "Show controls" : "Hide controls"}
-              title="Toggle controls (H)"
-              onClick={() => hideHud(!minimal)}
-            >
-              {minimal ? <Eye /> : <EyeOff />}
-            </button>
-            <button
-              aria-label={props.audio ? "Mute sound" : "Enable sound"}
-              onClick={props.toggleAudio}
-            >
-              {props.audio ? <Volume2 /> : <VolumeX />}
-            </button>
             <JourneySettings
+              edit={
+                simple
+                  ? () => {
+                      exit();
+                      props.editJourney();
+                    }
+                  : undefined
+              }
+              minimal={minimal}
+              toggleControls={() => hideHud(!minimal)}
               map={map}
               toggleMap={() => showMap(!map)}
               stage={shot.stage}
               speed={speed}
               audio={props.audio}
-              unmute={props.toggleAudio}
+              toggleAudio={props.toggleAudio}
               playing={running && !hidden}
             />
           </div>
@@ -1017,7 +1024,7 @@ export function Body(props: Props) {
                     ))}
                   </span>
                   <span>
-                    {current.units} {scenarioUnit(product)}s together · one
+                    {current.units} {scenarioUnit(product)}s together, one
                     representative pathway. Concentration and injury cannot be
                     predicted.
                   </span>
@@ -1074,8 +1081,7 @@ export function Body(props: Props) {
                       <summary>
                         {combination.partial
                           ? "Partially mapped"
-                          : "Component targets"}{" "}
-                        · {combination.names}
+                          : "Component targets"}, {combination.names}
                       </summary>
                       <div className="componentTargets">
                         {combination.componentSites.map((c) => (
@@ -1089,8 +1095,7 @@ export function Body(props: Props) {
                               }}
                             >
                               View {c.name} ↗
-                            </button>{" "}
-                            · {c.target}
+                            </button>, {c.target}
                             <br />
                             {c.site}
                           </div>
@@ -1113,7 +1118,7 @@ export function Body(props: Props) {
               )}
               {shot.stage.site && (
                 <span className="siteReadout">
-                  {shot.stage.site} ·{" "}
+                  {shot.stage.site},{" "}
                   {drug.category === "Investigational"
                     ? "Research view"
                     : "Subcutaneous"}
@@ -1133,7 +1138,7 @@ export function Body(props: Props) {
                     target="_blank"
                     rel="noreferrer"
                   >
-                    Half-life {estimate.value} · {estimate.note} ↗
+                    Half-life {estimate.value}, {estimate.note} ↗
                   </a>
                 )}
               {shot.stage.context && (
@@ -1182,8 +1187,7 @@ export function Body(props: Props) {
                         rel="noopener noreferrer"
                       >
                         {name} ↗
-                      </a>{" "}
-                      · {action}
+                      </a>, {action}
                     </p>
                   ))}
                   <p>
@@ -1204,7 +1208,7 @@ export function Body(props: Props) {
                     {evidence.shared
                       ? "Shared label"
                       : evidence.uncertain && scope !== "uncertain"
-                        ? "Product label · Mechanism uncertain"
+                        ? "Product label, Mechanism uncertain"
                         : "Product evidence"}
                   </summary>
                   {evidence.shared && (
@@ -1214,13 +1218,13 @@ export function Body(props: Props) {
                     </p>
                   )}
                   {evidence.excerpt && (
-                    <p>Product label · “{evidence.excerpt}”</p>
+                    <p>Product label, “{evidence.excerpt}”</p>
                   )}
                   {advanced && evidence.terms && (
-                    <p>FDA mechanism terms · {evidence.terms}</p>
+                    <p>FDA mechanism terms, {evidence.terms}</p>
                   )}
                   {advanced && evidence.sections && (
-                    <p>Label sections · {evidence.sections}</p>
+                    <p>Label sections, {evidence.sections}</p>
                   )}
                   {evidence.source && (
                     <a
@@ -1228,7 +1232,7 @@ export function Body(props: Props) {
                       target="_blank"
                       rel="noopener noreferrer"
                     >
-                      {evidence.shared ? "Shared label" : "Product label"} · v
+                      {evidence.shared ? "Shared label" : "Product label"} v
                       {evidence.version} ↗
                     </a>
                   )}
@@ -1240,8 +1244,8 @@ export function Body(props: Props) {
                     {body && scope === "multi-tissue"
                       ? "Distribution example"
                       : sourceKind}
-                    {diagram && !body ? " · Schematic" : ""}
-                    {target?.penile && !body ? " · Cross-section" : ""}
+                    {diagram && !body ? ", Schematic" : ""}
+                    {target?.penile && !body ? ", Cross-section" : ""}
                   </span>
                   <a
                     href={ref.source}
@@ -1265,11 +1269,9 @@ export function Body(props: Props) {
                 </div>
               )}
             </div>
-            <small>
-              {drug.category === "Investigational"
-                ? "Investigational · illustrative only"
-                : "Illustration · time and scale compressed"}
-            </small>
+            {drug.category === "Investigational" && (
+              <small>Investigational, for illustration only</small>
+            )}
           </div>
           <div className="transport">
             <button
@@ -1340,7 +1342,7 @@ export function Body(props: Props) {
             <div>
               Dose journey
               <small>
-                {stages.length} {stages.length === 1 ? "stage" : "stages"} ·{" "}
+                {stages.length} {stages.length === 1 ? "stage" : "stages"},{" "}
                 {duration(total)}
               </small>
             </div>

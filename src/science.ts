@@ -74,7 +74,7 @@ const drugs: Drug[] = [
   },
   {
     name: "Tirzepatide",
-    aliases: "Mounjaro · Zepbound",
+    aliases: "Mounjaro, Zepbound",
     category: peptide,
     half: 120,
     peak: 24,
@@ -106,7 +106,7 @@ const drugs: Drug[] = [
   },
   {
     name: "Acetaminophen",
-    aliases: "Paracetamol · Tylenol",
+    aliases: "Paracetamol, Tylenol",
     category: otc,
     half: 2.51,
     peak: 1.48,
@@ -122,7 +122,7 @@ const drugs: Drug[] = [
   },
   {
     name: "Ibuprofen",
-    aliases: "Advil · Motrin",
+    aliases: "Advil, Motrin",
     category: otc,
     half: 2,
     peak: 1.5,
@@ -239,7 +239,7 @@ const drugs: Drug[] = [
   },
   {
     name: "Omeprazole",
-    aliases: "Delayed release · Prilosec",
+    aliases: "Delayed release, Prilosec",
     category: otc,
     half: 0.75,
     peak: 1,
@@ -326,7 +326,7 @@ const drugs: Drug[] = [
   },
   {
     name: "Lisinopril",
-    aliases: "Zestril · Prinivil",
+    aliases: "Zestril, Prinivil",
     category: rx,
     half: 12,
     peak: 7,

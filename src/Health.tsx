@@ -177,7 +177,7 @@ function FindingCard({
       <h4>{condition.name}</h4>
       <p>{message}</p>
       {advanced && item.evidence && (
-        <div className="sourceContext">Label match · {item.evidence}</div>
+        <div className="sourceContext">Label match, {item.evidence}</div>
       )}
       <div className="findingLinks">
         {source && (
@@ -332,7 +332,7 @@ function HealthSheet({
             aria-pressed={!review}
             onClick={() => showReview(false)}
           >
-            Conditions · {draft.length}
+            Conditions, {draft.length}
           </button>
           <button
             type="button"
@@ -387,7 +387,7 @@ function HealthSheet({
                   if (!candidates.length && !compatible.length) return null;
                   return (
                     <label key={c.id}>
-                      {c.name} · Optional pathway
+                      {c.name}, optional pathway
                       <select
                         value=""
                         aria-label={"Medication for " + c.name}
@@ -432,18 +432,16 @@ function HealthSheet({
                               ? "Remove"
                               : e.diagnosis === c.id
                                 ? "Unlink"
-                                : "Link"}{" "}
-                            · {e.drug.name} · {routeName(deliveryRoute(e.drug))}{" "}
+                                : "Link"} {e.drug.name}, {routeName(deliveryRoute(e.drug))}{" "}
                             {e.drug.selection?.product[3]}
                           </option>
                         ))}
                         {candidates.map((d) => (
                           <option key={drugKey(d)} value={drugKey(d)}>
-                            Add · {d.name} · {routeName(deliveryRoute(d))} ·{" "}
+                            Add {d.name}, {routeName(deliveryRoute(d))},{" "}
                             {d.selection
-                              ? d.selection.product[1] + " · " + drugKey(d)
-                              : "Guided"}{" "}
-                            · {indication(d, c.id)?.role}
+                              ? d.selection.product[1] + ", " + drugKey(d)
+                              : "Guided"}, {indication(d, c.id)?.role}
                           </option>
                         ))}
                       </select>
@@ -451,7 +449,7 @@ function HealthSheet({
                         .filter((e) => e.diagnosis === c.id)
                         .map((e) => (
                           <small key={drugKey(e.drug)}>
-                            ✓ {e.drug.name} · {routeName(deliveryRoute(e.drug))}
+                            ✓ {e.drug.name}, {routeName(deliveryRoute(e.drug))}
                           </small>
                         ))}
                     </label>
@@ -542,7 +540,7 @@ function HealthSheet({
                     <summary>
                       {c.name}
                       <span>
-                        {[c.status, c.severity].filter(Boolean).join(" · ") ||
+                        {[c.status, c.severity].filter(Boolean).join(", ") ||
                           "Add details"}
                       </span>
                     </summary>
@@ -611,7 +609,7 @@ function HealthSheet({
                   <section className="finding" data-kind="warning" key={i}>
                     <span>
                       <TriangleAlert size={15} />
-                      Risk area · {r.organ}
+                      Risk area, {r.organ}
                     </span>
                     <h4>{r.pair}</h4>
                     <p>{r.note}</p>
@@ -668,12 +666,12 @@ function HealthSheet({
                     <div key={i} className="medFindings">
                       <h3>
                         {!drug.selection && drug.name === "Acetaminophen"
-                          ? "Tylenol · Acetaminophen"
+                          ? "Tylenol, Acetaminophen"
                           : drug.name}
                       </h3>
                       {drug.selection && (
                         <small>
-                          {drug.selection.product[2]} ·{" "}
+                          {drug.selection.product[2]},{" "}
                           {drug.selection.product[3]}
                         </small>
                       )}
@@ -768,7 +766,7 @@ export function ConditionButton({
   const pair = ctx.risks[ctx.index]?.[0];
   const title =
     pair && !active && variant !== "profile"
-      ? "Interaction · " + pair.organ
+      ? "Interaction, " + pair.organ
       : !selected.length
         ? "Add health conditions"
         : variant === "stage" && !active
@@ -811,8 +809,8 @@ export function ConditionButton({
                 : first
                   ? (totalWarnings > 1
                       ? totalWarnings + " label warnings"
-                      : first.headline) + " · Review medications"
-                  : "Optional · Check medications against your profile"}
+                      : first.headline) + ". Review medications"
+                  : "Check medications against your profile"}
             </small>
           )}
         </span>

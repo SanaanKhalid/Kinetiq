@@ -1,0 +1,792 @@
+/* Shared landing-page typography, open surfaces and hairlines. */
+:root {
+  --surface: var(--black);
+  --raised: var(--black);
+  --hover: #ff1f3d10;
+  --glass: #050506f7;
+  --gold: #ffbd49;
+}
+.top {
+  position: relative;
+  z-index: 5;
+}
+.app .top .brand {
+  font-weight: 270;
+  letter-spacing: 0.01em;
+}
+.settingUp .top {
+  padding-inline: var(--gutter);
+  border: 0;
+}
+.settingUp .top::after {
+  content: "";
+  position: absolute;
+  inset: auto var(--gutter) 0;
+  height: 1px;
+  background: var(--line);
+  pointer-events: none;
+}
+.settingUp .top .setupProgress {
+  left: 50%;
+  gap: clamp(16px, 3vw, 48px);
+  height: 100%;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  font-weight: 420;
+}
+.setupProgress li {
+  height: 100%;
+  position: relative;
+  color: var(--muted);
+}
+.setupProgress li[aria-current],
+.setupProgress button:hover {
+  color: var(--white);
+}
+.setupProgress button {
+  height: 100%;
+  letter-spacing: inherit;
+  text-transform: inherit;
+}
+.setupProgress li[aria-current]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--red);
+  box-shadow: 0 0 10px #ff1f3d99;
+}
+.app.settingUp .stage {
+  background: var(--black);
+}
+.settingUp .scene::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle, #ffffff32 0.8px, transparent 1px) center/24px 24px,
+    radial-gradient(ellipse closest-side at center, #18182088, transparent);
+  mask-image: radial-gradient(
+    ellipse closest-side at 50% 47%,
+    black 40%,
+    transparent 100%
+  );
+}
+.settingUp .previewHint {
+  background: none;
+  border: none;
+  bottom: 2.5%;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+.app .setupTitle h1,
+.app .narration h1,
+dialog header h2,
+.safetyStop h2 {
+  font-weight: 220;
+  letter-spacing: 0.012em;
+  line-height: 1.09;
+}
+.setupTitle p {
+  font-weight: 340;
+  line-height: 1.55;
+}
+.startChoices {
+  margin-top: clamp(28px, 5vh, 58px);
+  border-top: 1px solid var(--line);
+}
+.startChoices button {
+  justify-content: flex-start;
+  gap: clamp(14px, 1.6vw, 28px);
+  width: 100%;
+  font-size: clamp(19px, 1.65vw, 27px);
+  font-weight: 310;
+  letter-spacing: 0.012em;
+  min-height: clamp(74px, 10vh, 100px);
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+.startChoices svg {
+  width: 1.1em;
+  height: 1.1em;
+  stroke-width: 1.35;
+  color: var(--pulse);
+}
+.startChoices svg:last-child {
+  margin-left: auto;
+  color: var(--soft);
+  margin-right: 6px;
+  transition:
+    transform 0.25s,
+    color 0.25s;
+}
+.startChoices button:is(:hover, :focus-visible) {
+  border-color: var(--focus);
+  background: linear-gradient(90deg, transparent, #ff1f3d0d);
+}
+.startChoices button:is(:hover, :focus-visible) svg:last-child {
+  color: var(--pulse);
+  transform: translateX(5px);
+}
+.setupPane[data-step="start"] h1 {
+  font-size: clamp(45px, 4.85vw, 78px);
+}
+.setupPane[data-step="start"] h1::after {
+  content: ".";
+  color: var(--red);
+}
+@media (min-width: 761px) {
+  .app.settingUp {
+    --gutter: 7vw;
+  }
+  .setupPane[data-step="start"] {
+    width: min(37vw, 570px);
+    margin-left: calc(var(--gutter) + 2vw);
+    padding-bottom: 10vh;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .setupPane {
+    animation: setupArrival 0.45s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+  }
+  @keyframes setupArrival {
+    from {
+      transform: translateY(13px);
+      opacity: 0;
+    }
+  }
+}
+
+.app.overlay > .top {
+  visibility: hidden;
+}
+
+/* Setup, pickers and profile */
+.setupPane .setupSearch,
+.setupPane .numeric,
+.setupPane .race,
+.setupPane .segments,
+.setupPane .formPicker,
+.setupPane .oneForm,
+.setupPane .unitChoice input,
+.setupPane .planSelect,
+.app .setupResults button,
+.planner .roster button,
+.planner .routePills button,
+.byDiagnosis .pathTabs button,
+.diagnosisField select,
+.scenarioUnits input,
+.pairChoices select,
+.byDiagnosis input,
+.byDiagnosis select {
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  box-shadow: none;
+}
+.setupPane
+  :is(.setupSearch, .numeric, .race, .segments, .formPicker > button, .oneForm),
+.byDiagnosis input,
+.diagnosisField select {
+  padding-inline: 0;
+}
+.setupPane .setupSearch,
+.setupPane .numeric,
+.setupPane .race,
+.planner .unitChoice input,
+.diagnosisField select,
+.byDiagnosis input {
+  border-color: var(--strong-line);
+}
+.setupPane :is(.setupSearch, .numeric, .formPicker):focus-within,
+.app .setupPane .race:focus,
+.byDiagnosis input:focus,
+.diagnosisField select:focus {
+  border-color: var(--red);
+  box-shadow: none;
+}
+.setupPane .setupResults {
+  column-gap: clamp(16px, 2vw, 36px);
+  row-gap: 0;
+}
+.setupPane .setupResults button {
+  padding-inline: 0;
+}
+.setupResults button:hover b,
+.diagnosisList button:hover,
+.selectedDiagnosis span {
+  color: var(--pulse);
+}
+.setupPane .setupResults button:enabled:hover,
+.app .byDiagnosis button:enabled:hover {
+  border-color: var(--focus);
+  background: transparent;
+}
+.app .setupPane .segments button,
+.app .setupPane .segments {
+  gap: 0;
+  padding-block: 0;
+  box-shadow: none;
+  background: none;
+}
+.app .setupPane .segments button {
+  color: var(--muted);
+  border-bottom: 1px solid transparent;
+}
+.app .setupPane .segments button[aria-pressed="true"],
+.planner .roster button[aria-pressed="true"],
+.planner .routePills button[aria-pressed="true"],
+.app .pathTabs [aria-pressed="true"] {
+  color: var(--white);
+  border-bottom-color: var(--red);
+  background: none;
+  box-shadow: 0 1px var(--red);
+}
+.setupPane .roster button {
+  padding-inline: 2px 12px;
+}
+.setupPane .roster button span,
+.setupPane .roster button[aria-pressed="true"] span {
+  background: none;
+  color: var(--muted);
+  padding: 0;
+  min-width: 0;
+  width: auto;
+}
+.setupPane .roster button[aria-pressed="true"] span,
+.routePills button[aria-pressed="true"] svg {
+  color: var(--pulse);
+}
+.setupDetails {
+  margin-top: var(--space);
+  border-block: 1px solid var(--line);
+}
+.setupDetails summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  list-style: none;
+  font-weight: 400;
+  font-size: 14px;
+  min-height: 49px;
+  padding-block: 7px;
+}
+.setupDetails summary::-webkit-details-marker,
+.byDiagnosis summary::-webkit-details-marker {
+  display: none;
+}
+.setupDetails summary svg {
+  margin-left: auto;
+  flex: none;
+  color: var(--muted);
+}
+.setupDetails[open] summary svg {
+  transform: rotate(180deg);
+}
+.setupDetails summary small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.setupDetails[open] {
+  padding-bottom: 15px;
+}
+.setupDetails .diagnosisField {
+  margin-block: 3px 12px;
+}
+.setupDetails .raceField {
+  margin-top: 8px;
+}
+.setupDetails .raceField label {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+.setupPane .setupDetails .conditionButton {
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  padding: 14px 0;
+  box-shadow: none;
+}
+.raceEntry {
+  position: relative;
+}
+.app .raceEntry input {
+  margin: 0;
+  padding-right: 42px;
+}
+.raceEntry button {
+  position: absolute;
+  right: 0;
+  inset-block: 0;
+  width: 40px;
+}
+.raceEntry [aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.raceChoices {
+  max-height: 180px;
+  overflow: auto;
+  background: var(--black);
+}
+.raceChoices button {
+  width: 100%;
+  justify-content: flex-start;
+  min-height: 42px;
+  text-align: left;
+  font-size: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.raceChoices button:is(:hover, [aria-pressed="true"]) {
+  color: var(--pulse);
+}
+.measureGrid .numeric {
+  position: relative;
+  margin-bottom: 21px;
+}
+.setupPane .numeric .rangeHint {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.app .byDiagnosis[open] {
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+.byDiagnosis .setupSearch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-inline: 0;
+  border-bottom: 1px solid var(--strong-line);
+}
+.byDiagnosis .setupSearch input {
+  margin: 0;
+  border: none;
+  color: var(--white);
+  height: 46px;
+  font-size: 16px;
+}
+.byDiagnosis .setupSearch input:focus {
+  outline: none;
+}
+.byDiagnosis .setupSearch:focus-within {
+  border-color: var(--red);
+}
+.diagnosisList {
+  max-height: clamp(230px, 43dvh, 480px);
+  overflow: auto;
+  scrollbar-width: thin;
+  scroll-padding-block: 4px;
+}
+.diagnosisList button {
+  font-size: 15px;
+  font-weight: 350;
+  min-height: 49px;
+  padding-right: 5px;
+}
+.byDiagnosis .selectedDiagnosis {
+  margin-top: 16px;
+  gap: 12px;
+}
+.selectedDiagnosis b {
+  font-weight: 380;
+  font-size: 18px;
+}
+.byDiagnosis .diagnosisList svg {
+  color: var(--muted);
+}
+.byDiagnosis .linkedDrugs button {
+  background: transparent;
+}
+.setupPane .setupStart {
+  background: linear-gradient(
+      100deg,
+      rgba(255, 31, 61, 0.3),
+      rgba(255, 31, 61, 0.12) 35%,
+      rgba(255, 255, 255, 0.02) 55%
+    )
+    100% 0/250% 100%;
+  border: 1px solid #ffffff32;
+  color: var(--white);
+  gap: 22px;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  font-size: 13px;
+  font-weight: 400;
+  transition:
+    border-color 0.5s,
+    background-position 0.7s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+.setupPane .setupStart:enabled:is(:hover, :focus-visible) {
+  background-color: transparent;
+  border-color: #ff1f3d91;
+  background-position: 0 0;
+}
+.setupStart svg {
+  transition: transform 0.25s;
+}
+.setupStart:enabled:hover svg {
+  transform: translateX(4px);
+}
+
+.healthSheet :is(.healthSearch, select, textarea) {
+  border: 0;
+  border-bottom: 1px solid var(--strong-line);
+  box-shadow: none;
+}
+.healthSheet :is(.healthSearch, select, textarea):focus-within {
+  border-color: var(--red);
+}
+.healthSheet header h2 {
+  font-weight: 280;
+  letter-spacing: 0.02em;
+}
+.healthSheet .conditionList button:hover {
+  background: var(--hover);
+}
+/* Flat black menus, including the browser's customizable select picker. */
+:is(.app, .healthSheet)
+  :is(
+    dialog,
+    .settingsPanel,
+    .formOptions,
+    .formPicker,
+    .oneForm,
+    .medCard,
+    select,
+    option,
+    optgroup
+  ) {
+  background-color: var(--black);
+  color: var(--white);
+}
+:is(.app, .healthSheet) select option:checked {
+  color: var(--pulse);
+}
+@supports (appearance: base-select) {
+  :is(.app, .healthSheet) select,
+  :is(.app, .healthSheet) select::picker(select) {
+    appearance: base-select;
+  }
+  :is(.app, .healthSheet) select {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  :is(.app, .healthSheet) select::picker-icon {
+    margin-left: auto;
+    color: var(--muted);
+    font-size: 11px;
+  }
+  :is(.app, .healthSheet) select::picker(select) {
+    background: var(--black);
+    color: var(--white);
+    border: 1px solid var(--line);
+    max-height: min(50dvh, 420px);
+    max-width: calc(100vw - 24px);
+    padding: 6px 12px;
+    box-shadow: 0 12px 36px #000c;
+    scrollbar-width: thin;
+  }
+  :is(.app, .healthSheet) select option {
+    font-size: 14px;
+    padding: 11px 5px;
+    border-bottom: 1px solid var(--line);
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  :is(.app, .healthSheet) select option:is(:hover, :focus) {
+    background: var(--wash);
+  }
+  :is(.app, .healthSheet) select option:disabled {
+    color: var(--muted);
+  }
+  :is(.app, .healthSheet) :is(.select, .planSelect) select::picker-icon {
+    display: none;
+  }
+}
+.settingsMenu {
+  position: relative;
+  flex: none;
+}
+.app .settingsMenu > button,
+.app .cineBar > button {
+  padding-inline: 0;
+  border: 0;
+  box-shadow: none;
+  background: none;
+  backdrop-filter: none;
+  color: var(--white);
+}
+.settingsMenu > button[aria-expanded="true"] svg {
+  color: var(--pulse);
+}
+.settingsPanel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 220px;
+  padding: 4px 16px;
+  max-height: calc(100dvh - 100px);
+  overflow: auto;
+  border: 1px solid var(--line);
+  box-shadow: 0 12px 38px #000a;
+  z-index: 6;
+}
+.app .settingsPanel button {
+  justify-content: flex-start;
+  gap: 12px;
+  height: 46px;
+  font-size: 14px;
+  color: var(--soft);
+  width: 100%;
+  padding: 0;
+  white-space: nowrap;
+  background: none;
+  border: none;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.app .settingsPanel button + button {
+  border-top: 1px solid var(--line);
+}
+.app .settingsPanel button:is(:hover, :focus-visible) {
+  color: var(--white);
+}
+.app .settingsPanel button:hover svg:first-child {
+  color: var(--pulse);
+}
+.settingsPanel button svg {
+  width: 17px;
+  height: 17px;
+}
+.settingsPanel :is(i, svg:nth-child(2)) {
+  margin-left: auto;
+  color: var(--pulse);
+}
+.settingsPanel i {
+  display: flex;
+  align-items: center;
+  width: 31px;
+  height: 18px;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px var(--strong-line);
+}
+.settingsPanel i::after {
+  content: "";
+  width: 12px;
+  height: 12px;
+  margin: 3px;
+  background: var(--white);
+  border-radius: 50%;
+  transition: transform 0.2s;
+}
+.settingsPanel [aria-checked="true"] i {
+  background: var(--red);
+}
+.settingsPanel [aria-checked="true"] i::after {
+  transform: translateX(13px);
+}
+
+/* Advanced workspace */
+.app.advanced .medCard {
+  padding-inline: 0;
+  background: none;
+  box-shadow: none;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+.app.advanced .medCard:is(.current, :hover) {
+  border-color: var(--card-tint);
+}
+.app.advanced .leftPanel :is(.conditionButton, .add),
+.app.advanced
+  :is(aside, dialog, footer)
+  :is(.search, .race, select, .formPicker, .oneForm) {
+  border: none;
+  border-bottom: 1px solid var(--strong-line);
+  box-shadow: none;
+  background: none;
+}
+.app.advanced .leftPanel .conditionButton,
+.app.advanced :is(aside, dialog) :is(.search, .oneForm, .formPicker > button) {
+  padding-inline: 0;
+}
+.app.advanced
+  :is(aside, dialog)
+  :is(.search, .race, select, .formPicker):focus-within {
+  border-color: var(--red);
+}
+.app .modal header h2 {
+  font-weight: 280;
+  letter-spacing: 0.02em;
+}
+
+/* Journey chrome */
+.stage :is(.journeyViews, .modebar) {
+  padding: 0;
+  border: 0;
+  background: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+.stage :is(.journeyViews, .modebar) button {
+  border-bottom: 1px solid var(--line);
+  letter-spacing: 0.025em;
+}
+.stage :is(.journeyViews, .modebar) button[aria-pressed="true"] {
+  background: none;
+  border-bottom-color: var(--red);
+  box-shadow: 0 1px var(--red);
+}
+.stage .journeyMap,
+.stage .journeyTools {
+  background: #050506aa;
+  box-shadow: none;
+  border-color: var(--line);
+}
+.advanced .timeline input,
+.transport input {
+  --red: var(--gold);
+  accent-color: var(--gold);
+}
+.app.advanced .playback .play,
+.app .transport .cinePlay {
+  box-shadow: none;
+  border: 1px solid var(--gold);
+  color: var(--gold);
+  background: none;
+}
+.app.advanced .playback .play:hover,
+.app .transport .cinePlay:hover {
+  background: #ffbd4918;
+}
+.stage .transport select {
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+}
+.stage .trackPicker {
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .touring :is(.cineBar, .journeyMap, .journeyDock, .transport, .journeyTools) {
+    transition: opacity 0.2s;
+  }
+  .touring.idle:not(:has(.settingsPanel))
+    :is(.cineBar, .journeyMap, .journeyDock, .transport, .journeyTools) {
+    opacity: 0.12;
+    transition-duration: 0.65s;
+  }
+}
+@media (min-width: 761px) and (max-width: 1000px) {
+  .settingUp .top {
+    padding-inline: 3.5vw;
+  }
+  .settingUp .top .setupProgress {
+    font-size: 10px;
+    gap: 20px;
+    letter-spacing: 0.12em;
+  }
+  .settingUp .top .brand {
+    font-size: 21px;
+  }
+  .setupPane[data-step="start"] {
+    width: 42vw;
+    margin-left: 5vw;
+  }
+}
+@media (max-width: 760px) {
+  .settingUp .top {
+    padding-inline: var(--edge);
+  }
+  .settingUp .top::after {
+    inset-inline: var(--edge);
+  }
+  .settingUp .top .setupProgress {
+    height: 43px;
+    gap: clamp(18px, 6vw, 36px);
+    font-size: 10px;
+    letter-spacing: 0.14em;
+  }
+  .settingUp .stage:has([data-step="start"]) {
+    --hero: clamp(200px, 39dvh, 330px);
+  }
+  .setupPane[data-step="start"] h1 {
+    font-size: clamp(38px, 10vw, 48px);
+  }
+  .startChoices {
+    margin-top: clamp(14px, 3vh, 30px);
+  }
+  .startChoices button {
+    min-height: 76px;
+    font-size: 20px;
+  }
+  .setupPane .setupDetails summary {
+    min-height: 47px;
+  }
+  .settingUp .setupResults {
+    column-gap: 14px;
+  }
+  .app .setupPane .numeric {
+    padding-inline: 0;
+  }
+  .setupDetails select,
+  .byDiagnosis input {
+    font-size: 16px;
+  }
+}
+@media (max-width: 450px) {
+  .top .rightActions {
+    gap: 12px;
+  }
+  .top .settingsMenu > button {
+    font-size: 12px;
+    gap: 5px;
+  }
+  .rightActions .settingsPanel {
+    position: fixed;
+    top: 50px;
+    right: var(--edge);
+  }
+  .setupPane .setupStart {
+    font-size: 12px;
+  }
+}
+@media (max-width: 360px) {
+  .settingUp .top .setupProgress {
+    font-size: 9px;
+  }
+  .app .top .brand {
+    font-size: 17px;
+  }
+  .advanced .top .rightActions {
+    gap: 8px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app .setupPane,
+  .app .setupPane *,
+  .app .narration > div,
+  .app .stage.touring * {
+    animation: none;
+    transition: none;
+  }
+}

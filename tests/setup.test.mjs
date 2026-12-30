@@ -26,7 +26,7 @@ test("The ten starting choices all launch guided journeys, including oral and in
 test("Search includes brands, ingredients and examples outside the featured ten", () => {
   for (const drug of drugs) {
     assert.ok(findExamples(drug.name).includes(drug));
-    assert.ok(findExamples(drug.aliases.split(" · ")[0]).includes(drug));
+    assert.ok(findExamples(drug.aliases.split(", ")[0]).includes(drug));
   }
   assert.equal(findExamples(" zEpBouNd ")[0].name, "Tirzepatide");
   assert.deepEqual(findExamples("xyzunknown"), []);

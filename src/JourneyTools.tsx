@@ -1,5 +1,14 @@
 import { useEffect, useRef, useState } from "react";
-import { Settings, Map, AudioLines, Vibrate, Check } from "lucide-react";
+import { SettingsMenu, SoundSwitch } from "./SettingsMenu";
+import {
+  SlidersHorizontal,
+  Eye,
+  EyeOff,
+  Map,
+  AudioLines,
+  Vibrate,
+  Check,
+} from "lucide-react";
 import type { BodyCue } from "./scene/bodyJourney";
 import type { Stage } from "./journey";
 import { mapPoint } from "./scene/routes";
@@ -66,7 +75,10 @@ type SettingsProps = {
   map: boolean;
   toggleMap: () => void;
   audio: boolean;
-  unmute: () => void;
+  toggleAudio: () => void;
+  edit?: () => void;
+  minimal: boolean;
+  toggleControls: () => void;
   playing: boolean;
   stage: Stage;
   speed: number;
@@ -75,39 +87,18 @@ export function JourneySettings({
   map,
   toggleMap,
   audio,
-  unmute,
+  toggleAudio,
+  edit,
+  minimal,
+  toggleControls,
   playing,
   stage,
   speed,
 }: SettingsProps) {
-  const [open, setOpen] = useState(false);
   const [haptics, vibrate] = useState(false);
   const [narrator, narrate] = useState(false);
   const voice = useLocalVoice();
-  const root = useRef<HTMLDivElement>(null);
-  const toggle = useRef<HTMLButtonElement>(null);
   const lastBeat = useRef<Stage>(undefined);
-  useEffect(() => {
-    if (!open) return;
-    const outside = (e: Event) => {
-      if (!root.current?.contains(e.target as Node)) setOpen(false);
-    };
-    const close = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.stopPropagation();
-        setOpen(false);
-        toggle.current?.focus();
-      }
-    };
-    window.addEventListener("keydown", close, true);
-    document.addEventListener("pointerdown", outside);
-    document.addEventListener("focusin", outside);
-    return () => {
-      window.removeEventListener("keydown", close, true);
-      document.removeEventListener("pointerdown", outside);
-      document.removeEventListener("focusin", outside);
-    };
-  }, [open]);
   useEffect(() => {
     if (playing && haptics && lastBeat.current !== stage) {
       lastBeat.current = stage;
@@ -147,22 +138,31 @@ export function JourneySettings({
     };
   }, [audio, voice, stage, narrator, playing]);
   return (
-    <div ref={root} className="journeySettings">
-      <button
-        ref={toggle}
-        aria-label="Journey settings"
-        title="Journey settings"
-        aria-expanded={open}
-        onClick={() => setOpen(!open)}
-      >
-        <Settings />
-      </button>
-      {open && (
-        <div
-          className="journeyOptions"
-          role="group"
-          aria-label="Journey settings"
-        >
+    <SettingsMenu>
+      {(dismiss) => (
+        <>
+          {edit && (
+            <button
+              onClick={() => {
+                dismiss();
+                edit();
+              }}
+            >
+              <SlidersHorizontal />
+              Edit journey
+            </button>
+          )}
+          <button
+            onClick={() => {
+              dismiss();
+              toggleControls();
+            }}
+            title="Toggle controls (H)"
+          >
+            {minimal ? <Eye /> : <EyeOff />}
+            {minimal ? "Show controls" : "Hide controls"}
+          </button>
+          <SoundSwitch audio={audio} toggle={toggleAudio} />
           <button aria-pressed={map} onClick={toggleMap}>
             <Map /> Body map {map && <Check />}
           </button>
@@ -170,7 +170,7 @@ export function JourneySettings({
             <button
               aria-pressed={narrator && audio}
               onClick={() => {
-                if (!audio) unmute();
+                if (!audio) toggleAudio();
                 narrate(!audio || !narrator);
               }}
             >
@@ -182,8 +182,8 @@ export function JourneySettings({
               <Vibrate /> Haptics {haptics && <Check />}
             </button>
           )}
-        </div>
+        </>
       )}
-    </div>
+    </SettingsMenu>
   );
 }

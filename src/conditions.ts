@@ -330,11 +330,11 @@ export function reviewCondition(
     const [setId, version] = data.sources[source];
     if (known) {
       known.evidence =
-        data.sections[section] + " · “" + term + "” · v" + version;
+        data.sections[section] + ", “" + term + "” v" + version;
       if (drug.selection && known.source !== label(setId))
         known.productLabel = {
           source: label(setId),
-          citation: "Product label · v" + version,
+          citation: "Product label v" + version,
         };
       return known;
     }
@@ -349,7 +349,7 @@ export function reviewCondition(
         term +
         "”. Check the full context. A mention alone does not establish a risk or a contraindication.",
       citation:
-        (drug.selection ? "Product" : "Example") + " label · v" + version,
+        (drug.selection ? "Product" : "Example") + " label v" + version,
       source: label(setId),
     };
   }

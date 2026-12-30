@@ -34,7 +34,7 @@ export function findExamples(text: string) {
 export function exampleName(drug: Drug) {
   if (drug.selection) return [drug.name, drug.selection.route];
   if (drug.name === "Acetaminophen") return ["Tylenol", drug.name];
-  const alias = drug.aliases.split(" · ");
+  const alias = drug.aliases.split(", ");
   return [drug.name, drug.name === "Omeprazole" ? alias[1] : alias[0]];
 }
 

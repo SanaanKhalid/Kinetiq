@@ -1,6 +1,3 @@
-.setupProgress li + li:before {
-  width: clamp(24px, 3vw, 55px);
-}
 .exampleTabs,
 .routePills,
 .roster,
@@ -294,16 +291,13 @@
 .cineBar {
   gap: 12px;
 }
-.cineBar .cinemaToggle {
-  padding: 0 11px;
-}
 .app .stage.cinema {
   --dock: 0px;
 }
 .cinema .journeyDock,
 .cinema .transport,
 .cinema .narration,
-.cinema .cineBar > :not(.cinemaToggle),
+.cinema .cineBar > :not(.settingsMenu),
 .cinema:after {
   display: none;
 }
@@ -320,9 +314,6 @@
     left: 45%;
     gap: 7px;
     font-size: 12px;
-  }
-  .setupProgress li + li:before {
-    width: 12px;
   }
   .planning .routePills button {
     font-size: 13px;
@@ -363,16 +354,8 @@
     gap: 8px;
     font-size: 11.5px;
   }
-  .setupProgress li + li:before {
-    width: 5vw;
-    margin-right: 0;
-  }
   .setupProgress li {
     gap: 6px;
-  }
-  .setupProgress span {
-    width: 20px;
-    height: 20px;
   }
   .planning h1 {
     font-size: clamp(29px, 7vw, 39px);
@@ -427,9 +410,6 @@
   .cineBar {
     gap: 6px;
   }
-  .cineBar .editTour span {
-    display: none;
-  }
   .stage .cineBar button {
     height: 37px;
     padding-inline: 9px;
@@ -463,9 +443,6 @@
   .cineBar strong {
     font-size: 13px;
   }
-  .setupProgress li + li:before {
-    width: 3vw;
-  }
   .routePills.regions button {
     padding-inline: 6px;
   }
@@ -475,7 +452,6 @@
     gap: 5px;
     font-size: 11px;
   }
-  .setupProgress li + li:before,
   .regions button svg {
     display: none;
   }

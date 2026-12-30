@@ -23,7 +23,7 @@
 .conditionButton:hover,
 .stage button.conditionButton:hover {
   color: var(--white);
-  background: color-mix(in srgb, var(--tint), white 8%);
+  background: color-mix(in srgb, var(--tint), var(--red) 8%);
 }
 .conditionButton > span {
   min-width: 0;
@@ -85,11 +85,6 @@
   margin: 0;
   font-size: 11px;
   white-space: nowrap;
-}
-.narration .conditionButton small::before,
-.health-compact small::before {
-  content: "· ";
-  color: var(--accent);
 }
 .stageWarning {
   display: block;

@@ -171,7 +171,7 @@ const examples: Record<string, Action> = {
     diagram: "lining",
     ...action(
       "Histamine H1 receptors",
-      "Nasal lining · allergy example",
+      "Nasal lining, allergy example",
       "Blocks histamine signals involved in itching, sneezing and a runny nose.",
     ),
   },
@@ -187,7 +187,7 @@ const examples: Record<string, Action> = {
     "Disrupts production of a building block of fungal cell membranes.",
   ),
   "Calcium carbonate": action(
-    "Acid neutralization · antacid use",
+    "Acid neutralization, antacid use",
     "Stomach contents",
     "In an antacid formulation, calcium carbonate reacts with stomach acid.",
     "Stomach",
@@ -259,7 +259,7 @@ function specific(d: Drug): Action | undefined {
     return {
       ...action(
         "PDE5 enzyme",
-        "Penis · erectile tissue (corpora cavernosa)",
+        "Penis, erectile tissue (corpora cavernosa)",
         "Sildenafil circulates throughout the body. During sexual stimulation, it slows cGMP breakdown here, relaxing smooth muscle and increasing blood flow.",
       ),
       penile: true,
@@ -543,7 +543,7 @@ export function activeDrug(d: Drug, lib?: LibraryData) {
   const row = shared ? undefined : linked;
   const paths = code && row ? (data?.paths?.[code] ?? []) : [];
   const ref = row
-    ? { source: label(row[0]), citation: "DailyMed · v" + row[1] }
+    ? { source: label(row[0]), citation: "DailyMed v" + row[1] }
     : undefined;
   const classes =
     code && lib && !shared
@@ -578,7 +578,7 @@ export function activeDrug(d: Drug, lib?: LibraryData) {
           ? {
               ...action(
                 "PDE5 enzyme",
-                "Penis · erectile tissue (erectile dysfunction example)",
+                "Penis, erectile tissue (erectile dysfunction example)",
                 "During sexual stimulation, slowing cGMP breakdown helps smooth muscle relax and increases blood flow. Other uses involve different tissues.",
               ),
               penile: true,
@@ -686,7 +686,7 @@ export function activeDrug(d: Drug, lib?: LibraryData) {
           ? "Some sites unconfirmed"
           : "No verified site mapped",
       effect: excerpt
-        ? (purpose === excerpt ? "Label purpose · " : "") + "“" + excerpt + "”"
+        ? (purpose === excerpt ? "Label purpose, " : "") + "“" + excerpt + "”"
         : effects.length
           ? "Indexed effects include " +
             effects.join(", ") +
@@ -720,7 +720,7 @@ export function activeDrug(d: Drug, lib?: LibraryData) {
   }
   for (const item of [target, ...components])
     if (item.target === "Factor Xa") item.diagram = "plasma";
-  const terms = [...new Set(classes.flatMap((c) => c[4]))].join(" · ");
+  const terms = [...new Set(classes.flatMap((c) => c[4]))].join(", ");
   const sections = row
     ? sectionNames.filter((_, i) => row[2] & (1 << i)).join(", ")
     : "";

@@ -65,41 +65,6 @@ nav .selected {
 .rightActions .reset {
   border-color: var(--line);
 }
-.rightActions .advancedToggle {
-  gap: 0;
-  color: var(--white);
-  font-size: 13px;
-  white-space: pre;
-  border-right: 1px solid var(--line);
-  padding-right: 24px;
-  height: 26px;
-}
-.advancedToggle i {
-  margin-left: 12px;
-  display: flex;
-  align-items: center;
-  width: 36px;
-  height: 21px;
-  background: var(--hover);
-  border-radius: 12px;
-  box-shadow: inset 0 0 0 1px var(--line);
-}
-.advancedToggle i:after {
-  content: "";
-  border-radius: 50%;
-  width: 15px;
-  height: 15px;
-  margin: 3px;
-  background: var(--white);
-  transition: transform 0.18s;
-}
-.advancedToggle[aria-checked="true"] i {
-  background: var(--red);
-}
-.advancedToggle[aria-checked="true"] i:after {
-  background: var(--white);
-  transform: translateX(15px);
-}
 dialog {
   color: var(--white);
 }
@@ -738,9 +703,6 @@ body:has(.overlay) {
   .rightActions {
     gap: 15px;
   }
-  .rightActions .advancedToggle {
-    padding-right: 14px;
-  }
   .intro {
     left: 4.5vw;
   }
@@ -777,10 +739,6 @@ body:has(.overlay) {
   .rightActions {
     gap: 12px;
   }
-  .rightActions .advancedToggle {
-    font-size: 12px;
-  }
-  .rightActions .advancedToggle span,
   .dockTitle {
     display: none;
   }
@@ -834,10 +792,6 @@ body:has(.overlay) {
     gap: 6px;
     font-size: 12px;
   }
-  .rightActions .advancedToggle {
-    border: 0;
-    padding: 0;
-  }
   .rightActions {
     gap: 14px;
   }
@@ -849,18 +803,6 @@ body:has(.overlay) {
     font-size: 21px;
     gap: 6px;
     margin-right: 0;
-  }
-  .advancedToggle i {
-    width: 32px;
-    height: 19px;
-    margin-left: 7px;
-  }
-  .advancedToggle i:after {
-    width: 13px;
-    height: 13px;
-  }
-  .advancedToggle[aria-checked="true"] i:after {
-    transform: translateX(13px);
   }
   .simple .stage {
     --mid: 50%;
@@ -1288,7 +1230,7 @@ body:has(.overlay) {
   width: min(328px, 100vw - 16px);
   padding: 12px;
   border: 1px solid var(--strong-line);
-  background: linear-gradient(145deg, #141416fa, #09090bf7 55%);
+  background: var(--black);
   -webkit-backdrop-filter: blur(20px);
   backdrop-filter: blur(20px);
   box-shadow:

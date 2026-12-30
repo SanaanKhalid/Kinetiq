@@ -21,6 +21,8 @@ import {
   variants,
   type Region,
 } from "./delivery";
+import { conditions } from "./conditions";
+import { indication } from "./indications";
 import { journey } from "./journey";
 import { exampleName } from "./setup";
 import type { Drug, Entry } from "./science";
@@ -62,6 +64,7 @@ export function JourneyPlan({
     () => journey(drug, library, site, { diagnosis: item.diagnosis }),
     [drug, library, site, item.diagnosis],
   );
+  const condition = conditions.find((c) => c.id === item.diagnosis);
   const isResearch = drug.category === "Investigational";
   const [stopped, stop] = useState(false);
   const used = (d: Drug) =>
@@ -144,7 +147,7 @@ export function JourneyPlan({
             <span>{i + 1}</span>
             {exampleName(d)[0]}
             {list.some((other, j) => i !== j && other.drug.name === d.name) &&
-              " · " + routeName(deliveryRoute(d))}
+              ", " + routeName(deliveryRoute(d))}
             {counts[drugKey(d)] && counts[drugKey(d)] !== "1" && (
               <em>×{counts[drugKey(d)]}</em>
             )}
@@ -175,14 +178,11 @@ export function JourneyPlan({
           Route{" "}
           {commonRoute(drug) === route && options.length > 1 && (
             <span title="Most common mapped form in the 2024 US prescription survey">
-              US survey · most common
+              Most common
             </span>
           )}
         </h2>
-        <small>
-          {chapters.length} {chapters.length === 1 ? "scene" : "scenes"} ·{" "}
-          {chapters.reduce((n, s) => n + s.seconds, 0)} sec
-        </small>
+        <small>About {chapters.reduce((n, s) => n + s.seconds, 0)} sec</small>
       </div>
       {options.length <= 4 ? (
         <div className="routePills">
@@ -229,43 +229,53 @@ export function JourneyPlan({
         change={change}
       />
       <HalfLife drug={drug} />
-      <DiagnosisField entry={item} advanced={false} change={plan.pair} />
-      {site && (
-        <>
-          <div className="setupLine">
-            <h2>{isResearch ? "Research view" : "Injection region"}</h2>
-            <small>Camera location</small>
+      <details className="setupDetails">
+        <summary>
+          Options
+          {condition && (
+            <small>
+              {condition.name}
+              {!indication(drug, condition.id) && ", background only"}
+            </small>
+          )}
+          <ChevronDown size={17} />
+        </summary>
+        <DiagnosisField entry={item} advanced={false} change={plan.pair} />
+        {site && (
+          <>
+            <div className="setupLine">
+              <h2>{isResearch ? "Research view" : "Injection region"}</h2>
+              <small>Camera location</small>
+            </div>
+            <div className="routePills regions">
+              {regions.map((r) => (
+                <button
+                  key={r}
+                  aria-pressed={r === site}
+                  onClick={() => plan.locate(r)}
+                >
+                  <MapPin size={15} />
+                  {r}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+        {route === "Oral Pill" && (
+          <div className="unitChoice">
+            <label htmlFor="units">How many pills</label>
+            <input
+              type="number"
+              id="units"
+              min={1}
+              step={1}
+              inputMode="numeric"
+              value={counts[key] ?? "1"}
+              onChange={(e) => setCounts({ ...counts, [key]: e.target.value })}
+            />
           </div>
-          <div className="routePills regions">
-            {regions.map((r) => (
-              <button
-                key={r}
-                aria-pressed={r === site}
-                onClick={() => plan.locate(r)}
-              >
-                <MapPin size={15} />
-                {r}
-              </button>
-            ))}
-          </div>
-        </>
-      )}
-      {route === "Oral Pill" && (
-        <div className="unitChoice">
-          <label htmlFor="units">
-            Units in scenario<small>One unit per journey</small>
-          </label>
-          <input
-            type="number"
-            id="units"
-            min={1}
-            step={1}
-            inputMode="numeric"
-            value={counts[key] ?? "1"}
-            onChange={(e) => setCounts({ ...counts, [key]: e.target.value })}
-          />
-        </div>
-      )}
+        )}
+      </details>
       <p className={"setupNote" + (outside || isResearch ? " caution" : "")}>
         {outside || isResearch ? (
           <TriangleAlert size={17} />
@@ -277,20 +287,19 @@ export function JourneyPlan({
           : outside
             ? "This scenario is outside the model. Review it before continuing."
             : isResearch
-              ? "Retatrutide is investigational. This hypothetical scene shows no dose or injection technique."
+              ? "Retatrutide is investigational. No dosing or technique is shown."
               : site
-                ? "The region sets the opening shot. The simulation does not predict differences in absorption by site."
+                ? "The region only changes the camera view."
                 : route === "Injectable"
-                  ? "The journey follows the selected formulation. The injection site is shown only where supported."
-                  : "Explore forms with the same ingredients. Products and strengths may differ. The simulation is for education only."}
+                  ? "Injection sites appear only where supported."
+                  : "For education only. Products and strengths may vary."}
       </p>
       <button
         className="setupStart"
         disabled={invalid}
         onClick={outside ? () => stop(true) : plan.next}
       >
-        {outside ? "Review scenario" : "Continue to profile"}{" "}
-        <ArrowRight size={17} />
+        {outside ? "Review scenario" : "Continue"} <ArrowRight size={17} />
       </button>
     </div>
   );
