@@ -1,0 +1,139 @@
+Kinetiq | Simulator setup and playback | AWS Amplify Gen 3
+2026-12-30T04:51:20Z
+Original Toolkit installation check in amplify-2026-12-27-efd845f.txt. Used the installed AWS Amplify skill for this release.
+Read SKILL.md and references/core-app.md, core-git.md and deployment-deploy.md. Matched amplify.jsonc, checked access and built the code locally for the existing production branch.
+$ grep name/version SKILL.md
+name: aws-amplify
+version: 3
+$ cat amplify.jsonc
+{
+  "name": "kinetiq",
+  "env": {
+    "production": {},
+    "preview": {}
+  },
+  "routes": {
+    "/landing": { "to": "/", "status": 301 },
+    "/landing/": { "to": "/", "status": 301 },
+    "/simulator": { "to": "/simulator.html" },
+    "/simulator/": { "to": "/simulator", "status": 301 }
+  },
+  "deploy": {
+    "install": "npm ci",
+    "build": "npm run build",
+    "output_directory": "dist"
+  }
+}
+$ aws --version
+aws-cli/2.31.28 Python/3.13.9 Darwin/25.6.0 source/arm64
+$ aws amplifygen3 app list (filtered)
+aws: [ERROR]: argument command: Found invalid choice 'amplifygen3'
+AWS connector ListApps check required reauthentication.
+$ git rev-parse HEAD
+0fef9e2436e494fbefba80bff7c692f50f26ae91
+$ git rev-parse HEAD^{tree}
+c9ead9c45acf99f98ff9614c04c262e3fac87c6d
+$ curl -fsSL https://kinetiq-dw8h5y.amplify.app/simulator (before push)
+assets/index-DlcTPVS_.js
+assets/index-D7w3vUf-.css
+Clean git archive of the above release commit, redacted output follows.
+$ node --version
+v24.6.0
+$ npm ci
+added 356 packages in 2s
+$ npm test (summary)
+ℹ tests 93
+ℹ suites 0
+ℹ pass 93
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3026.784167
+$ python3 -B -m unittest discover -s tests -p test_*.py
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 0.003s
+
+OK
+$ npm run build (selected output)
+> tsc --noEmit && node scripts/build-simulator.mjs && astro build --root landing
+dist/index.html                                                1.06 kB │ gzip:   0.57 kB
+dist/assets/index-pk1JBgU8.css                               116.51 kB │ gzip:  25.60 kB
+dist/assets/index-BH-VCcUn.js                              1,819.83 kB │ gzip: 529.97 kB
+(!) Some chunks are larger than 500 kB after minification. Consider:
+✓ built in 1.30s
+20:51:33 [vite] ✓ built in 311ms
+(!) Some chunks are larger than 500 kB after minification. Consider:
+20:51:33 [vite] ✓ built in 68ms
+20:51:34 [build] 2 page(s) built in 491ms
+20:51:34 [build] Complete!
+2026-12-30T04:51:34Z
+2026-12-30T04:51:42Z
+$ git push origin main
+To https://github.com/SanaanKhalid/Kinetiq.git
+   e53064d..0fef9e2  main -> main
+$ git ls-remote origin refs/heads/main
+0fef9e2436e494fbefba80bff7c692f50f26ae91	refs/heads/main
+$ node --experimental-strip-types scripts/check_diagnoses.mjs (same clean archive)
+Simplified { scenarios: 1587924, linked: 14608 }
+Advanced { scenarios: 1587924, linked: 14608 }
+Production check on the existing Amplify domain https://kinetiq-dw8h5y.amplify.app
+2026-12-30T04:52:05Z
+$ curl -fsSL -H "Cache-Control: no-cache" https://kinetiq-dw8h5y.amplify.app/simulator (compared with dist/simulator.html)
+Production simulator HTML matches
+GitHub reported no check runs for this commit. No AWS deployment ID was available.
+Compared each dist file with its public HTTPS response using curl --compressed --location and byte equality. Used /, /model/ and /simulator for the three page routes.
+200 MATCH /assets/index-BH-VCcUn.js 1819831 bytes SHA256 a1272f88f2aea736978b4d0e348e0f5c77a6151c9c87d80ec9f0cb9279e541f2
+200 MATCH /assets/index-pk1JBgU8.css 116506 bytes SHA256 70a093e531dd0d04e96240ea59fe30a3ba0d4ad16b09b241d3c920a34045e888
+200 MATCH / 5696 bytes SHA256 7daa1bae45b19291390a4a3833354d6a83a13c163081a96ea1a9063b004bbab0
+200 MATCH /model/ 3999 bytes SHA256 67f3d2f6ea2754e82b6dc57c717252c30cec24fe11dc9b7685d87b336529cccf
+200 MATCH /simulator 1056 bytes SHA256 1174fae0952de0bc32de71c3f6c6600dce5307680ecdac43ba8145ebb4a97bea
+73/73 files returned HTTP 200 and matched the clean build
+2026-12-30T04:53:25Z
+Public route headers (selected fields)
+$ curl -sSI https://kinetiq-dw8h5y.amplify.app/simulator
+HTTP/2 200
+server: CloudFront
+x-amplify-cache: Miss
+$ curl -sSI https://kinetiq-dw8h5y.amplify.app/simulator/
+HTTP/2 301
+server: CloudFront
+location: /simulator
+$ curl -sSI https://kinetiq-dw8h5y.amplify.app/landing
+HTTP/2 301
+server: CloudFront
+location: /
+$ curl -sSI https://kinetiq-dw8h5y.amplify.app/landing/
+HTTP/2 301
+server: CloudFront
+location: /
+Live browser checks | Playwright with headless Chrome | https://kinetiq-dw8h5y.amplify.app
+Each run checked page exceptions, console errors, HTTP errors and non-aborted request failures. First five used reduced motion.
+Desktop | Homepage, FAQ, model page, simulator, Tylenol, sample profile, playback, stages, view changes and replay
+Home, FAQ, model, simulator OK
+elapsed 0.75
+chapter Stomach
+7 chapters
+Playback and controls OK
+page and network errors []
+Desktop | Select medicine, Tylenol, route options, profile, health conditions, hide and show controls, edit journey
+health selects [ 'base-select' ]
+Edit Plan your journey
+page and network errors []
+Touch emulation, 390 x 844 | Select diagnosis, fatty liver disease, Rezdiffra, condition stage, settings and edit journey
+conditions 78
+Diagnosis, linked medication, preservation through editing OK
+page and network errors []
+Desktop | Advanced mode, sound toggle, asthma, Ventolin, add to simulation and follow dose
+settings asthma
+page and network errors []
+Desktop | Selected every diagnosis and checked the visible medication choices against the linked count and page size
+Diagnosis screens 78 unique 78 total linked 14608
+page and network errors []
+Desktop with motion enabled | Setup transition, controls and body map at rest and after pointer motion
+anim setupArrival
+faded [ '0.12', '0.12', '0.12', '0.12' ]
+restored
+page and network errors []
+2026-12-30T04:53:45Z
