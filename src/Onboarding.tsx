@@ -433,9 +433,10 @@ export function Onboarding({
               role="search"
               onSubmit={(e) => {
                 e.preventDefault();
-                if (q && examples.length && !used(examples[0]))
-                  select(examples[0]);
-                else if (terms.length === 1) selectTerm(terms[0]);
+                const firstResult = q && results.current?.querySelector<HTMLButtonElement>(
+                  "button:enabled:not([hidden])",
+                );
+                if (firstResult) firstResult.click();
                 else browse(q);
               }}
             >
