@@ -268,6 +268,9 @@ test("Broad target labels do not substitute one ingredient’s mechanism for ano
   for (const [name, expected, unrelated] of [
     ["TEGSEDI (Injectable)", /RNase H1/, /Argonaute/],
     ["Vutrisiran (Injectable)", /Argonaute/, /RNase H1/],
+    ["Carboprost (Injectable)", /myometrial contraction/, /uveoscleral/],
+    ["Bimatoprost (Topical)", /couples to Gq/, /uveoscleral/],
+    ["Latanoprost (Ophthalmic)", /uveoscleral/, /myometrial/],
     ["Terbinafine (Topical)", /Squalene epoxidase/, /CYP51/],
     ["guaiFENesin (Oral Pill)", /mucin network/, /CFTR/],
     ["Propofol (Injectable)", /transmembrane domain/, /benzodiazepine/],

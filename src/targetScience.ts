@@ -328,8 +328,17 @@ export function targetScience(t: ActiveDrug): Science | undefined {
         11671545,
         "Acid dissolves mineral from enamel. Fluoride favors redeposition of calcium and phosphate in a less acid-soluble mineral phase as local pH recovers.",
       ];
-    case "Prostaglandin receptors":
     case "Prostanoid FP receptor":
+      if (t.names === "carboprost")
+        return [
+          10752971,
+          "In uterine smooth muscle, FP receptor activation stimulates phospholipase C. IP₃ releases Ca²⁺ from intracellular stores, promoting myometrial contraction.",
+        ];
+      return [
+        10709307,
+        "The FP receptor couples to Gq. Activation of phospholipase C generates IP₃ and diacylglycerol, linking receptor activation to intracellular Ca²⁺ signaling.",
+      ];
+    case "Prostaglandin receptors":
       return [
         7232675,
         "In the eye, FP receptor signaling can increase matrix metalloproteinase activity. Remodeling extracellular matrix in ciliary muscle facilitates uveoscleral outflow.",
