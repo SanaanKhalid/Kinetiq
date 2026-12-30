@@ -274,6 +274,7 @@ test("Broad target labels do not substitute one ingredient’s mechanism for ano
     ["VIBATIV (Injectable)", /D-Ala–D-Ala/, /lipid A/],
     ["Colistin (Injectable)", /lipid A/, /D-Ala–D-Ala/],
     ["RADIOGARDASE (Oral Pill)", /ion exchange/, /chelating ligand/],
+    ["COLACE (Oral Pill)", /surface tension/, /osmoles|gel matrix/],
     ["Terbinafine (Topical)", /Squalene epoxidase/, /CYP51/],
     ["guaiFENesin (Oral Pill)", /mucin network/, /CFTR/],
     ["Propofol (Injectable)", /transmembrane domain/, /benzodiazepine/],
@@ -305,6 +306,9 @@ test("Advanced explains combination components separately without assigning a ta
   const senna = colace.find((s) => s.target?.target === "Colonic motility");
   assert.match(senna.caption, /rhein anthrone/);
   assert.doesNotMatch(senna.caption, /5-HT₄/);
+  const docusate = colace.find((s) => s.target?.names === "docusate");
+  assert.match(docusate.caption, /surface tension/);
+  assert.doesNotMatch(docusate.caption, /rhein anthrone|osmoles|gel matrix/);
   const actions = path(product("TYLENOL PM (Oral Pill)"), "pain", true).filter(
     (s) => s.target,
   );

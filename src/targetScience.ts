@@ -377,12 +377,20 @@ export function targetScience(t: ActiveDrug): Science | undefined {
         "Oxytocin receptor signaling through Gq generates IP₃. Ca²⁺ released from intracellular stores binds calmodulin and activates myosin light-chain kinase in uterine muscle.",
       ];
     case "Stool hydration":
+      return [
+        8191753,
+        "Docusate is an anionic surfactant. It lowers surface tension at the interface between water and stool, helping water penetrate and disperse through the stool.",
+      ];
     case "Stool bulk":
+      return [
+        12224249,
+        "Hydrophilic polysaccharides in psyllium absorb water and form a gel that resists dehydration in the colon, increasing stool bulk.",
+      ];
     case "Water retention in the bowel":
     case "Colonic contents":
       return [
         5358085,
-        "Poorly absorbed osmoles retain water in the lumen. Hydrophilic fibers also hold water in a gel matrix. Both processes can alter stool volume and consistency.",
+        "Poorly absorbed solutes increase osmotic pressure in the intestinal lumen, retaining water. The increased volume can stretch the bowel wall and stimulate motility.",
       ];
     case "Sodium/hydrogen exchanger 3":
       return [
