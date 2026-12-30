@@ -102,6 +102,25 @@ export const rxIds: Record<string, string[]> = {
 export const ids = (drug: Drug) =>
   drug.selection?.ids ?? rxIds[drug.name] ?? [];
 export const drugKey = (drug: Drug) => drug.selection?.product[0] ?? drug.name;
+export function formulation([code, raw, form]: Product) {
+  const brand = raw.match(/\[([^\]]+)\]$/)?.[1];
+  const description = raw.replace(/\s*\[[^\]]+\]$/, "");
+  const body = description.endsWith(" " + form)
+    ? description.slice(0, -form.length - 1)
+    : description;
+  // Keep packs and nonstandard names intact rather than guessing where a
+  // strength ends or dropping device, salt or release information.
+  const prefix = body.match(
+    /^((?:(?:[\d.]+ MG, )*[\d.]+ MG Dose )?[\d.]+ ML|\d+ HR) /i,
+  )?.[1];
+  const contents = prefix ? body.slice(prefix.length + 1) : body;
+  const ingredients = form === "Pack" ? [body] : contents.split(" / ");
+  const parts = ingredients.map((part) => {
+    const match = part.match(/^(.+) ([\d.]+ (?:[A-Z/-]+|%|Amb a 1-U))$/);
+    return match ? { name: match[1], strength: match[2] } : { name: part };
+  });
+  return { code, brand, form, prefix, parts };
+}
 export const lookup = (s: string) =>
   "https://dailymed.nlm.nih.gov/dailymed/search.cfm?query=" +
   encodeURIComponent(s);

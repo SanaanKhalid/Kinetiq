@@ -73,6 +73,8 @@ import {
   type Term,
 } from "./atlas.ts";
 import { Body, type Mode } from "./Body";
+import { Lesson } from "./Lesson";
+import { lessonTitle, readLesson } from "./lessonSteps";
 import type { AtlasPart } from "./scene/anatomy";
 import "@fontsource-variable/inter/index.css";
 import { journeySources, isCapsule } from "./journey";
@@ -364,10 +366,13 @@ function ticks(span: number, n: number) {
 }
 function App() {
   const state = useAtlas();
+  const [sharedLesson, setSharedLesson] = useState(() =>
+    readLesson(window.location.hash),
+  );
   const [setup, setSetup] = useState<SetupStep | null>("start");
   const [adding, setAdding] = useState(false);
   const [selectedTerm, setSelectedTerm] = useState<Term>();
-  const [advanced, setAdvanced] = useState(false);
+  const [advanced, setAdvanced] = useState(!!sharedLesson);
   const [overlay, setOverlay] = useState(false);
   const [audio, setAudio] = useState(false);
   const toggleAudio = () => setAudio((v) => !v);
@@ -383,7 +388,18 @@ function App() {
   const [span, horizon] = useState(24);
   const [playing, play] = useState(false);
   const [speed, pace] = useState(1);
-  const [dialog, show] = useState("");
+  const [dialog, show] = useState(sharedLesson ? lessonTitle : "");
+  function closeDialog() {
+    if (sharedLesson) {
+      history.replaceState(
+        history.state,
+        "",
+        window.location.pathname + window.location.search,
+      );
+      setSharedLesson(undefined);
+    }
+    show("");
+  }
   const [thumbs, images] = useState<Record<string, string>>({});
   const [resetId, reload] = useState(0);
   const [changes, edit] = useState<Entry>(initial);
@@ -451,7 +467,7 @@ function App() {
     assign(list.map((e, i) => (i === index ? { ...e, ...patch } : e)));
   }
   function switchMedication(d: Drug, preserveSite = false, diagnosis?: string) {
-    const value = modelEntry(d);
+    const value = modelEntry(d, preserveSite ? item : undefined);
     const requested = preserveSite ? item.diagnosis : diagnosis;
     if (
       !preserveSite ||
@@ -519,6 +535,11 @@ function App() {
     seek(Math.min(newSpan, changes.start + (profile.peak || 1) * 0.75));
     show("");
   }
+  function chooseMode(enabled: boolean) {
+    if (!enabled) assign(list.map(({ units, ...entry }) => entry));
+    setAdvanced(enabled);
+    setPane("model");
+  }
   function reset() {
     model.reset();
     assign([initial]);
@@ -553,7 +574,7 @@ function App() {
     <div
       className={
         "app " +
-        (advanced ? "advanced" : "simple") +
+        (advanced && !setup ? "advanced" : "simple") +
         (overlay ? " overlay" : "") +
         (setup ? " settingUp" : "") +
         (setup === "route" ? " planningRoute" : "")
@@ -600,13 +621,7 @@ function App() {
                     dismiss();
                     play(false);
                     select(null);
-                    setSetup(null);
-                    if (!model.memory.complete) model.apply(profile);
-                    setAdding(false);
-                    setPane("model");
-                    if (advanced)
-                      assign(list.map(({ units, ...entry }) => entry));
-                    setAdvanced(!advanced);
+                    chooseMode(!advanced);
                   }}
                 >
                   <SlidersHorizontal /> Advanced mode
@@ -631,7 +646,7 @@ function App() {
           >
             <CircleHelp />
           </button>
-          {advanced && (
+          {advanced && !setup && (
             <button
               className="reset"
               onClick={() => open("Reset simulation")}
@@ -644,7 +659,7 @@ function App() {
         </div>
       </header>
       <main data-pane={pane}>
-        {advanced && (
+        {advanced && !setup && (
           <aside
             className="leftPanel"
             aria-label="Simulation plan"
@@ -973,10 +988,13 @@ function App() {
             setup
               ? (start, status) => (
                   <Onboarding
+                    chooseMode={chooseMode}
                     step={setup}
                     model={model}
                     adding={adding}
                     plan={{
+                      advanced,
+                      quantity: (units) => updateEntry({ units }),
                       list,
                       index,
                       known,
@@ -992,7 +1010,7 @@ function App() {
                         choose(Math.max(0, index - 1));
                       },
                       next: () => {
-                        choose(0);
+                        if (!advanced) choose(0);
                         setSetup("profile");
                       },
                     }}
@@ -1023,6 +1041,7 @@ function App() {
           locate={locate}
           playlist={{ list, index, choose }}
           editJourney={editJourney}
+          lesson={() => open(lessonTitle)}
           pause={() => play(false)}
           simple={!advanced}
           name={drug.name}
@@ -1053,7 +1072,7 @@ function App() {
           oral={!inject(drug)}
           thumbs={images}
         />
-        {advanced && (
+        {advanced && !setup && (
           <div
             className="paneSwitch"
             role="group"
@@ -1075,7 +1094,7 @@ function App() {
           </div>
         )}
       </main>
-      {advanced && (
+      {advanced && !setup && (
         <footer inert={overlay}>
           <div className="row playback">
             <button aria-label="Rewind" onClick={() => seek(0)}>
@@ -1182,7 +1201,10 @@ function App() {
         </footer>
       )}
       {dialog && (
-        <Dialog key={dialog} title={dialog} close={() => show("")}>
+        <Dialog key={dialog} title={dialog} close={closeDialog}>
+          {dialog === lessonTitle && (
+            <Lesson initial={sharedLesson} origin={window.location.origin} />
+          )}
           {dialog === "Edit model profile" && (
             <ProfileEditor
               value={profile}
@@ -1277,7 +1299,7 @@ function App() {
                   }
                   change={(d) =>
                     edit({
-                      ...modelEntry(d),
+                      ...modelEntry(d, changes),
                       start: changes.start,
                       site: changes.site,
                       diagnosis:
@@ -1566,16 +1588,17 @@ function App() {
               <p>
                 Choose Select medicine to browse medications or Select diagnosis
                 to find a condition and its linked medicines. Choose a route.
-                Open Options to change the diagnosis or explore additional choices.
-                Select Continue and enter an adult profile or use the sample.
-                Under Optional details you can add health conditions for a label review.
-                Amber highlights flag warnings. Choose Start simulation when ready.
+                Open Options to change the diagnosis or explore additional
+                choices. Select Continue and enter an adult profile or use the
+                sample. Under Optional details you can add health conditions for
+                a label review. Amber highlights flag warnings. Choose Start
+                simulation when ready.
               </p>
               <h3>Explore the body</h3>
               <p>
                 Drag to rotate. Zoom to pan vertically or use Shift and drag.
                 Select an organ to isolate it. Switch between translucent
-                anatomy, X-ray and a surface model.
+                anatomy and a surface model.
               </p>
               <h3>Explore time</h3>
               <p>

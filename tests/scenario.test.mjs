@@ -4,6 +4,7 @@ import drugs, { curveCSV, entry } from "../src/science.ts";
 import { loadLibrary, read } from "./fixtures.mjs";
 import {
   directoryDrug,
+  formulation,
   orderDrugs,
   searchTerms,
   drugKey,
@@ -77,7 +78,17 @@ test("Every diagnosis-first example reaches its linked site and cites a source i
       }
     }
   }
-  assert.equal(covered.size, 78);
+  assert.equal(covered.size, conditions.length);
+});
+
+test("Specific vascular diagnoses use distinct, supported pathways", () => {
+  const revatio = product("REVATIO (Oral Pill)");
+  const pulmonary = path(revatio, "pah", true);
+  assert.equal(pulmonary.find((s) => s.context).target.organ, "Lungs");
+  assert.match(pulmonary.find((s) => s.condition).caption, /guanylyl cyclase/);
+  assert.ok(!indication(guided("Sildenafil"), "pah"));
+  assert.match(indication(guided("Amlodipine"), "stableAngina").text, /oxygen/);
+  assert.ok(!indication(guided("Amlodipine"), "pah"));
 });
 
 test("A diagnosis changes relevant stages without assigning a treatment from a label mention", () => {
@@ -113,8 +124,12 @@ test("Short-acting haloperidol and haloperidol decanoate have different entry sc
   assert.equal(halfLife(depot).value, "≈3 weeks");
   assert.notEqual(halfLife(short).source, halfLife(depot).source);
   assert.equal(path(short)[0].title, "Into muscle");
+  assert.match(path(short)[0].caption, /5 mg\/ml.*water-based/i);
   const scenes = path(depot, "schizophrenia", true);
   assert.equal(scenes[0].title, "Muscle depot");
+  assert.match(scenes[0].caption, /haloperidol decanoate.*oil reservoir/i);
+  assert.ok(scenes[1].binding);
+  assert.match(scenes[1].caption, /plasma proteins/);
   assert.ok(!scenes.some((s) => s.title === "Molecular target"));
   const scene = scenes.find((s) => s.context);
   assert.equal(scene.organ, "Brain");
@@ -125,8 +140,53 @@ test("Short-acting haloperidol and haloperidol decanoate have different entry sc
   );
 });
 
+test("Formulation rows preserve release time, pen volume and component strengths", () => {
+  const form = (name, pattern) =>
+    formulation(product(name, pattern).selection.product);
+  assert.equal(form("Acetaminophen XR (Oral Pill)", /8 HR/).prefix, "8 HR");
+  const pen = form("OZEMPIC (Injectable)", /0.25 MG,/);
+  assert.equal(pen.brand, "Ozempic");
+  assert.equal(pen.form, "Pen Injector");
+  assert.equal(pen.prefix, "0.25 MG, 0.5 MG Dose 3 ML");
+  assert.deepEqual(pen.parts, [
+    { name: "semaglutide", strength: "0.68 MG/ML" },
+  ]);
+  const combination = formulation(
+    lib.terms.flatMap((t) => t[3]).find((p) => p[0] === "1117243"),
+  );
+  assert.deepEqual(combination.parts, [
+    { name: "dimethicone", strength: "10 MG/ML" },
+    { name: "zinc oxide", strength: "100 MG/ML" },
+  ]);
+  for (const term of lib.terms) {
+    for (const p of term[3]) {
+      const { parts, form, brand, prefix } = formulation(p);
+      if (form === "Pack") {
+        assert.equal(parts.length, 1);
+        assert.equal(parts[0].strength, undefined);
+      } else {
+        for (const part of parts)
+          assert.match(part.strength, /^[\d.]+ (?:\S+|Amb a 1-U)$/, p[1]);
+      }
+      const contents = parts
+        .map(({ name, strength }) => [name, strength].filter(Boolean).join(" "))
+        .join(" / ");
+      assert.equal(
+        [prefix, contents, form, brand && `[${brand}]`].filter(Boolean).join(" "),
+        p[1],
+      );
+    }
+  }
+});
+
 test("Albumin and label-supported binding are part of a single bloodstream scene", () => {
-  const cases = [guided("Tirzepatide")];
+  const cases = [
+    guided("Tirzepatide"),
+    guided("Atorvastatin"),
+    guided("Ibuprofen"),
+  ];
+  for (const d of [guided("Metformin"), product("metFORMIN (Oral Pill)")])
+    assert.ok(!path(d).some((s) => s.binding));
   for (const route of ["Oral Pill", "Injectable"]) {
     for (const t of lib.terms.filter((t) => t[2] === route)) {
       const p = t[3].find((p) => {
@@ -142,7 +202,18 @@ test("Albumin and label-supported binding are part of a single bloodstream scene
       }
     }
   }
-  assert.equal(cases.length, 3);
+  assert.equal(cases.length, 5);
+  for (const [name, text] of [
+    ["Liraglutide", /liraglutide binds/],
+    ["XULTOPHY", /liraglutide and insulin degludec/],
+    ["SOLIQUA", /lixisenatide component, not insulin glargine/],
+  ]) {
+    const drug = product(`${name} (Injectable)`);
+    const blood = path(drug).find((s) => s.binding);
+    assert.match(blood.caption, text);
+    assert.match(blood.reference.source, /dailymed/);
+    cases.push(drug);
+  }
   for (const d of cases) {
     const blood = path(d).filter((s) => s.interior === "vessel");
     assert.equal(blood.length, 1, d.name);
@@ -223,6 +294,13 @@ test("Advanced adds sourced, readable text to each stage of every product and li
       assert.equal(basic[i].scienceSource, undefined, where);
       assert.equal(s.bodyCaption, undefined, where);
       assert.ok(s.seconds * 19 >= s.caption.length, where);
+      if (s.title === "Molecular target" && !s.target) {
+        assert.equal(s.diagram, "channel", where);
+        assert.ok(
+          !advanced.find((a) => a.target).caption.includes(s.caption),
+          where,
+        );
+      }
       if (s.condition) {
         assert.ok(s.caption.includes(topics[id].detail), where);
         assert.ok(!basic[i].caption.includes(topics[id].detail), where);
@@ -344,11 +422,11 @@ test("Advanced explains combination components separately without assigning a ta
   assert.equal(limited.target.target, "Specific target unconfirmed");
   assert.match(limited.caption, /cannot establish/);
 });
-test("All 78 condition pickers and every product lookup agree in both directions", () => {
+test("All condition pickers and every product lookup agree in both directions", () => {
   const { all, linked } = diagnosisDirectory(lib, true);
   const simple = diagnosisDirectory(lib, false);
   assert.equal(all.length, 20334 + drugs.length);
-  assert.equal(linked.size, 78);
+  assert.equal(linked.size, conditions.length);
   assert.equal(new Set(all.map(drugKey)).size, all.length);
   assert.deepEqual(
     new Set(Object.keys(topics)),

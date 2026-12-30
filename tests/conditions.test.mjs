@@ -25,7 +25,7 @@ const check = (name, key) => reviewCondition(guided(name), preset[key], data);
 
 test("Profiles start empty. Search includes every atlas part, common abbreviations and aliases", () => {
   assert.deepEqual(defaultProfile.conditions, []);
-  assert.equal(Object.keys(preset).length, 78);
+  assert.equal(Object.keys(preset).length, 80);
   assert.deepEqual(
     new Set(conditions.map((c) => c.organ).filter(Boolean)),
     new Set(atlasParts),
@@ -38,6 +38,10 @@ test("Profiles start empty. Search includes every atlas part, common abbreviatio
     ["fatty liver", "fattyLiver"],
     ["liver damage", "liver"],
     ["T2D", "type2"],
+    ["T1DM", "type1"],
+    ["schizophrenia", "schizophrenia"],
+    ["PAH", "pah"],
+    ["exertional angina", "stableAngina"],
     ["Crohn’s disease", "crohn"],
   ]) {
     assert.ok(searchConditions(query).includes(preset[id]), query);

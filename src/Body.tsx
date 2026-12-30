@@ -91,6 +91,7 @@ type Props = Omit<
   playlist: { list: Entry[]; index: number; choose: (i: number) => void };
   locate: (s: Region) => void;
   editJourney: (addNew?: boolean) => void;
+  lesson: () => void;
   pause: () => void;
   name: string;
   dose: string;
@@ -766,8 +767,8 @@ export function Body(props: Props) {
             />
           </div>
           <div className="modebar">
-            {modes.map((m, i) => {
-              const ModeIcon = [Box, ScanLine, UserRound][i];
+            {modes.map((m) => {
+              const ModeIcon = m === "Anatomy" ? Box : UserRound;
               return (
                 <button
                   key={m}
@@ -1016,6 +1017,20 @@ export function Body(props: Props) {
                 <span className="diagnosisTag">Background only</span>
               )}
               <h1>{shot.stage.condition ?? shot.stage.title}</h1>
+              {advanced &&
+                !multiple &&
+                pair?.condition.id === "type2" &&
+                peptideName(product) === "Semaglutide" && (
+                  <button
+                    className="lessonLaunch"
+                    onClick={() => {
+                      run(false);
+                      props.lesson();
+                    }}
+                  >
+                    <Layers size={16} /> Show how it works
+                  </button>
+                )}
               {multiple && shot.index === 0 && (
                 <div className="eventGroup">
                   <span aria-hidden="true">
@@ -1081,7 +1096,8 @@ export function Body(props: Props) {
                       <summary>
                         {combination.partial
                           ? "Partially mapped"
-                          : "Component targets"}, {combination.names}
+                          : "Component targets"}
+                        , {combination.names}
                       </summary>
                       <div className="componentTargets">
                         {combination.componentSites.map((c) => (
@@ -1095,7 +1111,8 @@ export function Body(props: Props) {
                               }}
                             >
                               View {c.name} ↗
-                            </button>, {c.target}
+                            </button>
+                            , {c.target}
                             <br />
                             {c.site}
                           </div>
@@ -1187,7 +1204,8 @@ export function Body(props: Props) {
                         rel="noopener noreferrer"
                       >
                         {name} ↗
-                      </a>, {action}
+                      </a>
+                      , {action}
                     </p>
                   ))}
                   <p>

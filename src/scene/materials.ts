@@ -188,7 +188,7 @@ export const fragmentShader = `
  ${noise}
  uniform vec3 tone;
  uniform float age,strength;
- uniform bool solid,bones,female;
+ uniform bool solid,female;
 
  // Graphite fabric with reflective silver trim and a stitched pulse.
  // All distances below are in the reference pose, before profile fitting.
@@ -336,7 +336,7 @@ export const fragmentShader = `
      float chest=smoothstep(1.09,1.22,pos.y)*(1.-smoothstep(1.35,1.46,pos.y));
      alpha*=1.-.61*chest*(1.-outer);
      alpha+=outer*(.033+.095*diffuse)+.18*max(0.,relief);
-     alpha*=strength*(bones?.39:1.);
+     alpha*=strength;
      gl_FragColor=vec4(finish(c*(1.-.62*groove)),min(.94,alpha));
    }
    #include <colorspace_fragment>

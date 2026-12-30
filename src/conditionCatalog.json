@@ -1,4 +1,6 @@
 [
+  {"id":"stableAngina","name":"Stable angina","organ":"Heart","terms":["stable angina"],"aliases":["angina pectoris","exertional angina"]},
+  {"id":"pah","name":"Pulmonary arterial hypertension","organ":"Lungs","terms":["pulmonary arterial hypertension"],"aliases":["PAH","group 1 pulmonary hypertension"]},
   {"id":"liver","name":"Liver disease","organ":"Liver","terms":["liver disease","hepatic impairment","hepatic dysfunction","impaired liver function","hepatic insufficiency","liver impairment","liver failure","cirrhosis"],"aliases":["hepatic","damaged liver","liver damage","liver problems"]},
   {"id":"cirrhosis","name":"Cirrhosis","organ":"Liver","terms":["cirrhosis","cirrhotic"]},
   {"id":"fattyLiver","name":"Fatty liver disease","organ":"Liver","terms":["fatty liver","steatohepatitis","steatotic liver disease","hepatic steatosis"],"aliases":["NAFLD","NASH","MASLD","MASH"]},

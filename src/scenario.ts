@@ -9,7 +9,7 @@ import {
   teachingName,
 } from "./indications.ts";
 import { nuclearReceptor } from "./targetSites.ts";
-import { deliveryRoute } from "./delivery.ts";
+import { deliveryRoute, scenarioUnit } from "./delivery.ts";
 import type { Stage } from "./journey.ts";
 import { addScience, stageScience } from "./stageScience.ts";
 import { evidenceScience, targetScience } from "./targetScience.ts";
@@ -19,11 +19,7 @@ export const maxUnits = 100;
 export function validUnits(value: number) {
   return Number.isInteger(value) && value >= 1 && value <= maxUnits;
 }
-export function scenarioUnit(d: Drug) {
-  if (d.category === "Investigational" || (!d.selection && !d.doses.length))
-    return;
-  return deliveryRoute(d) === "Oral Pill" ? "pill" : "event";
-}
+export { scenarioUnit };
 export function multiUnit(e: Entry) {
   return (
     !!scenarioUnit(e.drug) && validUnits(e.units ?? 1) && (e.units ?? 1) > 1
@@ -264,15 +260,17 @@ export function describeJourney(
   if (d.selection && !first.site && !haloperidolForm(d)) {
     const route = routeView(d.selection);
     if (first.interior === "passage" && name !== "Semaglutide") {
-      first.caption =
-        "After swallowing, coordinated contractions of the esophagus carry " +
-        d.name +
-        " toward the stomach. " +
-        (d.selection.route === "Oral Liquid"
-          ? "This liquid bypasses tablet disintegration."
-          : "Its " +
-            form!.toLowerCase() +
-            " formulation influences how the medicine is released.");
+      const entry =
+        d.selection.route === "Chewable"
+          ? "Chewing breaks the tablet into smaller pieces that mix with saliva."
+          : d.selection.route === "Oral Liquid"
+            ? "The liquid can flow without waiting for a tablet to break apart."
+            : form?.includes("Extended Release")
+              ? "This form spreads drug release over time rather than releasing it all at once."
+              : form?.includes("Delayed Release")
+                ? "Swallowing this form and releasing its contents are separate events."
+                : "Swallowing starts a wave of muscle contraction behind the medicine.";
+      first.caption = `${title}. ${entry} The esophagus carries the swallowed material to the stomach.`;
     } else if (route === "Injection" && first.title === "Injection") {
       first.caption =
         title +

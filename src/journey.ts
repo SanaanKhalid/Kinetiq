@@ -14,8 +14,11 @@ import { inject, label, type Drug, type Location } from "./science.ts";
 
 import {
   insulinPair,
+  liraglutideLabel,
   peptideName,
   selectableSite,
+  soliquaLabel,
+  xultophyLabel,
   type Region,
 } from "./delivery.ts";
 
@@ -140,17 +143,30 @@ function peptideStages(
       },
     );
   }
-  const albumin = name === "Semaglutide" || name === "Tirzepatide";
+  let bindingText, bindingSource;
+  if (name === "Semaglutide" || name === "Tirzepatide") {
+    bindingText = `Most circulating ${name.toLowerCase()} binds to albumin, a blood protein.`;
+  } else if (name === "Liraglutide") {
+    bindingSource = insulin ? xultophyLabel : liraglutideLabel;
+    bindingText = insulin
+      ? "Both liraglutide and insulin degludec bind extensively to plasma proteins."
+      : "Most circulating liraglutide binds to plasma proteins.";
+  } else if (name === "Lixisenatide" && insulin) {
+    bindingSource = soliquaLabel;
+    bindingText =
+      "About half of circulating lixisenatide binds to proteins. This describes the lixisenatide component, not insulin glargine.";
+  }
   stages.push({
     title: "Bloodstream",
-    binding: albumin,
+    binding: !!bindingText,
+    reference: bindingSource
+      ? { source: bindingSource, citation: "DailyMed, distribution" }
+      : undefined,
     phase: "distribution",
     interior: "vessel",
     seconds: 8,
-    caption: albumin
-      ? "Most circulating " +
-        name.toLowerCase() +
-        " binds to albumin, a blood protein. Gold particles attach to the blue carriers and separate again as they circulate."
+    caption: bindingText
+      ? bindingText + " Gold particles attach to the blue carriers and separate again as they circulate."
       : "Blood carries the peptide through the body. The glowing markers show circulation without estimating the amount absorbed or the speed of uptake.",
   });
   if (name === "Insulin glargine" || insulin) {
@@ -330,6 +346,7 @@ export function journey(
   const peptide = peptideName(drug);
   const directory = example.selection && !selectableSite(drug) && !peptide;
   const oral = oralReference(drug);
+  const guide = guidedMatch(drug);
   // Keep secondary effects (e.g. stomach irritation) after the main action.
   // Peptide receptor and organ sequences already have a deliberate order.
   const secondary: Stage[] = [];
@@ -350,7 +367,6 @@ export function journey(
   if (directory) {
     // A matching guided pill can illustrate transport even when the
     // strength does not qualify for its numerical exposure curve.
-    const guide = guidedMatch(drug);
     const transport =
       oral?.reference ??
       (guide?.peak && drug.selection?.route === "Oral Pill"
@@ -378,7 +394,38 @@ export function journey(
     }
     if (!target.organ && !target.penile) addContext(stages, target);
   }
-  if (ref && paths.includes("binding")) showProteinBinding(stages, drug, ref);
+  // Metformin labels can discuss protein binding of comparator drugs.
+  if (ref && paths.includes("binding") && ids(drug).join() !== "6809")
+    showProteinBinding(stages, drug, ref);
+  else if (oral === oralExamples.Acetaminophen)
+    showProteinBinding(stages, drug, {
+      source:
+        "https://www.accessdata.fda.gov/drugsatfda_docs/label/2010/022450lbl.pdf",
+      citation: "Acetaminophen distribution, reference label",
+    });
+  else if (
+    guide &&
+    [
+      "Amlodipine",
+      "Apixaban",
+      "Atorvastatin",
+      "Donepezil",
+      "Escitalopram",
+      "Glipizide",
+      "Levothyroxine",
+      "Losartan",
+      "Omeprazole",
+      "Sertraline",
+      "Sildenafil",
+      "Fluconazole",
+      "Cetirizine",
+      "Ibuprofen",
+    ].includes(guide.name)
+  )
+    showProteinBinding(stages, drug, {
+      source: oral?.reference.source ?? guide.source,
+      citation: "Reference formulation",
+    });
   if (components.length) {
     for (const component of components) addTarget(stages, component, target);
   } else {

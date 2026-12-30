@@ -8,7 +8,7 @@ import {
   Search,
   TriangleAlert,
 } from "lucide-react";
-import { drugKey, type LibraryData } from "./atlas";
+import { drugKey, formulation, orderDrugs, type LibraryData } from "./atlas";
 import { useHealth } from "./Health";
 import { searchConditions } from "./conditions";
 import { deliveryRoute, routeName } from "./delivery";
@@ -27,6 +27,7 @@ import type { Drug, Entry } from "./science";
 const units = (s: string) =>
   s
     .replace(/\bml\b/gi, "mL")
+    .replace(/\bHR\b/g, "h")
     .replace(/\b(mg|mcg|g)\b/gi, (m) => m.toLowerCase());
 
 export function FormLabel({ drug }: { drug: Drug }) {
@@ -38,28 +39,19 @@ export function FormLabel({ drug }: { drug: Drug }) {
         <small>Guided example, {routeName(deliveryRoute(drug))}</small>
       </span>
     );
-  const [code, raw, form, strength] = product;
-  const description = raw.replace(/\s*\[[^\]]+\]$/, "");
-  const volume = description.match(/^[\d.]+ ML\b/i)?.[0];
-  const brand = raw.match(/\[([^\]]+)\]$/)?.[1];
-  const details = description
-    .replace(/^[\d.]+ ML /i, "")
-    .replace(/^\d+ HR /i, "")
-    .split(/\s+(?=\d+(?:\.\d+)?\s)/)[0];
-  const complex =
-    drug.selection!.ids.length !== 1 ||
-    strength === "mixed" ||
-    /\b(HR|pack)\b/i.test(raw);
+  const { code, brand, form, parts, prefix } = formulation(product);
   return (
-    <span className="formLabel" title={raw}>
-      <b>
-        {complex ? units(description) : units(details || drug.name)}
-        {brand && <em>{brand}</em>}
-      </b>
+    <span className="formLabel" title={product[1]}>
+      {brand && <em>Brand: {brand}</em>}
+      {parts.map((part, i) => (
+        <span className="formIngredient" key={i}>
+          <b>{units(part.name)}</b>
+          {part.strength && <strong>{units(part.strength)}</strong>}
+        </span>
+      ))}
       <small>
-        {!complex && strength && <strong>{units(strength)}</strong>}
+        {prefix && <strong>{units(prefix)}</strong>}
         {form}
-        {volume && !complex && ", " + units(volume)}
         <span>RxCUI {code}</span>
       </small>
     </span>
@@ -78,17 +70,18 @@ export function FormSelector({
   change: (d: Drug) => void;
 }) {
   const [expanded, open] = useState(false);
+  const { advanced } = useHealth();
   const [query, search] = useState("");
   const toggle = useRef<HTMLButtonElement>(null);
   const matches = useMemo(() => {
     const words = query.toLowerCase().trim().split(/\s+/);
-    return choices.filter((d) => {
+    return orderDrugs(choices, advanced).filter((d) => {
       const text = [d.name, d.aliases, ...(d.selection?.product ?? [])]
         .join(" ")
         .toLowerCase();
       return words.every((word) => text.includes(word));
     });
-  }, [query, choices]);
+  }, [query, choices, advanced]);
   const close = () => {
     open(false);
     search("");
@@ -277,6 +270,8 @@ export function DiagnosisBrowser({
         d.aliases,
         routeName(deliveryRoute(d)),
         d.selection?.product[0],
+        d.selection?.product[1],
+        d.selection?.product[2],
         d.selection?.product[3],
         ...(d.selection?.ids.map((k) => library?.ingredients[k]) ?? []),
       ]
@@ -398,15 +393,7 @@ export function DiagnosisBrowser({
                 onClick={() => select(d, id)}
               >
                 <span className="pathChoice">
-                  <b>
-                    {d.name}, {routeName(deliveryRoute(d))}
-                    {!d.selection && ", Guided"}
-                  </b>
-                  {d.selection && (
-                    <small>
-                      {units(d.selection.product[1])}, {drugKey(d)}
-                    </small>
-                  )}
+                  <FormLabel drug={d} />
                   {!background && <small>{indication(d, id)?.role}</small>}
                 </span>
                 {used(d) ? "In plan" : <ChevronRight size={15} />}
@@ -478,7 +465,8 @@ export function RiskNotice({
   return (
     <div className="scenarioRisk" role="alert">
       <b>
-        <TriangleAlert size={15} /> {entry.units}× simulation, Possible overdose
+        <TriangleAlert size={15} /> {entry.units}× simulation · Possible
+        overdose · Not a dose recommendation
       </b>
       {!compact && (
         <>

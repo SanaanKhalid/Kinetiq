@@ -1,5 +1,5 @@
 import { corticosteroid, labelSite, systemicNSAID } from "./labelSites.ts";
-import drugs, { label, type Drug } from "./science.ts";
+import drugs, { label, liqrevLabel, type Drug } from "./science.ts";
 import {
   siteExample,
   molecularExample,
@@ -284,7 +284,7 @@ function specific(d: Drug): Action | undefined {
         "Helps pulmonary blood vessels relax, reducing resistance to blood flow.",
         "Lungs",
       ),
-      source: label("3bb9363e-b28d-4019-8aae-539233dca214"),
+      source: liqrevLabel,
     };
   if (key === "136411") {
     if (d.name === "REVATIO")

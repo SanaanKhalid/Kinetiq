@@ -147,18 +147,24 @@ export function addPath(
       seconds: 10,
       title: depot ? "Muscle depot" : "Into muscle",
       caption: depot
-        ? "Haloperidol decanoate forms a slow-release depot in muscle. The oil-based formulation releases drug gradually, so blood levels rise over several days."
-        : "This short-acting injection places haloperidol in muscle. The water-based solution allows the drug to enter nearby blood vessels more quickly than the long-acting decanoate form.",
+        ? `The ${s.product[3]} haloperidol decanoate injection leaves an oil reservoir between muscle fibers. Drug slowly leaves the oil, so blood levels rise over several days.`
+        : `In this short-acting ${s.product[3]} injection, haloperidol is already dissolved in a water-based solution. It moves through fluid between muscle fibers into nearby capillaries without the slow release of the decanoate form.`,
     };
     stages.push({
       title: "Bloodstream",
       interior: "vessel",
+      binding: true,
       phase: "distribution",
-      seconds: 8,
-      reference,
-      caption: depot
-        ? "The decanoate ester is converted to active haloperidol. Circulating haloperidol reaches the brain. Its apparent half-life after this injection is about three weeks."
-        : "After absorption from muscle, the bloodstream carries haloperidol to the brain, where it can interact with dopamine receptors.",
+      seconds: 12,
+      reference: {
+        source: `https://www.medicines.org.uk/emc/product/${depot ? "15245" : "100592"}/smpc`,
+        citation: "Haloperidol injection, distribution",
+      },
+      caption:
+        (depot
+          ? "The depot slowly replenishes circulating haloperidol. "
+          : "Haloperidol enters blood from muscle. ") +
+        "Most binds reversibly to plasma proteins, shown in blue. The unbound fraction can cross into the brain.",
     });
     return;
   }
@@ -189,14 +195,10 @@ export function addPath(
       stages[1].caption =
         "This extended-release formulation is designed to release drug over time. Passage through the stomach is only part of that process.";
     else if (form.includes("Delayed Release"))
-      stages[1].caption =
-        "This formulation is designed to delay release. The stomach moves its contents onward while the coating can protect the medicine from acid.";
+      stages[1].caption = `${d.name} is formulated to start releasing its contents later. The delay depends on the coating and formulation, not just stomach emptying.`;
     else if (s.route === "Oral Liquid")
       stages[1].caption =
         "The liquid mixes with stomach contents. Dissolved molecules and suspended particles can behave differently as the stomach empties.";
-    else if (s.route === "Chewable")
-      stages[0].caption =
-        "After chewing, smaller pieces mix with saliva. Waves of muscle contraction move the swallowed material toward the stomach.";
     if (keys.includes("uptake")) {
       stages[2].caption =
         "The label describes absorption or measured concentrations in blood. Villi give the intestine a large contact area. The exact site and amount absorbed can vary.";
@@ -228,14 +230,14 @@ export function showProteinBinding(stages: Stage[], d: Drug, reference: Ref) {
   if (!blood || blood.binding) return;
   blood.binding = true;
   blood.reference = reference;
-  blood.seconds = 10;
+  blood.seconds = Math.max(10, blood.seconds);
   blood.caption =
     (blood.title === "Into a vein"
       ? "This intravenous form enters blood directly. "
       : "") +
     "In the bloodstream, some " +
     d.name +
-    " binds to plasma proteins. Watch the gold markers attach to blue carriers and separate again.";
+    " binds to plasma proteins. The gold markers attach to blue carriers and separate again. Free molecules can move into nearby tissues.";
 }
 
 export function addClearance(stages: Stage[], keys: string[], reference?: Ref) {

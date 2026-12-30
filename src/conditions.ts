@@ -329,8 +329,7 @@ export function reviewCondition(
     const [, section, source, term] = hit;
     const [setId, version] = data.sources[source];
     if (known) {
-      known.evidence =
-        data.sections[section] + ", “" + term + "” v" + version;
+      known.evidence = data.sections[section] + ", “" + term + "” v" + version;
       if (drug.selection && known.source !== label(setId))
         known.productLabel = {
           source: label(setId),
@@ -348,12 +347,19 @@ export function reviewCondition(
         "” section mentions “" +
         term +
         "”. Check the full context. A mention alone does not establish a risk or a contraindication.",
-      citation:
-        (drug.selection ? "Product" : "Example") + " label v" + version,
+      citation: (drug.selection ? "Product" : "Example") + " label v" + version,
       source: label(setId),
     };
   }
   if (known) return known;
+  if (condition.id === "pah" || condition.id === "stableAngina")
+    return {
+      condition,
+      kind: "unknown",
+      headline: "Not in the safety index",
+      message:
+        "This diagnosis has a teaching chapter but no automated label check. A journey link does not establish safety.",
+    };
   const investigational = drug.category === "Investigational";
   return {
     condition,

@@ -39,7 +39,11 @@ import {
 import { JourneyPlan, type Plan } from "./JourneyPlan";
 
 export type SetupStep =
-  "start" | "medication" | "diagnosis" | "route" | "profile";
+  | "start"
+  | "medication"
+  | "diagnosis"
+  | "route"
+  | "profile";
 const featuredCount = 6;
 const setupTabs = [
   ["start", "Selection"],
@@ -158,6 +162,7 @@ export function RaceField({
 }
 
 type Props = {
+  chooseMode: (advanced: boolean) => void;
   step: SetupStep;
   plan: Plan;
   adding: boolean;
@@ -173,6 +178,7 @@ type Props = {
 };
 
 export function Onboarding({
+  chooseMode,
   step,
   plan,
   adding,
@@ -186,6 +192,7 @@ export function Onboarding({
   start,
   status,
 }: Props) {
+  const { advanced } = plan;
   const [query, search] = useState("");
   const { profile, us, input, save: update } = model;
   const [peptides, showPeptides] = useState(false);
@@ -211,7 +218,7 @@ export function Onboarding({
   const examples = useMemo(
     () =>
       (!q && peptides) || glpOnly
-        ? orderDrugs(peptideExamples(library, glpOnly), false)
+        ? peptideExamples(library, glpOnly)
         : findExamples(q),
     [q, peptides, glpOnly, library],
   );
@@ -221,9 +228,16 @@ export function Onboarding({
     );
   const terms = useMemo(
     () =>
-      choosing && q && library ? suggestedTerms(searchTerms(library, q)) : [],
-    [choosing, library, q],
+      choosing && q && library
+        ? suggestedTerms(searchTerms(library, q, advanced))
+        : [],
+    [choosing, library, q, advanced],
   );
+  const suggestions = terms.slice(0, Math.max(2, 10 - examples.length));
+  const byProduct = new Map(
+    suggestions.map((t) => [directoryDrug(t, t[3][0]), t]),
+  );
+  const resultsList = orderDrugs([...examples, ...byProduct.keys()], advanced);
   function selectTerm(term: Term) {
     const products = [...term[3]].sort((a, b) =>
       a[3].localeCompare(b[3], "en", { numeric: true }),
@@ -339,7 +353,7 @@ export function Onboarding({
             <p>Choose a medication to follow through the body.</p>
           ) : planning ? (
             <p>
-              {plan.list.length > 1
+              {plan.list.length > 1 && !advanced
                 ? "Each journey plays in order. Select a medication to edit its route."
                 : "Choose how the medication enters the body."}
             </p>
@@ -349,7 +363,9 @@ export function Onboarding({
               <b>{name}</b>
               <span>
                 {plan.list.length > 1
-                  ? "+ " + (plan.list.length - 1) + " more. Plays in order"
+                  ? "+ " +
+                    (plan.list.length - 1) +
+                    (advanced ? " more" : " more. Plays in order")
                   : drug.selection
                     ? [alias, drug.selection.product[3]]
                         .filter(Boolean)
@@ -359,6 +375,36 @@ export function Onboarding({
             </div>
           )}
         </div>
+        {first && !adding && (
+          <div className="modeChoice">
+            <div
+              className="segments"
+              role="group"
+              aria-label="Journey mode"
+              aria-describedby="modeHelp"
+            >
+              {[false, true].map((enabled) => (
+                <button
+                  key={String(enabled)}
+                  type="button"
+                  aria-pressed={advanced === enabled}
+                  onClick={() => {
+                    if (enabled === advanced) return;
+                    setCounts({});
+                    chooseMode(enabled);
+                  }}
+                >
+                  {enabled ? "Advanced" : "Simplified"}
+                </button>
+              ))}
+            </div>
+            <p id="modeHelp">
+              Simplified uses plain language. Advanced covers cell signaling and
+              biochemical reactions. It’s best suited for doctors, pharmacists,
+              researchers, and educators.
+            </p>
+          </div>
+        )}
         {first ? (
           <div className="startChoices">
             <button type="button" onClick={() => go("medication")}>
@@ -376,7 +422,7 @@ export function Onboarding({
           <DiagnosisBrowser
             standalone
             library={library}
-            advanced={false}
+            advanced={advanced}
             used={used}
             select={select}
           />
@@ -387,9 +433,10 @@ export function Onboarding({
               role="search"
               onSubmit={(e) => {
                 e.preventDefault();
-                if (q && examples.length && !used(examples[0]))
-                  select(examples[0]);
-                else if (terms.length === 1) selectTerm(terms[0]);
+                const firstResult = q && results.current?.querySelector<HTMLButtonElement>(
+                  "button:enabled:not([hidden])",
+                );
+                if (firstResult) firstResult.click();
                 else browse(q);
               }}
             >
@@ -442,8 +489,26 @@ export function Onboarding({
                 featured ? "setupResults featuredGrid" : "setupResults"
               }
             >
-              {examples.map((d, i) => {
-                const [title, subtitle] = exampleName(d);
+              {resultsList.map((d, i) => {
+                const term = byProduct.get(d);
+                if (term)
+                  return (
+                    <button key={term[0]} onClick={() => selectTerm(term)}>
+                      <Specimen drug={d} images={images} />
+                      <span>
+                        <b>{simpleName(term[0])}</b>
+                        <small>
+                          {routeName(term[2])}, {term[3].length}{" "}
+                          {term[3].length === 1 ? "product" : "products"}
+                        </small>
+                      </span>
+                      <ChevronRight size={16} />
+                    </button>
+                  );
+                const [title, subtitle] =
+                  advanced && d.name === "Acetaminophen"
+                    ? [d.name, "Tylenol"]
+                    : exampleName(d);
                 const extra = featured && i >= featuredCount;
                 const ingredients = d.selection?.ids
                   .map((id) => library?.ingredients[id])
@@ -471,19 +536,6 @@ export function Onboarding({
                   </button>
                 );
               })}
-              {terms.slice(0, Math.max(2, 10 - examples.length)).map((t) => (
-                <button key={t[0]} onClick={() => selectTerm(t)}>
-                  <Specimen drug={directoryDrug(t, t[3][0])} images={images} />
-                  <span>
-                    <b>{simpleName(t[0])}</b>
-                    <small>
-                      {routeName(t[2])}, {t[3].length}{" "}
-                      {t[3].length === 1 ? "product" : "products"}
-                    </small>
-                  </span>
-                  <ChevronRight size={16} />
-                </button>
-              ))}
             </div>
             {!examples.length && !terms.length && (
               <p role="status">

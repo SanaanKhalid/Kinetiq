@@ -39,11 +39,14 @@ export class AtlasShape {
   }
 }
 
-const models = import.meta.glob<string>("../atlas-models/*.glb", {
-  eager: true,
-  query: "?url",
-  import: "default",
-});
+const models = import.meta.glob<string>(
+  ["../atlas-models/*.glb", "!../atlas-models/*-bones-detail.glb"],
+  {
+    eager: true,
+    query: "?url",
+    import: "default",
+  },
+);
 
 // Overview meshes remain available throughout. Only the most recent close-ups
 // are retained. A late decode never replaces the user's current selection.
@@ -76,11 +79,7 @@ export class AtlasAssets {
     void this.loader
       .loadAsync(url)
       .then(({ scene }) => {
-        const name = file.endsWith("-bones-detail")
-          ? "Skeleton"
-          : file.endsWith("-detail")
-            ? "Surface"
-            : file;
+        const name = file.endsWith("-detail") ? "Surface" : file;
         const node = scene.getObjectByName(name);
         if (!(node instanceof Mesh)) return;
         node.material.dispose();
