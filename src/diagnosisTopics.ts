@@ -10,6 +10,7 @@ export const topics: Record<
     region?: RegionSite;
     summary: string;
     detail: string;
+    pmc: number;
   }
 > = {
   liver: {
@@ -17,40 +18,45 @@ export const topics: Record<
     diagram: "protein",
     summary:
       "The liver processes nutrients, makes proteins and helps clear many substances from blood.",
+    pmc: 8657965,
     detail:
-      "Inflammation, scarring and impaired function can affect these processes differently. A liver diagnosis alone cannot establish clearance.",
+      "Hepatocyte CYP enzymes use oxygen and electrons from NADPH to oxidize many drugs. Liver disease alone does not establish the rate of this reaction.",
   },
   cirrhosis: {
     source: "https://medlineplus.gov/cirrhosis.html",
     diagram: "surface",
     summary:
       "Scar tissue changes the liver’s structure and can obstruct blood flow through it.",
+    pmc: 6912224,
     detail:
-      "Pressure can rise in the portal circulation. Fluid buildup and changes in brain function are separate complications.",
+      "TGF-β activates hepatic stellate cells. They become myofibroblasts that deposit collagen around sinusoids, increasing resistance to portal blood flow.",
   },
   fattyLiver: {
     source: "https://medlineplus.gov/steatoticliverdisease.html",
     diagram: "membrane",
     summary:
       "Fat accumulates inside liver cells. Some people also develop inflammation and scarring.",
+    pmc: 3633701,
     detail:
-      "Steatohepatitis and fibrosis represent more specific disease stages. Simple fat accumulation does not establish either.",
+      "Triglyceride droplets accumulate when fatty acid uptake and synthesis outpace β-oxidation and export in VLDL particles. This alone does not establish fibrosis.",
   },
   hepatitis: {
     source: "https://medlineplus.gov/hepatitis.html",
     diagram: "membrane",
     summary:
       "Hepatitis means inflammation of the liver. Viruses, immune activity and other causes can damage liver cells.",
+    pmc: 4553257,
     detail:
-      "Antiviral mechanisms depend on the responsible virus. Hepatitis B and C have different replication cycles.",
+      "In hepatitis B, CD8⁺ T cells recognize viral peptides displayed on hepatocyte MHC I. Killing infected cells can injure liver tissue.",
   },
   kidney: {
     source: "https://medlineplus.gov/chronickidneydisease.html",
     diagram: "lining",
     summary:
       "Damaged kidney filters can let protein pass into urine and leave more waste in the blood.",
+    pmc: 5996060,
     detail:
-      "Filtration rate and urine albumin provide different information. Kidney function cannot be calculated from this selection.",
+      "Nephrin links neighboring podocyte foot processes at the slit diaphragm. Disruption of this barrier can increase albumin loss independently of filtration rate.",
   },
   dialysis: {
     source: "https://medlineplus.gov/dialysis.html",
@@ -58,64 +64,72 @@ export const topics: Record<
     region: "Circulation",
     summary:
       "Dialysis removes some excess fluid and waste when kidney function is severely reduced.",
+    pmc: 9269577,
     detail:
-      "Dialysis replaces only part of kidney function. Anemia and abnormal mineral balance may need separate management.",
+      "In hemodialysis, urea diffuses down its concentration gradient into dialysate. A pressure difference across the membrane drives water removal by ultrafiltration.",
   },
   stones: {
     source: "https://medlineplus.gov/kidneystones.html",
     diagram: "lining",
     summary:
       "Dissolved substances in urine can form crystals that grow into stones.",
+    pmc: 9578669,
     detail:
-      "Calcium, uric acid and cystine stones have different chemistry. Prevention depends on the stone type.",
+      "When urine is supersaturated with calcium oxalate, crystals can nucleate and grow. Citrate complexes Ca²⁺, reducing the free calcium available for crystallization.",
   },
   heart: {
     source: "https://medlineplus.gov/heartdiseases.html",
     diagram: "muscle",
     summary:
       "Heart disease includes disorders of circulation, pumping and electrical rhythm.",
+    pmc: 5497788,
     detail:
-      "The heart muscle depends on oxygen delivery, coordinated contraction and electrical conduction. A broad diagnosis cannot identify the affected process.",
+      "In ventricular muscle, Ca²⁺ entering L-type channels opens ryanodine receptors on the sarcoplasmic reticulum. Released Ca²⁺ binds troponin C to initiate contraction.",
   },
   failure: {
     source: "https://medlineplus.gov/heartfailure.html",
     diagram: "muscle",
     summary:
       "The heart cannot fill or pump well enough to meet the body’s needs. Fluid may build up in the lungs or tissues.",
+    pmc: 6864038,
     detail:
-      "Reduced contraction and impaired filling can each cause heart failure. Ejection fraction helps distinguish different forms.",
+      "Reduced kidney perfusion can stimulate renin release. The resulting rise in angiotensin II and aldosterone increases sodium retention, which can worsen congestion.",
   },
   rhythm: {
     source: "https://medlineplus.gov/arrhythmia.html",
     diagram: "channel",
     summary:
       "Electrical impulses coordinate the heartbeat. Abnormal timing can produce a fast, slow or irregular rhythm.",
+    pmc: 3164530,
     detail:
-      "An impulse may arise at an unusual site or travel through an abnormal circuit. The type of arrhythmia matters.",
+      "In reentry, a one-way conduction block diverts the impulse. Slow conduction can let previously refractory tissue recover in time for the returning wave to excite it again.",
   },
   coronary: {
     source: "https://medlineplus.gov/coronaryarterydisease.html",
     diagram: "plasma",
     summary:
       "Plaque can narrow the vessels supplying heart muscle, limiting oxygen delivery.",
+    pmc: 2924812,
     detail:
-      "A sudden clot on a disrupted plaque can sharply reduce blood flow. Stable angina and a heart attack are different clinical settings.",
+      "Arterial proteoglycans retain LDL particles in the intima. Macrophages take up modified LDL and accumulate cholesterol esters, becoming foam cells.",
   },
   pressure: {
     source: "https://medlineplus.gov/highbloodpressure.html",
     diagram: "muscle",
     summary:
       "Sustained high pressure increases the load on artery walls and the heart.",
+    pmc: 2836766,
     detail:
-      "The amount of blood pumped each minute and resistance in small arteries both contribute to arterial pressure.",
+      "In arterioles, Ca²⁺ binds calmodulin and activates myosin light-chain kinase. Myosin phosphorylation contracts smooth muscle, increasing vascular resistance.",
   },
   lowPressure: {
     source: "https://medlineplus.gov/lowbloodpressure.html",
     diagram: "muscle",
     summary:
       "Very low pressure can reduce blood flow to organs. Some people experience symptoms mainly when standing.",
+    pmc: 4182314,
     detail:
-      "Posture, circulating volume and vascular tone matter. Orthostatic hypotension differs from shock.",
+      "On standing, reduced baroreceptor firing normally increases sympathetic norepinephrine release. Impaired signaling can blunt compensatory vasoconstriction.",
   },
   clot: {
     source: "https://medlineplus.gov/bloodclots.html",
@@ -123,24 +137,27 @@ export const topics: Record<
     region: "Circulation",
     summary:
       "Venous clots form when blood coagulates inside a vein and obstructs flow.",
+    pmc: 2408736,
     detail:
-      "A piece of clot can break free and travel through the right heart into the pulmonary arteries.",
+      "Factor Xa and its cofactor Va convert prothrombin to thrombin. Thrombin cleaves fibrinogen, exposing sites that let fibrin molecules assemble into a mesh.",
   },
   ulcer: {
     source: "https://medlineplus.gov/pepticulcer.html",
     diagram: "lining",
     summary:
       "An ulcer is a break in the protective lining of the stomach or duodenum.",
+    pmc: 3351764,
     detail:
-      "H. pylori infection and some anti-inflammatory drugs can weaken mucosal defenses. The cause changes the treatment objective.",
+      "One mechanism is cyclooxygenase inhibition by NSAIDs. Reduced prostaglandin synthesis weakens mucus and bicarbonate defenses against acid.",
   },
   giBleed: {
     source: "https://medlineplus.gov/gastrointestinalbleeding.html",
     diagram: "lining",
     summary:
       "A damaged vessel can bleed into the digestive tract. The source can lie anywhere from the esophagus to the rectum.",
+    pmc: 2518077,
     detail:
-      "Ulcers, enlarged veins and other lesions require different approaches. This scene illustrates the lining without identifying a bleeding site.",
+      "At a vessel injury, von Willebrand factor binds exposed collagen and captures platelets through glycoprotein Ib. This starts plug formation without identifying the bleeding source.",
   },
   gastroparesis: {
     source:
@@ -148,16 +165,18 @@ export const topics: Record<
     diagram: "muscle",
     summary:
       "The stomach moves food into the small intestine too slowly even though the outlet is open.",
+    pmc: 8678360,
     detail:
-      "Poorly coordinated stomach muscle contractions can delay emptying. This differs from a physical blockage.",
+      "Interstitial cells of Cajal generate electrical slow waves that coordinate antral contractions. Loss of these pacemaker cells can disrupt propulsion.",
   },
   reflux: {
     source: "https://medlineplus.gov/gerd.html",
     diagram: "lining",
     summary:
       "Stomach contents move into the esophagus, where acid can irritate the lining.",
+    pmc: 2728598,
     detail:
-      "The lower esophageal sphincter normally limits backflow. Reducing acidity and preventing reflux are distinct processes.",
+      "Inhibitory neurons release nitric oxide to relax the lower esophageal sphincter. Transient relaxation outside a swallow can permit reflux even when acid production is normal.",
   },
   swallow: {
     source: "https://medlineplus.gov/swallowingdisorders.html",
@@ -165,56 +184,63 @@ export const topics: Record<
     region: "Throat",
     summary:
       "Swallowing depends on coordinated nerves and muscles that move food safely toward the stomach.",
+    pmc: 2728598,
     detail:
-      "Inflammation, narrowing and impaired coordination can all interfere. The cause determines which pathway applies.",
+      "In the smooth muscle segment, acetylcholine promotes contraction behind the bolus while nitric oxide mediates relaxation ahead of it. Either step can lose coordination.",
   },
   colitis: {
     source: "https://www.cdc.gov/inflammatory-bowel-disease/about/",
     diagram: "lining",
     summary:
       "Inflammatory bowel disease causes persistent inflammation in parts of the digestive tract.",
+    pmc: 6407030,
     detail:
-      "Crohn’s disease and ulcerative colitis differ in location and depth of inflammation.",
+      "Inflammatory cytokines such as TNF can disrupt epithelial tight junctions. Increased permeability exposes immune cells beneath the lining to more luminal antigens.",
   },
   obstruction: {
     source: "https://medlineplus.gov/intestinalobstruction.html",
     diagram: "lining",
     summary:
       "A blockage can stop intestinal contents from moving forward. Gas and fluid may collect upstream.",
+    pmc: 8917926,
     detail:
-      "Mechanical obstruction and loss of intestinal movement have different causes. Relieving symptoms does not establish that the blockage has cleared.",
+      "Intestinal crypt cells secrete Cl⁻ through CFTR channels. Sodium and water follow into the lumen. Reducing secretion can limit fluid buildup but cannot remove a mechanical blockage.",
   },
   diabetes: {
     source: "https://medlineplus.gov/diabetes.html",
     diagram: "membrane",
     summary:
       "Glucose builds up in blood when insulin supply or the response to insulin is inadequate.",
+    pmc: 8935893,
     detail:
-      "The specific diabetes type determines the relative contributions of insulin deficiency and resistance.",
+      "Normally, glucose metabolism raises the ATP/ADP ratio in beta cells. ATP-sensitive K⁺ channels close, depolarization opens Ca²⁺ channels and insulin granules fuse with the membrane.",
   },
   pancreatitis: {
     source: "https://medlineplus.gov/pancreatitis.html",
     diagram: "protein",
     summary:
       "Inflammation can injure the pancreas. A previous episode does not establish ongoing disease.",
+    pmc: 3922492,
     detail:
-      "Chronic injury can reduce secretion of digestive enzymes. Enzyme deficiency is a separate complication.",
+      "Sustained Ca²⁺ elevation in pancreatic acinar cells can trigger premature conversion of trypsinogen to trypsin, contributing to injury inside the pancreas.",
   },
   gallbladder: {
     source: "https://medlineplus.gov/gallbladderdiseases.html",
     diagram: "lining",
     summary:
       "The gallbladder stores bile. Stones can form in the stored fluid and block the flow of bile.",
+    pmc: 8118137,
     detail:
-      "The composition and location of stones matter. A blocked duct and gallbladder inflammation are distinct problems.",
+      "Bile salts and phospholipids keep cholesterol in solution. When bile becomes supersaturated, cholesterol crystals can nucleate in mucin and grow into stones.",
   },
   asthma: {
     source: "https://medlineplus.gov/asthma.html",
     diagram: "muscle",
     summary:
       "Inflamed airways can narrow when surrounding muscle tightens and mucus accumulates.",
+    pmc: 3651056,
     detail:
-      "Relaxing airway smooth muscle changes airflow. Controlling the underlying inflammation is a separate goal.",
+      "In type 2 asthma, IL-13 activates STAT6 in airway epithelial cells, promoting mucus-producing goblet cells. This differs from rapid smooth muscle constriction.",
   },
   copd: {
     source: "https://medlineplus.gov/copd.html",
@@ -222,8 +248,9 @@ export const topics: Record<
     region: "Lung tissue",
     summary:
       "Damaged air sacs and narrowed airways make it harder to breathe air out.",
+    pmc: 4360323,
     detail:
-      "Emphysema reduces elastic recoil. Chronic bronchitis involves airway inflammation and excess mucus.",
+      "When protease activity exceeds antiprotease defenses, neutrophil elastase can degrade alveolar elastin. Loss of elastic recoil promotes airway collapse during expiration.",
   },
   lung: {
     source: "https://medlineplus.gov/lungdiseases.html",
@@ -231,8 +258,9 @@ export const topics: Record<
     region: "Lung tissue",
     summary:
       "Lung disease can affect airways, air sacs, supporting tissue or blood vessels.",
+    pmc: 11213971,
     detail:
-      "Airflow limitation and impaired gas exchange have different mechanisms. This overview does not assign a specific lung disease.",
+      "Type II alveolar cells secrete phospholipid-rich surfactant. It lowers surface tension at the air–liquid interface, helping stabilize alveoli during expiration.",
   },
   stroke: {
     source: "https://medlineplus.gov/stroke.html",
@@ -240,56 +268,63 @@ export const topics: Record<
     region: "Cranial vessels",
     summary:
       "A stroke injures brain tissue when a vessel becomes blocked or ruptures. This view concerns a previous event.",
+    pmc: 5204222,
     detail:
-      "Prevention after an ischemic stroke depends on the cause of the blockage. Bleeding in the brain requires a different assessment.",
+      "During ischemia, ATP depletion disrupts ion gradients. Excess extracellular glutamate activates NMDA receptors, allowing Ca²⁺ overload that can damage neurons. Hemorrhage begins differently.",
   },
   seizures: {
     source: "https://medlineplus.gov/epilepsy.html",
     diagram: "channel",
     summary:
       "A seizure involves a burst of abnormal electrical activity in the brain.",
+    pmc: 4838019,
     detail:
-      "Focal seizures begin in a network on one side of the brain. Generalized seizures engage networks on both sides.",
+      "Glutamatergic excitation and GABA-mediated inhibition shape network firing. A rise in extracellular K⁺ can depolarize neighboring neurons and help recruit them into a seizure.",
   },
   parkinson: {
     source: "https://medlineplus.gov/parkinsonsdisease.html",
     diagram: "nerve",
     summary:
       "Loss of dopamine-producing nerve cells disrupts circuits involved in movement.",
+    pmc: 9892636,
     detail:
-      "Changes in dopamine signaling contribute to slowness and stiffness. Other nerve systems also contribute to symptoms.",
+      "In the classic basal ganglia model, dopamine stimulates D1 neurons of the direct pathway and inhibits D2 neurons of the indirect pathway. Loss of both effects impedes movement.",
   },
   dementia: {
     source: "https://medlineplus.gov/dementia.html",
     diagram: "nerve",
     summary:
       "Dementia affects memory or thinking enough to interfere with everyday activities.",
+    pmc: 8458251,
     detail:
-      "Alzheimer’s disease, vascular injury and other causes affect different networks. A specific subtype matters.",
+      "In some dementias, loss of basal forebrain neurons reduces acetylcholine signaling in cortical networks involved in attention and memory. The pattern varies by subtype.",
   },
   depression: {
     source: "https://medlineplus.gov/depression.html",
     diagram: "nerve",
     summary:
       "Depression can affect mood, motivation, sleep and concentration over time.",
+    pmc: 7274898,
     detail:
-      "Multiple biological and environmental factors contribute. A change in one neurotransmitter cannot fully explain the condition.",
+      "Brain-derived neurotrophic factor (BDNF) activates TrkB receptors that support synaptic plasticity. Researchers study how stress alters this pathway, not a single cause of depression.",
   },
   bipolar: {
     source: "https://medlineplus.gov/bipolardisorder.html",
     diagram: "nerve",
     summary:
       "Bipolar disorder involves episodes of elevated or irritable mood and changes in energy. Depression can also occur.",
+    pmc: 3285204,
     detail:
-      "Acute mania, bipolar depression and prevention of later episodes are different therapeutic goals.",
+      "CLOCK and BMAL1 drive transcription of genes in the circadian feedback loop. Researchers study disruptions of these rhythms in bipolar disorder; no single clock gene explains mood episodes.",
   },
   spleen: {
     source: "https://medlineplus.gov/ency/article/003276.htm",
     diagram: "plasma",
     summary:
       "The spleen filters blood and participates in immune responses. Several diseases can cause it to enlarge.",
+    pmc: 5288342,
     detail:
-      "Liver disease, infection and disorders of blood cell production have different effects on the spleen.",
+      "Red pulp macrophages engulf aging red cells. Heme oxygenase breaks down heme, releasing iron that can return to plasma through ferroportin.",
   },
   bleeding: {
     source: "https://medlineplus.gov/bleedingdisorders.html",
@@ -297,8 +332,9 @@ export const topics: Record<
     region: "Circulation",
     summary:
       "Platelets and clotting proteins normally work together to stop bleeding after vessel injury.",
+    pmc: 2408736,
     detail:
-      "A clotting factor deficiency differs from impaired platelet function. Different deficiencies require different interventions.",
+      "Activated factor VIII helps factor IXa convert factor X to Xa on platelet surfaces. Deficiency of either VIII or IX limits the thrombin burst needed for stable fibrin formation.",
   },
   thyroid: {
     source: "https://medlineplus.gov/thyroiddiseases.html",
@@ -306,8 +342,9 @@ export const topics: Record<
     region: "Thyroid",
     summary:
       "The thyroid releases hormones that help regulate how tissues use energy.",
+    pmc: 13078365,
     detail:
-      "Excess and deficient thyroid hormone production have opposite effects. The selected disease category does not establish hormone levels.",
+      "Thyroid peroxidase uses hydrogen peroxide to iodinate tyrosine residues on thyroglobulin. Coupling these residues produces T4 and T3.",
   },
   mtc: {
     source: "https://www.cancer.gov/types/thyroid/treatment/by-stage",
@@ -315,8 +352,9 @@ export const topics: Record<
     region: "Thyroid",
     summary:
       "Medullary thyroid cancer starts in the thyroid’s C cells. A past diagnosis does not mean active cancer is present.",
+    pmc: 3594951,
     detail:
-      "Recurrent or metastatic disease has different treatment considerations from surveillance after treatment.",
+      "In RET-mutant tumors, the receptor tyrosine kinase can signal without its usual ligand. Persistent RAS–MAPK signaling can promote C-cell proliferation.",
   },
   glaucoma: {
     source: "https://medlineplus.gov/glaucoma.html",
@@ -324,8 +362,9 @@ export const topics: Record<
     region: "Eye",
     summary:
       "Glaucoma damages the optic nerve. Pressure inside the eye is an important risk factor.",
+    pmc: 9199435,
     detail:
-      "The balance between aqueous fluid production and drainage affects eye pressure. Optic nerve damage can occur even at ordinary pressures.",
+      "Extracellular matrix buildup in the trabecular meshwork can increase resistance to aqueous humor outflow. This can raise pressure, though glaucoma can also occur at normal pressure.",
   },
   retinopathy: {
     source: "https://medlineplus.gov/diabeticeyeproblems.html",
@@ -333,8 +372,9 @@ export const topics: Record<
     region: "Eye",
     summary:
       "Diabetes can damage small vessels supplying the retina at the back of the eye.",
+    pmc: 3580758,
     detail:
-      "Fluid leakage can cause macular swelling. In advanced disease, fragile new blood vessels may grow.",
+      "Retinal hypoxia increases VEGF expression. VEGF signaling in endothelial cells increases vascular permeability and can drive growth of fragile new vessels.",
   },
   gout: {
     source: "https://medlineplus.gov/gout.html",
@@ -342,8 +382,9 @@ export const topics: Record<
     region: "Joint lining",
     summary:
       "Urate crystals in joints can trigger sudden painful inflammation.",
+    pmc: 3218743,
     detail:
-      "Lowering urate over time and calming the inflammatory response during a flare are separate objectives.",
+      "Monosodium urate crystals can activate the NLRP3 inflammasome in primed macrophages. Caspase-1 cleaves pro-IL-1β to IL-1β, promoting neutrophil recruitment.",
   },
   anemia: {
     source: "https://medlineplus.gov/anemia.html",
@@ -351,8 +392,9 @@ export const topics: Record<
     region: "Bone marrow",
     summary:
       "Too little hemoglobin or too few healthy red blood cells can reduce oxygen delivery.",
+    pmc: 9029096,
     detail:
-      "Blood loss, reduced cell production and increased red cell destruction are distinct mechanisms.",
+      "Erythropoietin activates JAK2 and STAT5 in marrow erythroid precursors, supporting their survival. Impaired production differs from blood loss or accelerated red cell destruction.",
   },
   myasthenia: {
     source: "https://medlineplus.gov/myastheniagravis.html",
@@ -360,47 +402,53 @@ export const topics: Record<
     region: "Skeletal muscle",
     summary:
       "In myasthenia gravis, immune activity interferes with signals passing from nerves to muscles.",
+    pmc: 12110157,
     detail:
-      "Antibodies can disrupt acetylcholine receptors or other proteins needed for transmission at the neuromuscular junction.",
+      "In receptor-antibody positive disease, antibodies against nicotinic acetylcholine receptors can activate complement and damage the motor end plate. Smaller end-plate potentials may fail to trigger contraction.",
   },
   type1: {
     source: "https://medlineplus.gov/diabetestype1.html",
     diagram: "membrane",
     summary:
       "Immune damage to pancreatic beta cells greatly reduces insulin production.",
+    pmc: 5531393,
     detail:
-      "Without enough insulin, glucose uptake by muscle and fat falls and the liver can release excess glucose.",
+      "Autoreactive CD8⁺ T cells recognize beta-cell peptides displayed on MHC I. Cytotoxic granules can trigger beta-cell death, progressively reducing insulin secretion.",
   },
   type2: {
     source: "https://medlineplus.gov/diabetestype2.html",
     diagram: "membrane",
     summary:
       "Muscle, fat and liver respond less effectively to insulin. The pancreas may be unable to compensate.",
+    pmc: 10317183,
     detail:
-      "Insulin resistance and declining beta cell function can contribute in different proportions over time.",
+      "In muscle and fat, insulin normally signals through IRS–PI3K–Akt to move GLUT4 vesicles to the cell surface. Impaired trafficking limits glucose uptake even when insulin is present.",
   },
   gestational: {
     source: "https://medlineplus.gov/diabetesandpregnancy.html",
     diagram: "membrane",
     summary:
       "Insulin needs can increase during pregnancy. Blood glucose rises if insulin production cannot keep pace.",
+    pmc: 6108594,
     detail:
-      "Hormonal changes can reduce insulin sensitivity. Diabetes that predates pregnancy is a separate diagnosis.",
+      "Placental growth hormone contributes to maternal insulin resistance. Placental lactogens also signal through prolactin receptors to support beta-cell adaptation.",
   },
   prediabetes: {
     source: "https://medlineplus.gov/prediabetes.html",
     diagram: "membrane",
     summary:
       "Blood glucose is above the usual range but below the threshold for diabetes.",
+    pmc: 3266404,
     detail:
-      "Insulin resistance and limited beta cell compensation can increase the chance of progression to type 2 diabetes.",
+      "A blunted first phase of insulin secretion can delay suppression of hepatic glucose production after a glucose load. Beta-cell output must be interpreted relative to insulin sensitivity.",
   },
   schizophrenia: {
     source: "https://medlineplus.gov/schizophrenia.html",
     diagram: "nerve",
     summary: "Schizophrenia can affect perception, thought and motivation.",
+    pmc: 3730746,
     detail:
-      "Hallucinations, reduced motivation and cognitive changes represent different symptom groups. No single signaling pathway explains them all.",
+      "Imaging studies link psychosis in some patients to increased presynaptic dopamine synthesis and release in the striatum. This does not explain all cognitive or negative symptoms.",
   },
   schizoaffective: {
     source:
@@ -408,40 +456,45 @@ export const topics: Record<
     diagram: "nerve",
     summary:
       "Schizoaffective disorder combines psychotic symptoms with major mood episodes.",
+    pmc: 3730746,
     detail:
-      "The timing of psychosis relative to depression or mania helps distinguish this disorder from other illnesses.",
+      "Striatal dopamine release and postsynaptic D2 signaling are studied in psychosis more broadly. Neither signal explains the timing of mood episodes or identifies schizoaffective disorder.",
   },
   anxiety: {
     source: "https://medlineplus.gov/anxiety.html",
     diagram: "nerve",
     summary:
       "Generalized anxiety disorder involves persistent worry about multiple areas of life.",
+    pmc: 5938054,
     detail:
-      "Arousal, muscle tension, attention and sleep can all be affected. This differs from an isolated panic attack.",
+      "In the amygdala, interneurons release GABA. GABA-A receptor activation increases chloride conductance and can dampen firing in circuits that process threats.",
   },
   panic: {
     source: "https://medlineplus.gov/panicdisorder.html",
     diagram: "nerve",
     summary:
       "Panic disorder involves unexpected attacks of intense fear and persistent concern about further attacks.",
+    pmc: 4471296,
     detail:
-      "Physical alarm responses can include a racing heart, rapid breathing and trembling.",
+      "CO₂ combines with water to form carbonic acid, which dissociates into H⁺ and bicarbonate. Heightened sensitivity to changes in pH is one proposed contributor to panic.",
   },
   ocd: {
     source: "https://medlineplus.gov/obsessivecompulsivedisorder.html",
     diagram: "nerve",
     summary:
       "Intrusive thoughts can lead to repetitive actions or mental rituals intended to reduce distress.",
+    pmc: 3205262,
     detail:
-      "Short-lived relief can reinforce the cycle of obsessions and compulsions.",
+      "Cortical neurons release glutamate onto striatal neurons in loops involved in action selection. Altered glutamate signaling in these circuits is one hypothesis, not an established single cause.",
   },
   ptsd: {
     source: "https://medlineplus.gov/posttraumaticstressdisorder.html",
     diagram: "nerve",
     summary:
       "After trauma, reminders can trigger distress, intrusive memories or a sense of danger.",
+    pmc: 5859179,
     detail:
-      "Avoidance, altered mood and increased arousal are distinct parts of the stress response.",
+      "During arousal, norepinephrine activates β-adrenergic receptors in the amygdala. This can strengthen consolidation of fear memories, one process studied in PTSD.",
   },
   adhd: {
     source:
@@ -449,16 +502,18 @@ export const topics: Record<
     diagram: "nerve",
     summary:
       "ADHD affects the regulation of attention, activity or impulses across everyday situations.",
+    pmc: 2894421,
     detail:
-      "Inattentive and hyperactive-impulsive symptoms can occur separately or together. Attention depends on multiple neural networks.",
+      "In one prefrontal circuit model, norepinephrine activates α₂A receptors, lowering cAMP and closing HCN channels. This can strengthen persistent firing during working memory tasks.",
   },
   majorDepression: {
     source: "https://medlineplus.gov/depression.html",
     diagram: "nerve",
     summary:
       "Major depression involves a sustained episode of low mood or loss of interest that affects everyday functioning.",
+    pmc: 3005986,
     detail:
-      "Changes in sleep, appetite, energy and thinking can accompany the mood symptoms.",
+      "Dopamine signaling from the midbrain to the nucleus accumbens helps regulate effort for reward. Altered motivation can contribute to anhedonia without explaining the entire episode.",
   },
   migraine: {
     source: "https://medlineplus.gov/migraine.html",
@@ -466,24 +521,27 @@ export const topics: Record<
     region: "Cranial vessels",
     summary:
       "Migraine attacks can involve severe headache, nausea and sensitivity to light or sound.",
+    pmc: 9988538,
     detail:
-      "Nerve signaling around the head contributes to pain. Preventing attacks and interrupting an attack are distinct goals.",
+      "Trigeminal sensory fibers release CGRP. Its receptor complex couples to Gs, increasing cAMP in responsive cells and contributing to trigeminovascular signaling.",
   },
   alzheimer: {
     source: "https://medlineplus.gov/alzheimersdisease.html",
     diagram: "nerve",
     summary:
       "Alzheimer’s disease gradually damages brain networks involved in memory and thinking.",
+    pmc: 5137966,
     detail:
-      "Amyloid deposits, tau changes and loss of communication between neurons are features of the disease.",
+      "Sequential cleavage of amyloid precursor protein by β-secretase and γ-secretase releases amyloid-β peptides. Some aggregate into oligomers and plaques.",
   },
   insomnia: {
     source: "https://medlineplus.gov/insomnia.html",
     diagram: "nerve",
     summary:
       "Insomnia makes it difficult to fall asleep, stay asleep or return to sleep after waking too early.",
+    pmc: 9879039,
     detail:
-      "Sleep onset and sleep maintenance can be affected differently. The daytime effects also matter.",
+      "Hypothalamic neurons release orexins that activate OX1 and OX2 receptors in wake-promoting circuits. Persistent arousal can oppose sleep even as sleep pressure rises.",
   },
   hypothyroid: {
     source: "https://medlineplus.gov/hypothyroidism.html",
@@ -491,8 +549,9 @@ export const topics: Record<
     region: "Thyroid",
     summary:
       "The thyroid supplies too little hormone for the body’s needs. Many processes slow down.",
+    pmc: 5592130,
     detail:
-      "Thyroid hormones help regulate energy use by changing gene activity in responsive tissues.",
+      "With less T3 bound to nuclear thyroid hormone receptors, corepressors can remain at positively regulated genes, reducing transcription of metabolic proteins.",
   },
   hyperthyroid: {
     source: "https://medlineplus.gov/hyperthyroidism.html",
@@ -500,16 +559,18 @@ export const topics: Record<
     region: "Thyroid",
     summary:
       "Excess thyroid hormone speeds up many body processes, sometimes causing tremor and a fast heartbeat.",
+    pmc: 5047290,
     detail:
-      "Reducing hormone production and controlling symptoms of excess hormone are distinct objectives.",
+      "In Graves’ disease, stimulating antibodies bind the TSH receptor on thyroid cells. Gs signaling increases cAMP and drives hormone synthesis despite low pituitary TSH.",
   },
   crohn: {
     source: "https://medlineplus.gov/crohnsdisease.html",
     diagram: "lining",
     summary:
       "Crohn’s disease can cause patches of inflammation anywhere along the digestive tract.",
+    pmc: 8042267,
     detail:
-      "Inflammation can extend deep through the intestinal wall, contributing to narrowing or abnormal connections between tissues.",
+      "IL-23 receptor signaling activates STAT3 and helps sustain inflammatory Th17 responses in the bowel. Inflammation can extend through the full thickness of the wall.",
   },
   ulcerative: {
     source: "https://medlineplus.gov/ulcerativecolitis.html",
@@ -517,8 +578,9 @@ export const topics: Record<
     region: "Colon",
     summary:
       "Ulcerative colitis causes inflammation and ulcers in the inner lining of the large intestine.",
+    pmc: 4124271,
     detail:
-      "Inflammation usually starts in the rectum and can extend continuously through the colon.",
+      "In active disease, neutrophils infiltrate the colonic crypt epithelium, causing cryptitis. Collections of neutrophils in the crypt lumen form crypt abscesses.",
   },
   ibs: {
     source: "https://medlineplus.gov/irritablebowelsyndrome.html",
@@ -526,24 +588,27 @@ export const topics: Record<
     region: "Colon",
     summary:
       "Irritable bowel syndrome involves abdominal pain and changes in bowel habits.",
+    pmc: 1574906,
     detail:
-      "Gut sensitivity and motility can change. Constipation-predominant and diarrhea-predominant patterns need different approaches.",
+      "Enterochromaffin cells release serotonin in response to luminal stimuli. Signaling through 5-HT₃ and 5-HT₄ receptors influences visceral sensation and intestinal transit.",
   },
   afib: {
     source: "https://medlineplus.gov/atrialfibrillation.html",
     diagram: "channel",
     summary:
       "Disorganized electrical activity prevents the upper chambers of the heart from contracting effectively.",
+    pmc: 4711542,
     detail:
-      "Blood can pool in the atria. Preventing clots, controlling heart rate and restoring rhythm are separate goals.",
+      "Ectopic impulses from muscle sleeves around pulmonary veins can trigger fibrillation. Reentrant waves can sustain it. Limiting coagulation does not correct the electrical circuit.",
   },
   longQT: {
     source: "https://www.nhlbi.nih.gov/health/long-qt-syndrome",
     diagram: "channel",
     summary:
       "The heart’s electrical recovery after a beat takes longer than usual. This can increase the risk of dangerous rhythms.",
+    pmc: 3005298,
     detail:
-      "Ion channel changes can delay ventricular repolarization. Inherited and acquired QT prolongation have different causes.",
+      "Reduced outward K⁺ current, such as IKr, can prolong the ventricular action potential. L-type Ca²⁺ channels may reactivate, producing early afterdepolarizations.",
   },
   dvt: {
     source: "https://medlineplus.gov/deepveinthrombosis.html",
@@ -551,16 +616,18 @@ export const topics: Record<
     region: "Circulation",
     summary:
       "A clot in a deep vein can restrict blood returning toward the heart.",
+    pmc: 5680039,
     detail:
-      "Part of the clot can detach, travel through the heart and lodge in a pulmonary artery.",
+      "Stasis in venous valve pockets favors local hypoxia and endothelial activation. Recruited leukocytes and coagulation factors can promote a fibrin-rich thrombus that can embolize.",
   },
   pe: {
     source: "https://medlineplus.gov/pulmonaryembolism.html",
     diagram: "plasma",
     summary:
       "A clot can block a pulmonary artery and reduce blood flow through part of the lung.",
+    pmc: 11152621,
     detail:
-      "Ventilation can continue in areas with reduced perfusion. A large obstruction can strain the right side of the heart.",
+      "Obstruction creates ventilated but poorly perfused alveoli, increasing dead space. Platelet mediators such as thromboxane A₂ can constrict vessels and further increase right ventricular load.",
   },
   cholesterol: {
     source: "https://medlineplus.gov/cholesterol.html",
@@ -568,16 +635,18 @@ export const topics: Record<
     region: "Circulation",
     summary:
       "High levels of LDL cholesterol contribute to plaque accumulating in artery walls.",
+    pmc: 383819,
     detail:
-      "Lipoproteins carry cholesterol through blood. The liver helps regulate circulating LDL by removing particles from plasma.",
+      "Hepatocyte LDL receptors bind apoB-100 and internalize particles through coated pits. Acidic endosomes separate LDL from its receptor, allowing receptor recycling.",
   },
   obesity: {
     source: "https://medlineplus.gov/obesity.html",
     diagram: "membrane",
     summary:
       "Obesity involves excess body fat that can affect health. Appetite, energy use and many other factors contribute.",
+    pmc: 8050006,
     detail:
-      "Signals between the digestive system, fat tissue and brain influence hunger and fullness. Responses vary across individuals.",
+      "Leptin from fat cells can stimulate hypothalamic POMC neurons. Cleavage of POMC yields α-MSH, which activates MC4 receptors in downstream neurons to reduce food intake.",
   },
   allergy: {
     source: "https://medlineplus.gov/hayfever.html",
@@ -585,8 +654,9 @@ export const topics: Record<
     region: "Nose",
     summary:
       "In allergic rhinitis, an immune response to airborne allergens causes nasal itching, sneezing or congestion.",
+    pmc: 9599528,
     detail:
-      "Histamine and other inflammatory mediators act on sensory nerves and blood vessels in the nasal lining.",
+      "An allergen cross-links IgE bound to FcεRI receptors on mast cells. Degranulation releases histamine, activating H1 receptors on sensory nerves and blood vessels.",
   },
   ironDeficiency: {
     source: "https://medlineplus.gov/ency/article/000584.htm",
@@ -594,8 +664,9 @@ export const topics: Record<
     region: "Bone marrow",
     summary:
       "An iron shortage limits the production of hemoglobin in developing red blood cells.",
+    pmc: 13579797,
     detail:
-      "As iron stores fall, the marrow may produce smaller cells carrying less hemoglobin.",
+      "In erythroblast mitochondria, ferrochelatase inserts Fe²⁺ into protoporphyrin IX to form heme. Iron scarcity limits this reaction and hemoglobin assembly.",
   },
   arthritis: {
     source: "https://medlineplus.gov/arthritis.html",
@@ -603,8 +674,9 @@ export const topics: Record<
     region: "Joint lining",
     summary:
       "Pain and stiffness can arise from many different joint disorders.",
+    pmc: 6975075,
     detail:
-      "Cartilage damage, autoimmune inflammation and crystals can produce similar symptoms through different mechanisms.",
+      "Inflamed tissues can produce prostaglandin E₂, which sensitizes nearby nociceptors. This pain pathway does not distinguish cartilage injury from autoimmune or crystal-induced inflammation.",
   },
   oa: {
     source: "https://medlineplus.gov/osteoarthritis.html",
@@ -612,8 +684,9 @@ export const topics: Record<
     region: "Joint lining",
     summary:
       "Osteoarthritis changes cartilage, bone and other structures of the joint.",
+    pmc: 3219800,
     detail:
-      "Mechanical stress and tissue changes can impair joint movement. Pain relief alone does not restore lost cartilage.",
+      "ADAMTS aggrecanases cleave aggrecan, reducing cartilage’s ability to retain water. MMP-13 can degrade the type II collagen network that gives cartilage tensile strength.",
   },
   ra: {
     source: "https://medlineplus.gov/rheumatoidarthritis.html",
@@ -621,8 +694,9 @@ export const topics: Record<
     region: "Joint lining",
     summary:
       "Immune activity inflames the joint lining in rheumatoid arthritis.",
+    pmc: 4096779,
     detail:
-      "Persistent synovial inflammation can damage cartilage and bone. Symptom relief and disease modification are distinct goals.",
+      "TNF promotes RANKL expression in inflamed synovium. RANKL drives osteoclast differentiation, linking persistent inflammation to erosion of adjacent bone.",
   },
   osteoporosis: {
     source: "https://medlineplus.gov/osteoporosis.html",
@@ -630,8 +704,9 @@ export const topics: Record<
     region: "Bone",
     summary:
       "Loss of bone strength makes fractures more likely, sometimes after a minor fall.",
+    pmc: 4202272,
     detail:
-      "Bone tissue is constantly renewed. Bone mass can decline when resorption exceeds formation.",
+      "RANKL binds RANK on osteoclast precursors, promoting bone-resorbing cells. Osteoprotegerin intercepts RANKL. Bone mass falls when resorption outpaces osteoblast activity.",
   },
   ed: {
     source: "https://medlineplus.gov/erectiledysfunction.html",
@@ -639,8 +714,9 @@ export const topics: Record<
     region: "Pelvic region",
     summary:
       "An erection depends on nerve signals, blood flow and smooth muscle relaxation.",
+    pmc: 1351051,
     detail:
-      "Vascular, neurological and psychological factors can interrupt this response. The example cannot identify a cause.",
+      "Nitric oxide activates soluble guanylate cyclase in cavernosal muscle. cGMP activates protein kinase G, reducing cytosolic Ca²⁺ and relaxing the tissue.",
   },
   pain: {
     source: "https://medlineplus.gov/pain.html",
@@ -648,23 +724,26 @@ export const topics: Record<
     region: "Peripheral nerve",
     summary:
       "Sensory signals from irritated or injured tissues travel through nerves to the spinal cord and brain.",
+    pmc: 6975075,
     detail:
-      "Peripheral sensitization and central processing both affect the experience of pain. The illustration concerns minor aches.",
+      "In peripheral nociceptors, prostaglandin E₂ can raise cAMP and activate PKA. Phosphorylation of ion channels can lower the threshold for firing.",
   },
   fever: {
     source: "https://medlineplus.gov/fever.html",
     diagram: "nerve",
     summary:
       "A fever occurs when the brain raises the body’s temperature setting, often during infection.",
+    pmc: 6047205,
     detail:
-      "Heat conservation and shivering can raise temperature toward the new setting. Lowering fever does not treat its cause.",
+      "Inflammatory cytokines induce prostaglandin E₂ synthesis in brain endothelial cells. Signaling through preoptic EP3 receptors recruits heat-conserving and heat-producing responses.",
   },
   candida: {
     source: "https://medlineplus.gov/yeastinfections.html",
     diagram: "membrane",
     summary:
       "Candida yeasts can overgrow on mucosal surfaces or cause deeper infections.",
+    pmc: 3434674,
     detail:
-      "The site of infection and the susceptibility of the organism both matter. Local and invasive infections require different approaches.",
+      "The immune receptor Dectin-1 recognizes exposed fungal β-glucans. Syk and CARD9 relay this signal to NF-κB, promoting inflammatory cytokine production.",
   },
 };

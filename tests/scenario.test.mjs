@@ -197,14 +197,93 @@ test("Advanced cellular pathways preserve the original action and use a separate
   const closeup = advanced.find((s) => s.title === "Molecular target");
   assert.match(closeup.caption, /chloride conductance/);
   assert.match(closeup.scienceSource, /NBK2510/);
-  assert.equal(
-    advanced.find((s) => s.target).caption,
-    basic.find((s) => s.target).caption,
-  );
+  const action = advanced.find((s) => s.target);
+  assert.ok(action.caption.startsWith(basic.find((s) => s.target).caption));
+  assert.match(action.caption, /allosteric pocket/);
+  assert.notEqual(action.scienceSource, closeup.scienceSource);
   assert.deepEqual(
     advanced.map((s) => s.title),
     basic.map((s) => s.title),
   );
+});
+
+test("Advanced adds sourced, readable text to each stage of every product and linked diagnosis", () => {
+  const { all, linked } = diagnosisDirectory(lib, true);
+  function check(d, id) {
+    const basic = path(d, id);
+    const advanced = path(d, id, true);
+    const label = `${d.name} ${d.selection?.product[0] ?? ""} / ${id ?? "default"}`;
+    assert.equal(advanced.length, basic.length, label);
+    for (const [i, s] of advanced.entries()) {
+      const where = label + " / " + s.title;
+      assert.equal(s.title, basic[i].title, where);
+      assert.notEqual(s.caption, basic[i].caption, where);
+      assert.doesNotMatch(s.caption, /undefined|\[object Object\]/, where);
+      assert.match(s.scienceSource, /^https:\/\//, where);
+      assert.equal(basic[i].scienceSource, undefined, where);
+      assert.equal(s.bodyCaption, undefined, where);
+      assert.ok(s.seconds * 19 >= s.caption.length, where);
+      if (s.condition) {
+        assert.ok(s.caption.includes(topics[id].detail), where);
+        assert.ok(!basic[i].caption.includes(topics[id].detail), where);
+        assert.ok(s.scienceSource.endsWith(`/PMC${topics[id].pmc}/`), where);
+      }
+    }
+  }
+  for (const d of all) check(d);
+  for (const [id, products] of linked) for (const d of products) check(d, id);
+});
+
+test("Advanced keeps delivery, action, disease biology and clearance distinct", () => {
+  const tylenol = path(guided("Acetaminophen"), "fever", true);
+  assert.match(tylenol.find((s) => s.title === "Liver").caption, /NAPQI/);
+  assert.match(tylenol.find((s) => s.condition).caption, /EP3/);
+  assert.match(tylenol.find((s) => s.target).caption, /AM404.*uncertain/);
+  assert.match(tylenol.at(-1).caption, /glomerular/);
+  const calcium = guided("Calcium carbonate");
+  const antacid = path(calcium, "reflux", true).find((s) => s.target);
+  assert.match(antacid.caption, /CaCO₃ \+ 2 H⁺/);
+  assert.doesNotMatch(antacid.caption, /hydroxyapatite/);
+  assert.match(
+    path(calcium, "osteoporosis", true).find((s) => s.target).caption,
+    /hydroxyapatite/,
+  );
+  const metformin = path(guided("Metformin"), "type1", true);
+  assert.match(
+    metformin.find((s) => s.condition).caption,
+    /CD8.*background only/,
+  );
+  assert.match(metformin.at(-1).caption, /OCT2.*MATE1/);
+  assert.ok(!metformin.some((s) => s.context));
+  const oral = path(product("RYBELSUS (Oral Pill)"), "type2", true);
+  assert.match(
+    oral.find((s) => s.interior === "gastric").caption,
+    /SNAC.*pepsin/,
+  );
+  assert.match(oral.find((s) => s.target).caption, /KATP/);
+  assert.match(oral.find((s) => s.condition).caption, /GLUT4/);
+});
+
+test("Advanced explains combination components separately without assigning a target to unknown products", () => {
+  const actions = path(product("TYLENOL PM (Oral Pill)"), "pain", true).filter(
+    (s) => s.target,
+  );
+  assert.equal(actions.length, 2);
+  assert.match(
+    actions.find((s) => s.target.names === "acetaminophen").caption,
+    /AM404/,
+  );
+  assert.match(
+    actions.find((s) => s.target.names === "diphenhydramine").caption,
+    /IP₃/,
+  );
+  const limited = path(
+    product("A.E.R. WITCH HAZEL (Topical)"),
+    undefined,
+    true,
+  ).find((s) => s.target);
+  assert.equal(limited.target.target, "Specific target unconfirmed");
+  assert.match(limited.caption, /cannot establish/);
 });
 test("All 78 condition pickers and every product lookup agree in both directions", () => {
   const { all, linked } = diagnosisDirectory(lib, true);

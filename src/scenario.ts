@@ -11,6 +11,8 @@ import {
 import { nuclearReceptor } from "./targetSites.ts";
 import { deliveryRoute } from "./delivery.ts";
 import type { Stage } from "./journey.ts";
+import { addScience, stageScience } from "./stageScience.ts";
+import { evidenceScience, targetScience } from "./targetScience.ts";
 import { label, type Drug, type Entry } from "./science.ts";
 
 export const maxUnits = 100;
@@ -115,8 +117,6 @@ const advancedActions: Record<string, string> = {
     "Insulin receptor tyrosine kinase activates IRS–PI3K–Akt signaling. Akt limits hepatic gluconeogenic gene expression and promotes GLUT4 transport to the cell surface in muscle and fat.",
   Glipizide:
     "Glipizide closes ATP-sensitive potassium channels in beta cells. Depolarization opens voltage-gated calcium channels. Calcium entry triggers exocytosis of insulin granules.",
-  Metformin:
-    "Metformin suppresses hepatic glucose production, including gluconeogenesis, and improves peripheral insulin sensitivity. The contribution of individual molecular pathways remains under study.",
   Atorvastatin:
     "Competitive inhibition of HMG-CoA reductase limits formation of mevalonate. Falling cholesterol in hepatocytes increases LDL receptor expression and receptor-mediated uptake of circulating LDL.",
   Lisinopril:
@@ -145,10 +145,6 @@ const advancedActions: Record<string, string> = {
     "Inhibition of fungal lanosterol 14α-demethylase impairs ergosterol synthesis. Accumulating methylated sterols disrupt membrane function in susceptible fungi.",
   Cetirizine:
     "Cetirizine antagonizes peripheral H1 receptors. This attenuates histamine-mediated sensory signaling and increased vascular permeability in allergic inflammation.",
-  "Calcium carbonate":
-    "Once absorbed, calcium can enter the mineral phase of bone. Calcium and phosphate form hydroxyapatite crystals within the collagen matrix.",
-  "Ferrous sulfate":
-    "Absorbed iron can bind transferrin for transport to bone marrow. Erythroid precursors incorporate iron into heme for hemoglobin synthesis.",
 };
 const mechanismSources: Record<string, string> = {
   Haloperidol: "https://pmc.ncbi.nlm.nih.gov/articles/PMC4205586/",
@@ -157,6 +153,17 @@ const mechanismSources: Record<string, string> = {
   Omeprazole: "https://pubmed.ncbi.nlm.nih.gov/3028428/",
   Sertraline: "https://www.ncbi.nlm.nih.gov/books/NBK554406/",
   Escitalopram: "https://www.ncbi.nlm.nih.gov/books/NBK554406/",
+  Atorvastatin: "https://pmc.ncbi.nlm.nih.gov/articles/PMC5483422/",
+  Ibuprofen: "https://pmc.ncbi.nlm.nih.gov/articles/PMC6975075/",
+  Sildenafil: "https://pmc.ncbi.nlm.nih.gov/articles/PMC1351051/",
+  Fluconazole: "https://pmc.ncbi.nlm.nih.gov/articles/PMC6491756/",
+  Donepezil: "https://pmc.ncbi.nlm.nih.gov/articles/PMC2894301/",
+  Apixaban: "https://pmc.ncbi.nlm.nih.gov/articles/PMC2408736/",
+  Cetirizine: "https://pmc.ncbi.nlm.nih.gov/articles/PMC3650962/",
+  Amlodipine: "https://pmc.ncbi.nlm.nih.gov/articles/PMC2836766/",
+  Losartan: "https://pmc.ncbi.nlm.nih.gov/articles/PMC5607088/",
+  Lisinopril: "https://pmc.ncbi.nlm.nih.gov/articles/PMC5607088/",
+  Levothyroxine: "https://pmc.ncbi.nlm.nih.gov/articles/PMC5592130/",
 };
 
 // Explain the normal pathway at a known target. Agonism, antagonism and
@@ -168,6 +175,7 @@ function cellularPathway(target: string) {
       source: "https://www.ncbi.nlm.nih.gov/books/NBK26813/",
     };
   switch (target) {
+    case "Mu opioid receptor":
     case "Mu opioid receptors":
       return {
         text: "Activated μ receptors couple to Gi/o proteins. Reduced presynaptic calcium influx can limit neurotransmitter release, while potassium channel opening reduces neuronal excitability.",
@@ -194,6 +202,47 @@ function cellularPathway(target: string) {
         source: "https://www.ncbi.nlm.nih.gov/books/NBK2510/",
       };
   }
+}
+
+function describeAction(stage: Stage, name?: string) {
+  const t = stage.target!;
+  // An ingredient record cannot resolve a product's uncertain mechanism.
+  if (
+    t.scope === "uncertain" ||
+    t.details?.shared ||
+    t.scope === "unranked" ||
+    t.scope === "origin"
+  ) {
+    addScience(stage, evidenceScience(t));
+    return;
+  }
+  if (name && !stage.combination && advancedActions[name]) {
+    stage.caption += " " + advancedActions[name];
+    stage.scienceSource = mechanismSources[name] ?? t.source;
+    return;
+  }
+  if (t.details?.uncertain) {
+    addScience(stage, evidenceScience(t));
+    return;
+  }
+  const specific = targetScience(t);
+  if (specific) {
+    addScience(stage, specific);
+    return;
+  }
+  const pathway = cellularPathway(t.target);
+  if (pathway) {
+    stage.caption += " " + pathway.text;
+    stage.scienceSource = pathway.source;
+    return;
+  }
+  const excerpt = !stage.combination && !t.scope && t.details?.mechanism;
+  if (excerpt && !stage.caption.includes(excerpt)) {
+    stage.caption += " “" + excerpt + "”";
+    stage.scienceSource = t.details?.source;
+    return;
+  }
+  addScience(stage, evidenceScience(t));
 }
 
 export type StoryOptions = Pick<Entry, "diagnosis"> & { advanced?: boolean };
@@ -271,82 +320,25 @@ export function describeJourney(
     }
   }
   for (const stage of stages) {
-    if (advanced) {
-      if (stage.interior === "receptor") {
-        stage.caption +=
-          " In pancreatic beta cells, GLP-1 receptor activation stimulates adenylyl cyclase via Gs. Rising cAMP activates PKA and Epac2, amplifying glucose-dependent insulin secretion.";
-        stage.bodyCaption = undefined;
-        stage.reference = {
-          citation: "GLP-1 signaling",
-          source: "https://pmc.ncbi.nlm.nih.gov/articles/PMC3556522/",
-        };
-      } else if (stage.target) {
-        const t = stage.target;
-        const detail = name && advancedActions[name];
-        const biology =
-          !t.details?.uncertain &&
-          !t.details?.shared &&
-          (!t.scope || t.scope === "multi-tissue") &&
-          cellularPathway(t.target);
-        if (detail) {
-          stage.caption =
-            pair?.focus && stage === focus
-              ? stage.caption + " " + detail
-              : detail;
-          stage.scienceSource =
-            mechanismSources[name] ?? guidedMatch(d)?.source;
-        } else if (biology) {
-          const closeup =
-            stage === action &&
-            stages.find(
-              (s) =>
-                s.title === "Molecular target" &&
-                s.diagram === "channel" &&
-                !s.target,
-            );
-          if (closeup) {
-            closeup.caption = biology.text;
-            closeup.scienceSource = biology.source;
-          } else {
-            stage.caption += " " + biology.text;
-            stage.scienceSource = biology.source;
-          }
-        } else if (!t.details?.shared && !t.scope && !t.details?.uncertain) {
-          const excerpt = !stage.combination && t.details?.mechanism;
-          if (excerpt && !stage.caption.includes(excerpt)) {
-            stage.caption += " “" + excerpt + "”";
-            stage.scienceSource = t.details?.source;
-          } else if (t.records?.length === 1) {
-            const [target, effect] = t.records[0];
-            stage.caption +=
-              " ChEMBL lists " +
-              target +
-              " (" +
-              effect.toLowerCase() +
-              ") for this ingredient.";
-          }
-        }
-      } else if (stage.organ === "Liver" && ids(d).join() === "161") {
-        stage.caption =
-          "Hepatic glucuronidation and sulfation convert most acetaminophen to conjugates. CYP enzymes, especially CYP2E1, form a smaller amount of NAPQI, normally neutralized by glutathione.";
-        stage.reference = {
-          citation: "Acetaminophen metabolism",
-          source: "https://www.ncbi.nlm.nih.gov/books/NBK441917/",
-        };
-      } else if (stage.binding) {
-        stage.caption +=
-          " Reversible binding creates an equilibrium between free and protein-bound molecules. Only the unbound fraction can diffuse across membranes.";
-      } else if (stage.interior === "villi" && !d.selection) {
-        stage.caption +=
-          " Absorbed molecules enter intestinal capillaries that drain toward the hepatic portal vein.";
-      }
-    }
     if (stage.phase === "clearance" && stage.title === "Elimination")
       stage.caption =
         "As " +
         d.name +
         " is cleared, the amount circulating falls. The fading markers illustrate this change without assuming a specific elimination rate or organ.";
-    if (stage.caption.length > 190)
+    if (advanced) {
+      stage.bodyCaption = undefined;
+      if (stage.target) describeAction(stage, name);
+      else if (stage.title === "Molecular target" && action.target) {
+        const pathway =
+          !action.target.details?.uncertain &&
+          cellularPathway(action.target.target);
+        if (pathway) {
+          stage.caption = pathway.text;
+          stage.scienceSource = pathway.source;
+        } else addScience(stage, stageScience(stage, d, action, name));
+      } else addScience(stage, stageScience(stage, d, action, name));
+    }
+    if (advanced || stage.caption.length > 190)
       stage.seconds = Math.max(
         stage.seconds,
         Math.ceil(stage.caption.length / 19),
@@ -365,6 +357,9 @@ export function describeJourney(
       region: topic.region,
       highlight: topic.region ? undefined : condition.organ,
       caption: topic.summary + (advanced ? " " + topic.detail : ""),
+      scienceSource: advanced
+        ? `https://pmc.ncbi.nlm.nih.gov/articles/PMC${topic.pmc}/`
+        : undefined,
       reference: { source: topic.source, citation: "Condition overview" },
     };
     if (!pair) {
