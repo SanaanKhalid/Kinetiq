@@ -313,7 +313,17 @@ export function stageScience(
         "SNAC buffers the local pH, reducing pepsin-mediated peptide cleavage, and promotes transcellular transport through gastric epithelial cells.",
       ];
     const form = d.selection?.product[2] ?? "";
-    if (form.includes("Delayed Release") || name === "Omeprazole")
+    if (form.includes("Delayed Release") && ids(d).join() === "8640")
+      return [
+        5123661,
+        "Delayed-release prednisone has a timed lag. Fluid penetrates the outer layer before the core releases prednisone, delaying the start of absorption rather than extending the drug’s half-life.",
+      ];
+    if (form.includes("Delayed Release"))
+      return [
+        9783935,
+        "Delayed release separates swallowing from drug release. A coating may dissolve at a threshold pH or erode after a time lag. The dosage form alone does not identify the trigger.",
+      ];
+    if (!d.selection && name === "Omeprazole")
       return [
         8241197,
         "In an enteric coating, acidic polymer groups stay protonated at low pH. Deprotonation at higher intestinal pH can dissolve the coating and allow release.",

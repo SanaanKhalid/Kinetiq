@@ -264,6 +264,15 @@ test("Advanced keeps delivery, action, disease biology and clearance distinct", 
   assert.match(oral.find((s) => s.condition).caption, /GLUT4/);
 });
 
+test("Delayed release does not imply a pH trigger for prednisone", () => {
+  for (const name of ["RAYOS", "predniSONE"]) {
+    const d = product(name + " (Oral Pill)", /Delayed Release/);
+    const stomach = path(d, undefined, true).find((s) => s.title === "Stomach");
+    assert.match(stomach.caption, /timed lag/);
+    assert.doesNotMatch(stomach.caption, /enteric coating|intestinal pH/);
+  }
+});
+
 test("Advanced explains combination components separately without assigning a target to unknown products", () => {
   const actions = path(product("TYLENOL PM (Oral Pill)"), "pain", true).filter(
     (s) => s.target,
