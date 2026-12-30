@@ -170,6 +170,7 @@ export function targetScience(t: ActiveDrug): Science | undefined {
         "Neprilysin degrades natriuretic peptides. These peptides activate receptor guanylate cyclases, raising cGMP and promoting vasodilation and sodium excretion.",
       ];
     case "Local blood flow":
+    case "Local blood vessel tone":
     case "Swelling in the nasal passages":
       return [
         12698654,
@@ -491,11 +492,19 @@ export function targetScience(t: ActiveDrug): Science | undefined {
     case "Calcium channels":
     case "L-type calcium channels":
     case "Voltage-gated L-type calcium channel":
-    case "Vascular smooth muscle":
-    case "Local blood vessel tone":
       return [
         2836766,
         "In arterial smooth muscle, Ca²⁺ influx through L-type channels activates calmodulin and myosin light-chain kinase. Myosin phosphorylation permits contraction.",
+      ];
+    case "Vascular smooth muscle":
+      if (t.names === "phenylephrine")
+        return [
+          9448338,
+          "α₁ receptor activation stimulates Gq and phospholipase C. IP₃ mobilizes intracellular Ca²⁺, promoting vascular smooth muscle contraction.",
+        ];
+      return [
+        5687289,
+        "Bioactivation of organic nitrates stimulates nitric oxide signaling. Soluble guanylate cyclase produces cGMP, activating protein kinase G and promoting smooth muscle relaxation.",
       ];
     case "PDE5 enzyme":
     case "Phosphodiesterase 5A":
@@ -534,10 +543,14 @@ export function targetScience(t: ActiveDrug): Science | undefined {
       ];
     case "Muscarinic receptors":
     case "Peripheral muscarinic receptors":
+      return [
+        5818261,
+        "Muscarinic M1, M3 and M5 receptors signal through Gq to raise cytosolic Ca²⁺. M2 and M4 couple to Gi/o and can suppress adenylyl cyclase. The tissue response depends on receptor subtype.",
+      ];
     case "Airway muscle tone":
       return [
-        1479816,
-        "One example is the M3 receptor on airway smooth muscle. Acetylcholine activates Gq–phospholipase C signaling, releasing Ca²⁺ via IP₃ and promoting contraction.",
+        4033977,
+        "Theophylline can inhibit phosphodiesterases that hydrolyze cyclic nucleotides. Higher cAMP can promote airway smooth muscle relaxation. Other mechanisms may also contribute.",
       ];
     case "Acetylcholinesterase":
       return [
@@ -643,10 +656,14 @@ export function targetScience(t: ActiveDrug): Science | undefined {
         5786190,
         "Voltage-sensitive Na⁺ channels open during depolarization and rapidly inactivate. Recovery from inactivation determines how soon another action potential can propagate.",
       ];
-    case "Local pain signals":
-    case "Local pain sensation":
     case "Local sensory nerves":
     case "Local sensation":
+      return [
+        5786190,
+        "Sensory fibers need voltage-gated Na⁺ currents to propagate action potentials. Reducing available channels can interrupt transmission of sensory signals.",
+      ];
+    case "Local pain signals":
+    case "Local pain sensation":
       return [
         5198052,
         "In cutaneous sensory endings, heat or chemical stimuli can open TRP channels. Inward cation current depolarizes the membrane and can initiate action potentials.",
@@ -670,8 +687,27 @@ export function targetScience(t: ActiveDrug): Science | undefined {
         8042267,
         "IL-23 binds a receptor containing IL-12Rβ1 and IL-23R. JAK2 and TYK2 activate STAT3, helping sustain inflammatory T-cell responses.",
       ];
-    case "IL-4 and IL-13 signaling":
     case "Airway inflammation":
+      if (/^(benralizumab|mepolizumab|reslizumab)$/.test(t.names))
+        return [
+          11867899,
+          "IL-5 binding to its receptor supports eosinophil maturation and survival. Targeting IL-5 or its receptor reduces the eosinophil contribution to airway inflammation.",
+        ];
+      if (t.names === "omalizumab")
+        return [
+          11867899,
+          "Binding free IgE limits its attachment to high-affinity FcεRI receptors on mast cells and basophils, reducing allergen-triggered mediator release.",
+        ];
+      if (t.names === "tezepelumab")
+        return [
+          11867899,
+          "Airway epithelial cells release thymic stromal lymphopoietin (TSLP) in response to injury. Blocking this signal can reduce downstream activation of multiple inflammatory cell types.",
+        ];
+      return [
+        6693390,
+        "Inhaled corticosteroids activate intracellular glucocorticoid receptors. In the nucleus, these receptors regulate transcription of inflammatory mediators in airway cells.",
+      ];
+    case "IL-4 and IL-13 signaling":
       return [
         3651056,
         "In type 2 inflammation, IL-13 activates a receptor complex containing IL-4Rα. STAT6 signaling can increase epithelial mucus production.",
@@ -711,8 +747,12 @@ export function targetScience(t: ActiveDrug): Science | undefined {
         3792396,
         "Variable loops on antibody heavy and light chains form a binding surface. Hydrogen bonds, electrostatic forces and hydrophobic contacts confer specificity for an antigenic epitope.",
       ];
-    case "RANK ligand":
     case "Bone-resorbing cells":
+      return [
+        4652608,
+        "Nitrogen-containing bisphosphonates inhibit farnesyl pyrophosphate synthase in osteoclasts. Reduced prenylation of small GTPases impairs the cells’ ability to resorb bone.",
+      ];
+    case "RANK ligand":
       return [
         4202272,
         "RANKL binding to RANK activates NF-κB and NFATc1 in precursors, driving differentiation into osteoclasts that acidify the bone surface to dissolve mineral.",
@@ -799,9 +839,14 @@ export function targetScience(t: ActiveDrug): Science | undefined {
     case "Lanosterol 14-alpha demethylase":
       return fungalCyp;
     case "Hepatitis B virus polymerase":
+      if (t.names === "entecavir")
+        return [
+          1866160,
+          "Entecavir triphosphate competes with a guanosine nucleotide at viral polymerase. Its incorporation can stall DNA elongation after additional nucleotides are added.",
+        ];
       return [
         4639421,
-        "The triphosphate of a nucleoside analogue can compete with natural nucleotides at viral polymerase. Incorporating an analogue lacking a 3′ hydroxyl stops DNA chain extension.",
+        "Tenofovir diphosphate competes with dATP at viral polymerase. After incorporation, the lack of a 3′ hydroxyl prevents DNA chain extension.",
       ];
     case "HIV reverse transcriptase":
     case "Human immunodeficiency virus type 1 reverse transcriptase":
@@ -811,8 +856,12 @@ export function targetScience(t: ActiveDrug): Science | undefined {
         3588166,
         "Reverse transcriptase copies viral RNA into DNA. Integrase joins that DNA to host DNA. Protease acts later, cleaving viral polyproteins during particle maturation.",
       ];
-    case "DNA":
     case "DNA synthesis":
+      return [
+        2777484,
+        "Tetrahydrofolate derivatives donate one-carbon units for synthesis of purines and thymidylate. Dividing cells need these nucleotide precursors to replicate their DNA.",
+      ];
+    case "DNA":
       return [
         3047511,
         "During replication, DNA polymerase catalyzes attack by the growing strand’s 3′ hydroxyl on an incoming nucleotide. A phosphodiester bond forms and pyrophosphate leaves.",
@@ -851,6 +900,10 @@ export function targetScience(t: ActiveDrug): Science | undefined {
         "Dystrophin links the intracellular actin cytoskeleton to a membrane protein complex connected to the extracellular matrix, stabilizing the muscle fiber during contraction.",
       ];
     case "Survival motor neuron protein":
+      return [
+        9205281,
+        "An AAV9 vector delivers a functional SMN1 coding sequence. Transduced cells can transcribe and translate it to produce survival motor neuron protein independently of SMN2 splicing.",
+      ];
     case "SMN2 pre-mRNA":
       return [
         6026014,
@@ -876,8 +929,12 @@ export function targetScience(t: ActiveDrug): Science | undefined {
         10841493,
         "Lamellar sheets of ceramides, cholesterol and fatty acids restrict water diffusion between corneocytes. Disruption increases transepidermal water loss.",
       ];
-    case "Moisture on the eye surface":
     case "Surface moisture":
+      return [
+        8078614,
+        "Saline hydrates nasal secretions. Mucus hydration affects viscosity and how effectively coordinated ciliary beating moves trapped particles toward the pharynx.",
+      ];
+    case "Moisture on the eye surface":
       return [
         4222248,
         "On the ocular surface, membrane-associated mucins form a hydrated glycocalyx. Their carbohydrate chains help the tear film spread over epithelial cells.",
