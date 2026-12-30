@@ -48,6 +48,8 @@ export type Drug = {
   pdb?: string[];
   unit?: string;
 };
+export const liqrevLabel =
+  "https://www.accessdata.fda.gov/drugsatfda_docs/label/2023/214952s000lbl.pdf";
 export const label = (id: string) =>
   "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=" + id;
 const paper = (id: string) => "https://pubmed.ncbi.nlm.nih.gov/" + id + "/";

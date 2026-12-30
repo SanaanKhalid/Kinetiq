@@ -42,4 +42,4 @@ npm run build
 npm run preview
 ```
 
-Regenerate the [Blender scenes and runtime models](HUMAN.md) to propagate changes in the references. Check both profiles in Anatomy, X-ray and Surface, including full-body fit, rotation, switching while loading, and chest and brain close-ups. Compare the same timeline positions with and without reduced motion. Verify the production build requests the hashed GLBs from `/assets/`. For legacy meshes that only contain positions, the renderer reconstructs normals and assumes full visibility.
+Regenerate the [Blender scenes and runtime models](HUMAN.md) to propagate changes in the references. Check both profiles in Anatomy and Surface, including full-body fit, rotation, switching while loading, and chest and brain close-ups. Compare the same timeline positions with and without reduced motion. Verify the production build requests the hashed GLBs from `/assets/`. For legacy meshes that only contain positions, the renderer reconstructs normals and assumes full visibility.

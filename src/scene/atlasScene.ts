@@ -32,7 +32,7 @@ import { AtlasOrbit, AtlasOutline, livingMotion } from "./motion";
 import { route, airway, regionPoint } from "./routes";
 import { markersByRoute, type BodyCue } from "./bodyJourney";
 
-export const modes = ["Anatomy", "X-ray", "Surface"] as const;
+export const modes = ["Anatomy", "Surface"] as const;
 export type Mode = (typeof modes)[number];
 export type Options = {
   warningOrgans?: AtlasPart[];
@@ -96,7 +96,6 @@ export function createScene(
     age: { value: 0 },
     solid: { value: false },
     female: { value: false },
-    bones: { value: false },
   };
   const shell = new T.ShaderMaterial({
     defines: { BODY_SHELL: 1 },
@@ -278,32 +277,23 @@ export function createScene(
           (isolated < 1 || (focus && isVessel(focus)))) ||
         (name === "organs" && mode === "Anatomy");
     }
-    for (const file of [key, key + "-bones"]) {
-      if (!groups[file].visible) continue;
-      const mesh = bodies[file];
-      const detailed =
-        !quality.economy &&
-        (file === key
-          ? mode === "Surface" || !!shot?.stage.site || approach(shot)
-          : mode === "X-ray");
-      mesh.geometry =
-        (detailed ? atlas.detail(file + "-detail", profile.sex) : undefined) ??
-        shapes.get(mesh)!.geometry;
-    }
+    const bodyMesh = bodies[key];
+    const detailed =
+      !quality.economy &&
+      (mode === "Surface" || !!shot?.stage.site || approach(shot));
+    bodyMesh.geometry =
+      (detailed ? atlas.detail(key + "-detail", profile.sex) : undefined) ??
+      shapes.get(bodyMesh)!.geometry;
     uniforms.tone.value.set(profile.tone);
     uniforms.age.value = Math.max(0, (profile.age - 40) / 50);
     uniforms.solid.value = mode === "Surface";
     uniforms.female.value = profile.sex === "Female";
     lenses.Male.visible = mode === "Surface" && profile.sex === "Male";
     lenses.Female.visible = mode === "Surface" && profile.sex === "Female";
-    uniforms.bones.value = mode === "X-ray";
     uniforms.strength.value = 1 - 0.78 * isolated;
     shell.depthWrite = mode === "Surface";
     skeleton.uniforms.alpha.value =
-      mode === "X-ray"
-        ? 0.96
-        : 0.108 * (1 - isolated * (focus && isVessel(focus) ? 0.76 : 1));
-    skeleton.depthWrite = mode === "X-ray";
+      0.108 * (1 - isolated * (focus && isVessel(focus) ? 0.76 : 1));
     for (const [name, obj] of Object.entries(parts)) {
       const target = body
         ? body.targets.includes(name as AtlasPart)

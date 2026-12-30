@@ -95,6 +95,26 @@ dialog header h2,
   font-weight: 340;
   line-height: 1.55;
 }
+.modeChoice {
+  margin-top: clamp(14px, 3vh, 32px);
+}
+.modeChoice .segments {
+  display: flex;
+  width: 100%;
+}
+.modeChoice .segments button {
+  flex: 1;
+  min-height: 44px;
+}
+.modeChoice p {
+  font-size: 14px;
+  line-height: 1.55;
+  margin-top: 12px;
+  color: var(--soft);
+}
+.setupPane:has(.modeChoice) .startChoices {
+  margin-top: clamp(16px, 3vh, 30px);
+}
 .startChoices {
   margin-top: clamp(28px, 5vh, 58px);
   border-top: 1px solid var(--line);

@@ -320,7 +320,10 @@ test("Guided actions reuse the right organ and finish on the elimination chapter
   );
   assert.equal(tylenol[5].target.organ, "Brain");
   assert.equal(tylenol[6].phase, "clearance");
-  assert.equal(locate(tylenol, 45).stage.title, "Kidneys");
+  assert.ok(tylenol[4].binding);
+  const clearanceStart = tylenol.slice(0, 6).reduce((sum, s) => sum + s.seconds, 0);
+  assert.equal(locate(tylenol, clearanceStart - 0.1).stage.title, "Brain");
+  assert.equal(locate(tylenol, clearanceStart).stage.title, "Kidneys");
   const metformin = journey(guide("Metformin"), library);
   const liver = metformin.filter((s) => s.organ === "Liver");
   assert.equal(liver.length, 2);

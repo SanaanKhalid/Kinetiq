@@ -1,4 +1,10 @@
-import { FormSelector, HalfLife, DiagnosisField } from "./MedicationDetails";
+import {
+  FormSelector,
+  HalfLife,
+  DiagnosisField,
+  Quantity,
+} from "./MedicationDetails";
+import { validUnits } from "./scenario";
 import { useMemo, useState } from "react";
 import {
   ArrowRight,
@@ -28,6 +34,8 @@ import { exampleName } from "./setup";
 import type { Drug, Entry } from "./science";
 
 export type Plan = {
+  advanced: boolean;
+  quantity: (n: number) => void;
   index: number;
   list: Entry[];
   choose: (i: number) => void;
@@ -52,7 +60,7 @@ export function JourneyPlan({
   counts: Record<string, string>;
   setCounts: (counts: Record<string, string>) => void;
 }) {
-  const { index, list, change } = plan;
+  const { index, list, change, advanced } = plan;
   const item = list[index],
     drug = item.drug,
     key = drugKey(drug);
@@ -61,8 +69,8 @@ export function JourneyPlan({
   const routes = useMemo(() => variants(drug, library), [drug, library]);
   const choices = routes.get(route)!;
   const chapters = useMemo(
-    () => journey(drug, library, site, { diagnosis: item.diagnosis }),
-    [drug, library, site, item.diagnosis],
+    () => journey(drug, library, site, { diagnosis: item.diagnosis, advanced }),
+    [drug, library, site, item.diagnosis, advanced],
   );
   const condition = conditions.find((c) => c.id === item.diagnosis);
   const isResearch = drug.category === "Investigational";
@@ -72,8 +80,10 @@ export function JourneyPlan({
   const units = list
     .filter(({ drug }) => deliveryRoute(drug) === "Oral Pill")
     .map(({ drug }) => Number(counts[drugKey(drug)] ?? 1));
-  const invalid = units.some((n) => !Number.isInteger(n) || n < 1);
-  const outside = units.some((n) => n > 1);
+  const invalid = advanced
+    ? list.some((e) => !validUnits(e.units ?? 1))
+    : units.some((n) => !Number.isInteger(n) || n < 1);
+  const outside = !advanced && units.some((n) => n > 1);
   const chooseRoute = (r: string) => {
     if (r === route) return;
     const available = routes.get(r)?.filter((d) => !used(d)) ?? [];
@@ -138,7 +148,7 @@ export function JourneyPlan({
         </button>
       </div>
       <div className="roster">
-        {list.map(({ drug: d }, i) => (
+        {list.map(({ drug: d, units }, i) => (
           <button
             key={drugKey(d)}
             aria-pressed={i === index}
@@ -148,9 +158,10 @@ export function JourneyPlan({
             {exampleName(d)[0]}
             {list.some((other, j) => i !== j && other.drug.name === d.name) &&
               ", " + routeName(deliveryRoute(d))}
-            {counts[drugKey(d)] && counts[drugKey(d)] !== "1" && (
-              <em>×{counts[drugKey(d)]}</em>
-            )}
+            {advanced
+              ? units !== undefined && units !== 1 && <em>×{units}</em>
+              : counts[drugKey(d)] &&
+                counts[drugKey(d)] !== "1" && <em>×{counts[drugKey(d)]}</em>}
           </button>
         ))}
         {list.length > 1 && (
@@ -240,7 +251,7 @@ export function JourneyPlan({
           )}
           <ChevronDown size={17} />
         </summary>
-        <DiagnosisField entry={item} advanced={false} change={plan.pair} />
+        <DiagnosisField entry={item} advanced={advanced} change={plan.pair} />
         {site && (
           <>
             <div className="setupLine">
@@ -261,7 +272,7 @@ export function JourneyPlan({
             </div>
           </>
         )}
-        {route === "Oral Pill" && (
+        {!advanced && route === "Oral Pill" && (
           <div className="unitChoice">
             <label htmlFor="units">How many pills</label>
             <input
@@ -276,6 +287,7 @@ export function JourneyPlan({
           </div>
         )}
       </details>
+      {advanced && <Quantity entry={item} change={plan.quantity} />}
       <p className={"setupNote" + (outside || isResearch ? " caution" : "")}>
         {outside || isResearch ? (
           <TriangleAlert size={17} />

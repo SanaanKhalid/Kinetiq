@@ -330,6 +330,7 @@ export function journey(
   const peptide = peptideName(drug);
   const directory = example.selection && !selectableSite(drug) && !peptide;
   const oral = oralReference(drug);
+  const guide = guidedMatch(drug);
   // Keep secondary effects (e.g. stomach irritation) after the main action.
   // Peptide receptor and organ sequences already have a deliberate order.
   const secondary: Stage[] = [];
@@ -350,7 +351,6 @@ export function journey(
   if (directory) {
     // A matching guided pill can illustrate transport even when the
     // strength does not qualify for its numerical exposure curve.
-    const guide = guidedMatch(drug);
     const transport =
       oral?.reference ??
       (guide?.peak && drug.selection?.route === "Oral Pill"
@@ -378,7 +378,38 @@ export function journey(
     }
     if (!target.organ && !target.penile) addContext(stages, target);
   }
-  if (ref && paths.includes("binding")) showProteinBinding(stages, drug, ref);
+  // Metformin labels can discuss protein binding of comparator drugs.
+  if (ref && paths.includes("binding") && ids(drug).join() !== "6809")
+    showProteinBinding(stages, drug, ref);
+  else if (oral === oralExamples.Acetaminophen)
+    showProteinBinding(stages, drug, {
+      source:
+        "https://www.accessdata.fda.gov/drugsatfda_docs/label/2010/022450lbl.pdf",
+      citation: "Acetaminophen distribution, reference label",
+    });
+  else if (
+    guide &&
+    [
+      "Amlodipine",
+      "Apixaban",
+      "Atorvastatin",
+      "Donepezil",
+      "Escitalopram",
+      "Glipizide",
+      "Levothyroxine",
+      "Losartan",
+      "Omeprazole",
+      "Sertraline",
+      "Sildenafil",
+      "Fluconazole",
+      "Cetirizine",
+      "Ibuprofen",
+    ].includes(guide.name)
+  )
+    showProteinBinding(stages, drug, {
+      source: oral?.reference.source ?? guide.source,
+      citation: "Reference formulation",
+    });
   if (components.length) {
     for (const component of components) addTarget(stages, component, target);
   } else {

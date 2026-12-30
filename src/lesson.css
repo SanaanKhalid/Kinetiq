@@ -1,0 +1,131 @@
+dialog:has(.lesson) {
+  width: min(650px, 95vw);
+}
+.lesson {
+  font-size: 14px;
+  line-height: 1.5;
+}
+.lesson p {
+  font-size: inherit;
+  color: var(--soft);
+  margin: 8px 0 12px;
+}
+.lesson h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  margin: 0;
+}
+.lesson a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.lessonTabs,
+.lessonActions,
+.routeSteps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.lesson button,
+.narration .lessonLaunch {
+  min-height: 42px;
+  padding: 7px 12px;
+  gap: 8px;
+  font-size: 14px;
+  white-space: normal;
+  border: 1px solid var(--line);
+}
+.narration .lessonLaunch {
+  margin-bottom: 12px;
+  background: var(--glass);
+  color: var(--white);
+  pointer-events: auto;
+}
+.lessonTabs button,
+.routeSteps button {
+  flex: 1;
+}
+.lesson :is([aria-pressed="true"], [aria-current="step"]),
+.lesson button:enabled:hover,
+.narration .lessonLaunch:hover {
+  border-color: var(--pulse);
+  background: var(--hover);
+}
+.lesson .lessonSwitch {
+  margin: 12px auto;
+  border: 0;
+}
+.lessonSwitch[aria-checked="true"] b {
+  color: #7eddd5;
+}
+.signals,
+.lessonRoutes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 12px;
+  margin-bottom: 20px;
+}
+.signals div {
+  display: grid;
+  justify-items: center;
+  align-items: center;
+  grid-row: span 4;
+  grid-template-rows: subgrid;
+}
+.signals div :is(button, span) {
+  width: 100%;
+  text-align: center;
+  height: 100%;
+  align-content: center;
+}
+.signals div:first-child svg {
+  color: #7eddd5;
+}
+.signals div:nth-child(2) svg {
+  color: var(--gold);
+}
+.signals > button {
+  grid-column: span 2;
+}
+.mutedSignal {
+  color: var(--muted);
+}
+.mutedSignal svg {
+  visibility: hidden;
+}
+.lessonActions {
+  justify-content: space-between;
+}
+.lessonActions input {
+  width: 100%;
+  padding: 10px;
+}
+.lesson .lessonLimit {
+  border-top: 1px solid var(--line);
+  margin-top: 16px;
+  padding-top: 12px;
+  font-size: 13px;
+}
+.routeSteps {
+  margin-block: 18px;
+}
+.lessonRoutes section {
+  border-top: 2px solid #7eddd5;
+  padding-top: 12px;
+}
+.lessonRoutes section + section {
+  border-color: var(--gold);
+}
+.predict button {
+  margin: 8px 8px 8px 0;
+}
+@media (max-width: 480px) {
+  dialog:has(.lesson) .modal {
+    padding-inline: 14px;
+  }
+  .lesson button {
+    padding-inline: 7px;
+  }
+}

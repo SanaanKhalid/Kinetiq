@@ -13,6 +13,25 @@ export const topics: Record<
     pmc: number;
   }
 > = {
+  stableAngina: {
+    source: "https://medlineplus.gov/angina.html",
+    diagram: "muscle",
+    summary:
+      "Stable angina is a recurring pattern of chest discomfort, often during exertion, when the heart muscle needs more oxygen than the circulation supplies.",
+    pmc: 2922325,
+    detail:
+      "In obstructive coronary disease, small vessels downstream of a narrowing may already be dilated at rest. The limited reserve restricts the increase in oxygen delivery as heart rate and contractility rise.",
+  },
+  pah: {
+    source:
+      "https://medlineplus.gov/genetics/condition/pulmonary-arterial-hypertension/",
+    diagram: "muscle",
+    summary:
+      "In pulmonary arterial hypertension, narrowing of small arteries in the lungs increases the load on the right side of the heart.",
+    pmc: 12609463,
+    detail:
+      "Endothelial nitric oxide activates soluble guanylyl cyclase in vascular smooth muscle. It converts GTP into cGMP, which activates protein kinase G and favors relaxation. Reduced nitric oxide signaling can impair this response.",
+  },
   liver: {
     source: "https://medlineplus.gov/liverdiseases.html",
     diagram: "protein",

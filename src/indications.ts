@@ -1,5 +1,5 @@
 import index from "./indicationIndex.json" with { type: "json" };
-import drugs, { label, type Drug } from "./science.ts";
+import drugs, { label, liqrevLabel, type Drug } from "./science.ts";
 import {
   directoryDrug,
   guidedMatch,
@@ -233,7 +233,7 @@ function clinicalContext(d: Drug, id: string) {
   if (
     !d.selection &&
     name === "Amlodipine" &&
-    ["coronary", "heart"].includes(id)
+    ["coronary", "heart", "stableAngina"].includes(id)
   )
     return {
       role: "Stable angina example",
@@ -297,6 +297,20 @@ function clinicalContext(d: Drug, id: string) {
     };
   if (
     key === "136411" &&
+    id === "pah" &&
+    ["REVATIO", "LIQREV"].includes(d.name)
+  )
+    return {
+      role: "Pulmonary arterial hypertension",
+      text: "Sildenafil inhibits PDE5 in pulmonary vascular smooth muscle, slowing the breakdown of cGMP. Relaxing these vessels can reduce resistance to blood flow through the lungs.",
+      source:
+        d.name === "REVATIO"
+          ? label("f158fe10-d5dc-4432-b2c9-fc665401291b")
+          : liqrevLabel,
+      focus: true,
+    };
+  if (
+    key === "136411" &&
     id === "lung" &&
     (["REVATIO", "LIQREV"].includes(d.name) ||
       ["Injectable", "Oral Liquid"].includes(route) ||
@@ -305,7 +319,10 @@ function clinicalContext(d: Drug, id: string) {
     return {
       role: "Pulmonary arterial hypertension",
       text: "In pulmonary arterial hypertension, sildenafil slows cGMP breakdown in pulmonary vascular smooth muscle. Relaxing these vessels can reduce resistance to blood flow through the lungs.",
-      source: label("3bb9363e-b28d-4019-8aae-539233dca214"),
+      source:
+        d.name === "LIQREV"
+          ? liqrevLabel
+          : label("f158fe10-d5dc-4432-b2c9-fc665401291b"),
     };
   if (key === "475968" && route === "Injectable") {
     const weight =
@@ -488,8 +505,7 @@ function scopedUse(d: Drug, id: string): Link | undefined {
     const [scope, source] = hit;
     const [set, version] = sources[source];
     return {
-      role:
-        (refCode ? "Matching formulation v" : "Product label v") + version,
+      role: (refCode ? "Matching formulation v" : "Product label v") + version,
       text:
         (refCode
           ? "A reference formulation with the same ingredients, route and strength has a labeled use involving "
