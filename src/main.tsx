@@ -1010,7 +1010,7 @@ function App() {
                         choose(Math.max(0, index - 1));
                       },
                       next: () => {
-                        choose(0);
+                        if (!advanced) choose(0);
                         setSetup("profile");
                       },
                     }}
