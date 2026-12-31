@@ -160,11 +160,14 @@ export function RiskExplanation({
             <Mechanism warning={warning} />
             <p>{warning.note}</p>
             <a href={warning.source} target="_blank" rel="noreferrer">
-              Warning source ↗
+              {warning.mechanism === "filtration"
+                ? "Ibuprofen tablet reference label"
+                : "Warning source"}{" "}
+              ↗
             </a>
             {warning.mechanism === "bleeding" && (
               <a href={label(ibuprofenLabel)} target="_blank" rel="noreferrer">
-                Ibuprofen label ↗
+                Ibuprofen tablet reference label ↗
               </a>
             )}
           </section>

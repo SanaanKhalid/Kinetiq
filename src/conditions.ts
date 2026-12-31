@@ -89,7 +89,7 @@ export function searchConditions(query: string, advanced = false) {
 
 const tylenol = "201b860d-dc3c-4380-affa-e757bf2103cf";
 const advil = "4a64522f-b7d8-47f7-bf07-c9e8f1086425";
-export const ibuprofenLabel = "d509cc4f-d92f-4216-a117-16b467a29126";
+export const ibuprofenLabel = "00872852-680a-41b3-901b-b991b12a176d";
 const peptideLabels: Record<string, [string, string]> = {
   "1551291": ["Trulicity", "463050bd-2b1c-40f5-b3c3-0a04bb433309"],
   "1991302": ["Ozempic", "42bdd912-2393-44c4-b7e0-47672ca28991"],

@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { loadLibrary, read } from "./fixtures.mjs";
-import drugs, { defaultProfile, entry, makeCurve } from "../src/science.ts";
+import drugs, {
+  defaultProfile,
+  entry,
+  label,
+  makeCurve,
+} from "../src/science.ts";
 import { assess, directoryDrug, events } from "../src/atlas.ts";
 import { conditions, reviewConditions, reviewDrug } from "../src/conditions.ts";
 import { temporaryEntry } from "../src/delivery.ts";
@@ -152,6 +157,8 @@ test("A remembered condition still informs new plans without altering example cl
 });
 
 test("Apixaban, temporary ibuprofen and kidney disease yield two independently sourced body markers", () => {
+  // The RxTerms tablet crosswalk also includes combination kits.
+  const aurobindoTablets = label("00872852-680a-41b3-901b-b991b12a176d");
   for (const [a, b] of [
     [drug("Apixaban"), drug("Ibuprofen")],
     [product("ELIQUIS (Oral Pill)"), product("ADVIL (Oral Pill)")],
@@ -169,6 +176,7 @@ test("Apixaban, temporary ibuprofen and kidney disease yield two independently s
       assert.match(result[0].note, /bleeding/);
       assert.match(result[1].note, /blood flow/);
       assert.notEqual(result[0].source, result[1].source);
+      assert.equal(result[1].source, aurobindoTablets);
       for (const warning of result) {
         assert.match(warning.source, /^https:\/\/dailymed\.nlm\.nih\.gov/);
         assert.ok(anchors[warning.organ]);
