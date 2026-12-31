@@ -9,6 +9,7 @@ import {
   events,
   ids,
   pairKey,
+  pairRisks,
   routeView,
   routeText,
   searchTerms,
@@ -138,7 +139,7 @@ test("Every indexed pair resolves symmetrically to a traceable record, with sour
   const entries = library.terms.filter((t) =>
     t[1].some((id) => ingredients.has(id)),
   );
-  assert.equal(covered.size, 21304);
+  assert.equal(covered.size, 21341);
   assert.ok(us.get(pairKey("sertraline", "apixaban")).length >= 2);
   const counts = json("data/coverage").combined;
   assert.deepEqual(counts, {
@@ -157,6 +158,32 @@ test("Every indexed pair resolves symmetrically to a traceable record, with sour
     "entries",
   );
 });
+test("Oral NSAID citations preserve the class and duration limits and exclude topical routes", () => {
+  const ibuprofen = form("Ibuprofen (Oral Pill)");
+  const valsartan = form("Valsartan (Oral Pill)");
+  const rivaroxaban = form("Rivaroxaban (Oral Pill)");
+  for (const pair of [
+    compare(ibuprofen, valsartan),
+    compare(valsartan, ibuprofen),
+  ]) {
+    assert.ok(
+      pairRisks(pair).some(
+        (r) => r.organ === "Kidneys" && /class interaction/.test(r.note),
+      ),
+    );
+  }
+  assert.ok(
+    pairRisks(compare(rivaroxaban, ibuprofen)).some((r) =>
+      /chronic NSAID/.test(r.note),
+    ),
+  );
+  for (const drug of [valsartan, rivaroxaban]) {
+    const pair = compare(form("Diclofenac (Topical)"), drug);
+    assert.ok(!pair.matches.some((m) => m.citations.some((c) => c.oralOnly)));
+    assert.deepEqual(pairRisks(pair), []);
+  }
+});
+
 test("Brand, RxCUI and ingredient search work and do not conflate forms", () => {
   assert.ok(
     searchTerms(library, "acetaminophen").some((t) => t[0].includes("TYLENOL")),

@@ -8,9 +8,15 @@ import {
   Search,
   TriangleAlert,
 } from "lucide-react";
-import { drugKey, formulation, orderDrugs, type LibraryData } from "./atlas";
+import {
+  drugKey,
+  formulation,
+  lookup,
+  orderDrugs,
+  type LibraryData,
+} from "./atlas";
 import { useHealth } from "./Health";
-import { searchConditions } from "./conditions";
+import { productReferences, searchConditions } from "./conditions";
 import { deliveryRoute, routeName } from "./delivery";
 import { topics } from "./diagnosisTopics";
 import { diagnosisDirectory, indication } from "./indications";
@@ -151,25 +157,99 @@ export function FormSelector({
   );
 }
 
+export function ProductSources({ drug }: { drug: Drug }) {
+  const { data, open, retry } = useHealth();
+  const product = drug.selection?.product;
+  if (!product) return null;
+  const refs = data ? productReferences(product[0], data) : [];
+  const grouped = new Map<
+    string,
+    { source: string; version: string; titles: string[] }
+  >();
+  for (const { source, version, title } of refs) {
+    const key = `${source}:${version}`;
+    const group = grouped.get(key) ?? { source, version, titles: [] };
+    group.titles.push(title);
+    grouped.set(key, group);
+  }
+  return (
+    <details
+      key={product[0]}
+      className="labelSources"
+      onToggle={(e) => {
+        if (e.currentTarget.open && product[4]) open();
+      }}
+    >
+      <summary>Uses, warnings and interactions</summary>
+      <a
+        href={`https://mor.nlm.nih.gov/RxNav/search?searchBy=RXCUI&searchTerm=${product[0]}`}
+        target="_blank"
+        rel="noreferrer"
+      >
+        Check formulation in RxNav · {product[0]} ↗
+      </a>
+      {!product[4] ? (
+        <p>
+          No direct label match for this formulation. Search results may include
+          other forms.
+        </p>
+      ) : data === undefined ? (
+        <p>Loading label sources…</p>
+      ) : !refs.length ? (
+        <p>
+          Label sources unavailable.{" "}
+          <button type="button" onClick={retry}>
+            Retry
+          </button>
+        </p>
+      ) : (
+        <>
+          <p>
+            Open the full DailyMed label. Check the package and section; the
+            current revision may differ.
+          </p>
+          {Array.from(grouped, ([key, { source, version, titles }]) => (
+            <a key={key} href={source} target="_blank" rel="noreferrer">
+              {titles.join(" · ")} · indexed v{version} ↗
+            </a>
+          ))}
+        </>
+      )}
+      {!refs.length && (
+        <a href={lookup(product[1])} target="_blank" rel="noreferrer">
+          Search DailyMed ↗
+        </a>
+      )}
+      <p>
+        Only indexed sections are listed. A label link does not confirm a use or
+        interaction. Missing warnings do not establish safety.
+      </p>
+    </details>
+  );
+}
+
 export function HalfLife({ drug }: { drug: Drug }) {
   const estimate = halfLife(drug, useHealth().atlas?.library);
   return (
-    <div className="halfLife">
-      <Clock3 size={14} /> Half-life
-      {estimate ? (
-        <a
-          href={estimate.source}
-          title={estimate.note}
-          rel="noreferrer"
-          target="_blank"
-        >
-          {estimate.value} ↗
-        </a>
-      ) : (
-        <span>Unavailable for this form</span>
-      )}
-      {estimate && <small>{estimate.note}</small>}
-    </div>
+    <>
+      <div className="halfLife">
+        <Clock3 size={14} /> Half-life
+        {estimate ? (
+          <a
+            href={estimate.source}
+            title={estimate.note}
+            rel="noreferrer"
+            target="_blank"
+          >
+            {estimate.value} ↗
+          </a>
+        ) : (
+          <span>Unavailable for this form</span>
+        )}
+        {estimate && <small>{estimate.note}</small>}
+      </div>
+      <ProductSources drug={drug} />
+    </>
   );
 }
 

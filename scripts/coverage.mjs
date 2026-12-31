@@ -1,5 +1,10 @@
 import fs from "node:fs";
-import { haloperidolForm } from "../src/indications.ts";
+import { haloperidolForm, indication } from "../src/indications.ts";
+import {
+  conditions,
+  productReferences,
+  reviewDrug,
+} from "../src/conditions.ts";
 import { journey, journeyTarget } from "../src/journey.ts";
 import { pairKey, us, directoryDrug, tabletModel } from "../src/atlas.ts";
 
@@ -21,6 +26,17 @@ for (const key of us.keys()) {
   all.add(pairKey(x, y));
 }
 const covered = new Set([...all].flatMap((key) => key.split(":")));
+const labels = read("condition-labels");
+const clinical = {
+  conditions: conditions.length,
+  diagnosisProducts: 0,
+  warningProducts: 0,
+  useSections: 0,
+  interactionSections: 0,
+  ingredientPairRulesWithSite: [...us.values()].filter((refs) =>
+    refs.some((r) => r.organ),
+  ).length,
+};
 const combined = {
   pairs: all.size,
   ingredients: covered.size,
@@ -53,6 +69,12 @@ const review = [
     "Stages",
     "Label set",
     "Version",
+    "Linked conditions (educational examples)",
+    "Condition sources",
+    "Written warnings by condition (not a safety assessment)",
+    "Warning sources",
+    "Indexed label sections and sources",
+    "Ingredients without indexed pair evidence",
   ],
 ];
 const journeys = {
@@ -92,6 +114,15 @@ for (const term of terms)
     const row = groups[group];
     if (shared) journeys.sharedLabelsExcluded++;
     const drug = directoryDrug(term, product);
+    const linked = conditions.flatMap((c) => indication(drug, c.id) ?? []);
+    const warnings = reviewDrug(drug, conditions, labels).filter(
+      (r) => r.kind === "warning",
+    );
+    if (linked.length) clinical.diagnosisProducts++;
+    if (warnings.length) clinical.warningProducts++;
+    const links = labels.links[product[0]];
+    if (links?.indications_and_usage != null) clinical.useSections++;
+    if (links?.drug_interactions != null) clinical.interactionSections++;
     const stages = journey(drug, library);
     const summary = journeyTarget(stages);
     const level = summary.level;
@@ -162,6 +193,17 @@ for (const term of terms)
         stages.length,
         row?.[0] ?? "",
         row?.[1] ?? "",
+        linked.map((r) => r.condition.name).join(" | ") || "No linked chapter",
+        linked.map((r) => r.source).join(" | "),
+        warnings.map((r) => r.condition.name).join(" | ") || "Unknown",
+        warnings.map((r) => r.source).join(" | "),
+        productReferences(product[0], labels)
+          .map((r) => `${r.title} v${r.version}: ${r.source}`)
+          .join(" | ") || "No direct label",
+        term[1]
+          .filter((id) => !covered.has(id))
+          .map((id) => ingredients[id])
+          .join(" + "),
       ]);
     }
     journeys.products++;
@@ -208,9 +250,10 @@ for (const term of terms)
 console.log(journeys);
 fs.writeFileSync(
   path("coverage"),
-  JSON.stringify({ ...read("coverage"), combined, journeys }) + "\n",
+  JSON.stringify({ ...read("coverage"), combined, journeys, clinical }) + "\n",
 );
 console.log(combined);
+console.log(clinical);
 
 if (reportPath) {
   if (!reportPath.endsWith(".csv")) throw Error("Expected a CSV output path");

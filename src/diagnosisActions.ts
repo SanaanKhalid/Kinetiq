@@ -32,6 +32,22 @@ function forUse(t: ActiveDrug, link: Link): ActiveDrug {
     source: link.source,
     citation: link.role,
   });
+  if (id === "psoriasis" && t.region !== "Skin")
+    return response(
+      "Skin",
+      "skin",
+      "Plaque inflammation",
+      "Inflamed skin in plaque psoriasis",
+      "This example follows changes in a plaque. Reducing excess inflammation can limit the rapid buildup of skin cells.",
+    );
+  if (id === "atopic" && name === "dupilumab")
+    return response(
+      "Skin",
+      "skin",
+      "IL-4 and IL-13 signaling",
+      "Inflamed skin in atopic dermatitis",
+      "Dupilumab blocks signaling by IL-4 and IL-13, helping reduce inflammation and itching in affected skin.",
+    );
   if (
     ["crohn", "colitis", "ulcerative"].includes(id) &&
     (t.region === "Joint lining" ||

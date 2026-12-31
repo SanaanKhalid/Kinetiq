@@ -729,9 +729,11 @@ function HealthSheet({
             )}
             {data && reviewing.length > 0 && (
               <p className="healthNotice">
-                Product references use mapped DailyMed labels in the {data.date}{" "}
-                openFDA snapshot. Links open the latest available label. Named
-                example warnings can use a different brand or strength.
+                Product references use mapped DailyMed labels from openFDA (
+                {data.date}
+                {data.supplement && ` and ${data.supplement}`}). Links open the
+                latest available label. Named example warnings can use a
+                different brand or strength.
               </p>
             )}
           </div>

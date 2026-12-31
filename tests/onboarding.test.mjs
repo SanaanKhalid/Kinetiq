@@ -5,6 +5,8 @@ import { renderToStaticMarkup as render } from "react-dom/server";
 import { createServer } from "vite";
 import drugs, { entry } from "../src/science.ts";
 import { blankModel } from "../src/modelStorage.ts";
+import { directoryDrug } from "../src/atlas.ts";
+import { read } from "./fixtures.mjs";
 
 test("Onboarding renders mode choices and sorts examples for the selected mode", async (t) => {
   const server = await createServer({
@@ -64,6 +66,19 @@ test("Onboarding renders mode choices and sorts examples for the selected mode",
     /Long-term <span>1.*Short-term scenario.*Remove Ibuprofen.*No warning does not mean.*doctor or pharmacist/,
   );
   assert.doesNotMatch(plan, /Diagnosis for Ibuprofen/);
+  const { terms } = read("library");
+  for (const mapped of [true, false]) {
+    const term = terms.find((t) => !!t[3][0][4] === mapped);
+    const drug = directoryDrug(term, term[3][0]);
+    const route = setup("route", false, { list: [entry(drug)] });
+    assert.match(route, /Uses, warnings and interactions/);
+    assert.ok(route.includes(`searchTerm=${term[3][0][0]}`));
+    assert.match(
+      route,
+      mapped ? /Loading label sources/ : /No direct label match/,
+    );
+    assert.match(route, /Missing warnings do not establish safety/);
+  }
   assert.match(
     setup("profile", false),
     /Any other conditions, even without medication\?.*Add health conditions/,

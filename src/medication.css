@@ -111,6 +111,25 @@
   width: 70px;
   height: 36px;
 }
+.labelSources {
+  margin: 12px 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--soft);
+}
+.labelSources summary,
+.labelSources a {
+  color: var(--white);
+  cursor: pointer;
+  padding: 5px 0;
+}
+.labelSources a {
+  display: block;
+  text-decoration: underline;
+}
+.labelSources p {
+  margin: 6px 0;
+}
 .halfLife {
   display: flex;
   flex-wrap: wrap;

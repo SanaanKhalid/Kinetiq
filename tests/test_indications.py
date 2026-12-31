@@ -1,4 +1,5 @@
 import unittest
+from scripts.extend_labels import contraindications
 from scripts.build_indications import (
     find_scopes, RULES, appropriate_product, identity, labeled_products, TERMS
 )
@@ -24,6 +25,18 @@ class Indications(unittest.TestCase):
     def test_injection_kits_exclude_the_prep_pad(self):
         codes = labeled_products(("5ef1c7cf-466f-495e-8d13-82e2ddfa7a4f", "9"))
         self.assertEqual({identity(c) for c in codes}, {("Injectable", "adalimumab")})
+
+    def test_prior_treatment_failure_is_not_a_negated_use(self):
+        self.assertIn("atopic", self.conditions(
+            "Treatment of atopic dermatitis when disease is not adequately controlled with topical therapies."))
+        self.assertNotIn("atopic", self.conditions("Not indicated for atopic dermatitis."))
+        self.assertNotIn("hiv", self.conditions("Prevention of HIV-1 infection."))
+
+    def test_restrictions_need_both_an_ingredient_and_the_specific_qualifier(self):
+        self.assertFalse(list(contraindications("asthma", {"oxycodone"})))
+        self.assertFalse(list(contraindications("severe renal impairment", {"acetaminophen"})))
+        self.assertFalse(list(contraindications("renal impairment", {"metformin"})))
+        self.assertEqual(list(contraindications("severe renal impairment", {"metformin"})), ["kidney"])
 
     def test_weight_product_does_not_inherit_diabetes_use(self):
         codes = [k for k, item in TERMS.items() if item[0] == "SAXENDA (Injectable)"]

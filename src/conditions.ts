@@ -34,11 +34,31 @@ export function reviewConditions(profile: Condition[], list: Entry[]) {
 }
 export type ConditionData = {
   date: string;
+  supplement?: string;
+  extraConditions?: string[];
+  warnings?: Record<string, Record<string, number>>;
+  links?: Record<string, Record<string, number>>;
   sources: [string, string][];
   sections: string[];
   index: Record<string, number>;
   groups: [string, number, number, string][][];
 };
+const sectionNames: Record<string, string> = {
+  indications_and_usage: "Uses",
+  safety: "Safety sections",
+  drug_interactions: "Drug interactions",
+  ask_doctor_or_pharmacist: "Ask a doctor or pharmacist",
+  label: "Product label (sections not indexed)",
+};
+export function productReferences(code: string, data: ConditionData) {
+  const links = data.links?.[code];
+  return Object.entries(sectionNames).flatMap(([field, title]) => {
+    const index = links?.[field];
+    if (index === undefined || !data.sources[index]) return [];
+    const [set, version] = data.sources[index];
+    return [{ title, version, source: label(set) }];
+  });
+}
 export type Finding = {
   condition: Condition;
   mechanism?: "filtration";
@@ -323,6 +343,17 @@ function guideKey(drug: Drug) {
   if (drug.name === "Ibuprofen") return advil;
   return drug.source.split("setid=")[1];
 }
+const restrictions: Record<string, string> = {
+  asthma:
+    "acute or severe bronchial asthma in an unmonitored setting or without resuscitation equipment",
+  obstruction: "known or suspected gastrointestinal obstruction",
+  seizures: "a seizure disorder",
+  failure: "decompensated heart failure",
+  pressure: "uncontrolled high blood pressure",
+  liver: "severe hepatic impairment",
+  kidney: "severe renal impairment",
+};
+
 export function reviewCondition(
   drug: Drug,
   condition: Condition,
@@ -339,6 +370,20 @@ export function reviewCondition(
     };
   const known = summary(drug, condition);
   const key = drug.selection?.product[0] ?? guideKey(drug);
+  const restriction = restrictions[condition.id];
+  const warning = key && data?.warnings?.[key]?.[condition.id];
+  if (!known && restriction && data && typeof warning === "number") {
+    const [set, version] = data.sources[warning];
+    return {
+      condition,
+      kind: "warning",
+      headline: "Label contraindication to review",
+      message: `This product’s label lists ${restriction} as a contraindication. The selected condition alone cannot establish whether that restriction applies. Check the full label with a doctor or pharmacist.`,
+      source: label(set),
+      citation: `Contraindications · product label v${version}`,
+      riskOrgan: condition.organ,
+    };
+  }
   if (data === undefined && key && !known)
     return {
       condition,
@@ -346,7 +391,15 @@ export function reviewCondition(
       headline: "Checking labels…",
       message: "Waiting for the local label index.",
     };
-  const group = key && data ? data.groups[data.index[key]] : undefined;
+  const missingSupplement =
+    drug.selection &&
+    key &&
+    data?.extraConditions?.includes(condition.id) &&
+    data.links?.[key]?.safety === undefined;
+  const group =
+    key && data && !missingSupplement
+      ? data.groups[data.index[key]]
+      : undefined;
   const hit = group?.find((row) => row[0] === condition.id);
   if (data && hit) {
     const [, section, source, term] = hit;
@@ -375,14 +428,6 @@ export function reviewCondition(
     };
   }
   if (known) return known;
-  if (condition.id === "pah" || condition.id === "stableAngina")
-    return {
-      condition,
-      kind: "unknown",
-      headline: "Not in the safety index",
-      message:
-        "This diagnosis has a teaching chapter but no automated label check. A journey link does not establish safety.",
-    };
   const investigational = drug.category === "Investigational";
   return {
     condition,

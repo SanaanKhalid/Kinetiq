@@ -13,6 +13,8 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
+SUPPLEMENT = {"acne", "atopic", "psoriasis", "constipation", "uti", "hiv",
+              "ms", "severePain", "dmd", "sma", "ghd"}
 DATA = ROOT / "public/data"
 LIB = json.loads((DATA / "library.json").read_text())
 LABELS = json.loads((DATA / "labels.json").read_text())
@@ -90,6 +92,10 @@ def find_scopes(text):
     text = text.replace("with and without secondary generalization", "")
     for part in re.split(r"[.;!?\n•]+|(?=\blimitations? of use\b)", text):
         words = " ".join(re.findall(r"[a-z0-9]+", part))
+        if "atopic dermatitis" in words:
+            # Prior treatment failure is a qualifier, not a negated indication.
+            words = words.replace("is not adequately controlled", "remains uncontrolled")
+            words = words.replace("are not advisable", "are unsuitable")
         if not words or NEGATIVE.search(words):
             continue
         for i, (_, _, pattern) in enumerate(RULES):
@@ -164,13 +170,21 @@ def equivalent_forms(products):
     return links
 
 
-def build(rows):
+def build(rows, base=None):
     # A match must ALSO belong to the reviewed set of route + complete
     # ingredient signatures for this use. Never expand from one component.
     allowed = json.loads((ROOT / "scripts/indication_groups.json").read_text())
     groups = {scope: set(names) for scope, names in allowed.items()}
     found = defaultdict(dict)
+    if base:
+        assert base["scopes"] == [s for _, s, _ in RULES[:len(base["scopes"])]]
+        for code, links in base["products"].items():
+            for key, (i, source) in links.items():
+                if key not in SUPPLEMENT:
+                    found[code][key] = (i, tuple(base["sources"][source]))
     for code, i, source in candidates(rows):
+        if bool(base) != (RULES[i][0][0] in SUPPLEMENT):
+            continue
         if not appropriate_product(code, i):
             continue
         _, scope, _ = RULES[i]

@@ -81,3 +81,15 @@ fever|fever reduction|(?:reduce|reduces|reducing|relieve|relieves|reduction of|t
 candida|a susceptible Candida infection at a specified site|candidiasis|candidemia|candidosis|vaginal yeast infections?|candida infections?|infections? caused by (?:yeast )?candida
 thyroid hypothyroid|myxedema coma, an emergency complication of severe hypothyroidism|myxedema coma
 kidney|proteinuria or loss of kidney function in primary IgA nephropathy|primary (?:immunoglobulin a|iga) nephropathy
+acne|treatment of acne vulgaris in the specified population|acne vulgaris
+atopic|treatment of atopic dermatitis under the label’s severity and age criteria|atopic dermatitis
+psoriasis|treatment of plaque psoriasis under the label’s severity and age criteria|plaque psoriasis
+constipation|a specific form of constipation, which varies by product|(?:idiopathic|functional|occasional|induced|chronic) constipation|treatment of constipation
+uti|a specified urinary tract infection caused by susceptible bacteria, not all urinary infections|urinary tract infections?
+hiv|treatment of HIV-1 as part of an antiretroviral regimen|treatment of (?:human immunodeficiency virus (?:type )?1|hiv 1)
+ms|a specified form of multiple sclerosis|(?:forms? of|relapsing remitting|primary progressive|active secondary progressive) multiple sclerosis
+severePain|pain severe enough to require an opioid when alternatives are inadequate, subject to product-specific restrictions|pain severe enough to require (?:an )?opioid|severe and persistent pain that requires? an opioid
+dmd|Duchenne muscular dystrophy in a defined population, with product-specific genetic and clinical criteria|duchenne muscular dystrophy
+sma|spinal muscular atrophy under product-specific genetic and clinical criteria|spinal muscular atrophy
+ghd|growth hormone replacement for a specified population with growth hormone deficiency|growth hormone deficiency
+atopic|short-term relief of moderate itching in adults with atopic dermatitis|moderate pruritus in adult patients with atopic dermatitis

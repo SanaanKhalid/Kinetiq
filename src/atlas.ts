@@ -254,13 +254,19 @@ export function tabletModel(d: Drug) {
     (g.unit === "mcg" ? 1 : 1000);
   if (g.doses.includes(amount)) return { drug: g, dose: amount };
 }
-type Citation = { note: string; source: string; organ?: AtlasPart };
+type Citation = {
+  note: string;
+  source: string;
+  organ?: AtlasPart;
+  oralOnly?: boolean;
+};
 type Group = [
   left: string[],
   right: string[],
   source: string,
   note: string,
   organ?: AtlasPart,
+  oralOnly?: boolean,
 ];
 const list = (s: string) => s.split("|");
 const ssri = list(
@@ -308,6 +314,24 @@ const paxlovid = list(
   "alfuzosin|ranolazine|amiodarone|dronedarone|flecainide|propafenone|quinidine|lurasidone|pimozide|silodosin|eplerenone|ivabradine|dihydroergotamine|ergotamine|methylergonovine|simvastatin|lovastatin|voclosporin|lomitapide|eletriptan|ubrogepant|finerenone|suzetrigine|naloxegol|rifampin|rifapentine",
 );
 const rules: Group[] = [
+  [
+    ["rivaroxaban"],
+    nsaids,
+    label("e8e4275c-6cbe-4976-8cae-f62baf954d27"),
+    "Rivaroxaban labeling warns that chronic NSAID use may increase bleeding risk. This simulation cannot determine the risk from a single event.",
+    "Arteries",
+    true,
+  ],
+  [
+    list(
+      "losartan|valsartan|irbesartan|telmisartan|olmesartan|candesartan|azilsartan",
+    ),
+    nsaids.filter((name) => name !== "naproxen"),
+    label("5ddba454-f3e6-43c2-a7a6-58365d297213"),
+    "The valsartan label describes a class interaction: NSAIDs can weaken the blood pressure effect of angiotensin receptor blockers and impair kidney function, especially in older adults, people with low fluid volume or those with reduced kidney function.",
+    "Kidneys",
+    true,
+  ],
   [
     [...opioids.filter((n) => n !== "nalbuphine"), "dihydrocodeine"],
     fdaSerotonergic,
@@ -454,13 +478,13 @@ const rules: Group[] = [
   ],
 ];
 export const us = new Map<string, Citation[]>();
-for (const [a, b, source, note, organ] of rules)
+for (const [a, b, source, note, organ, oralOnly] of rules)
   for (const x of a)
     for (const y of b) {
       const key = pairKey(x, y);
       const refs = us.get(key) ?? [];
       if (!refs.some((r) => r.source === source && r.note === note))
-        refs.push({ source, note, organ });
+        refs.push({ source, note, organ, oralOnly });
       us.set(key, refs);
     }
 export type Match = {
@@ -521,9 +545,19 @@ export function assess(items: Entry[], atlas: Atlas | null): Assessment[] {
           const citations =
             involvesPack && !isPax
               ? []
-              : (us.get(
-                  pairKey(name[x].toLowerCase(), name[y].toLowerCase()),
-                ) ?? []);
+              : (
+                  us.get(
+                    pairKey(name[x].toLowerCase(), name[y].toLowerCase()),
+                  ) ?? []
+                ).filter(
+                  (ref) =>
+                    !ref.oralOnly ||
+                    [first, second].every((d) =>
+                      ["Oral Liquid", "Oral Pill"].includes(
+                        d.selection?.route ?? "Oral Pill",
+                      ),
+                    ),
+                );
           if (rows.length || citations.length)
             matches.push({ left: name[x], right: name[y], rows, citations });
           else if (!note) unknown++;
