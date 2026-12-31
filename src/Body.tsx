@@ -91,7 +91,6 @@ type Props = Omit<
   playlist: { list: Entry[]; index: number; choose: (i: number) => void };
   locate: (s: Region) => void;
   editJourney: (addNew?: boolean) => void;
-  lesson: () => void;
   pause: () => void;
   name: string;
   dose: string;
@@ -1017,20 +1016,6 @@ export function Body(props: Props) {
                 <span className="diagnosisTag">Background only</span>
               )}
               <h1>{shot.stage.condition ?? shot.stage.title}</h1>
-              {advanced &&
-                !multiple &&
-                pair?.condition.id === "type2" &&
-                peptideName(product) === "Semaglutide" && (
-                  <button
-                    className="lessonLaunch"
-                    onClick={() => {
-                      run(false);
-                      props.lesson();
-                    }}
-                  >
-                    <Layers size={16} /> Show how it works
-                  </button>
-                )}
               {multiple && shot.index === 0 && (
                 <div className="eventGroup">
                   <span aria-hidden="true">
