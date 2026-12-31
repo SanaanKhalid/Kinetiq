@@ -1315,7 +1315,9 @@ function App() {
                 <div>
                   <b>{changes.drug.name}</b>
                   <small>
-                    {changes.drug.category}, {routes(changes.drug)}
+                    {changes.drug.selection
+                      ? routeName(deliveryRoute(changes.drug))
+                      : `${changes.drug.category}, ${routes(changes.drug)}`}
                   </small>
                 </div>
               </div>
@@ -1478,7 +1480,7 @@ function App() {
                       <p>
                         This illustrative curve uses one {viewItem.dose}{" "}
                         {example.unit ?? "mg"} unit per event. The ingredient,
-                        form and amount match a guided example. Specific
+                        form and amount match a reference example. Specific
                         manufacturers and individuals can differ. One reference
                         peak corresponds to {example.doses[0]}{" "}
                         {example.unit ?? "mg"} in the simplified model. Changing
@@ -1651,11 +1653,10 @@ function App() {
                 the first dose and week four.
               </p>
               <p>
-                Choose RxTerms to track any of the 9,422 directory entries.
-                Select a product for its schedule and ingredient checks. A
-                matching Guided example can provide timing and organ effects for
-                selected forms and strengths. The interaction index includes
-                group and indirect matches.
+                Search by medication or brand name, then choose the route and
+                formulation. Every medication has a guided journey. Reference
+                timing and organ effects depend on the available evidence.
+                Ingredient checks include group and indirect matches.
               </p>
               <button
                 className="primary"

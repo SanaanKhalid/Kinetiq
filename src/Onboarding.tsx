@@ -583,7 +583,7 @@ export function Onboarding({
               <p role="status">
                 {library
                   ? "No results. Try a different name or spelling."
-                  : "Open the full library to check directory availability."}
+                  : "Open the full library to check whether medications have loaded."}
               </p>
             )}
             <div className="exampleFooter">

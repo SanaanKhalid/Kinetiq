@@ -14,7 +14,8 @@ import {
   Network,
   TriangleAlert,
 } from "lucide-react";
-import drugs, { label, type Drug, type Entry } from "./science.ts";
+import { label, type Drug, type Entry } from "./science.ts";
+import { deliveryRoute, routeName } from "./delivery";
 import {
   activeNames,
   pairRisks,
@@ -27,8 +28,7 @@ import {
   ids,
   matchKinds,
   pairKey,
-  searchTerms,
-  orderDrugs,
+  searchMedications,
   simpleName,
   us,
   type Assessment,
@@ -97,25 +97,54 @@ export function Status({ state }: { state: State }) {
     <p className="warning" role="status">
       {state.failed ? (
         <>
-          Directory and ingredient checks unavailable.{" "}
+          Full medication library and ingredient checks unavailable.{" "}
           <button className="link" onClick={state.retry}>
             Try again
           </button>
         </>
       ) : (
-        "Loading directory and interaction evidence…"
+        "Loading medications and interaction evidence…"
       )}
     </p>
   );
 }
+function ExampleChoice({
+  drug,
+  list,
+  add,
+}: {
+  drug: Drug;
+  list: Entry[];
+  add: (d: Drug) => void;
+}) {
+  const { images } = useHealth();
+  const used = list.some((e) => drugKey(e.drug) === drugKey(drug));
+  return (
+    <button className="row result" onClick={() => add(drug)} disabled={used}>
+      <Specimen className="medImage" drug={drug} images={images} />
+      <span className="grow">
+        <b>{drug.name}</b>
+        <small>
+          {routeName(deliveryRoute(drug))} · {drug.aliases} ·{" "}
+          {drug.category === "Investigational"
+            ? "Research only"
+            : "Sample scenario"}
+        </small>
+      </span>
+      {used ? <Check size={17} /> : <Plus size={17} />}
+    </button>
+  );
+}
 function Products({
   term,
+  example,
   list,
   lib,
   add,
   back,
 }: {
   term: Term;
+  example?: Drug;
   list: Entry[];
   lib: LibraryData;
   add: (d: Drug) => void;
@@ -139,11 +168,13 @@ function Products({
       <button className="link" onClick={back}>
         <ChevronLeft size={15} /> Search results
       </button>
-      <h3>{name}</h3>
+      <h3>
+        {simpleName(name)} · {routeName(route)}
+      </h3>
       <p>{ingredients.map((x) => lib.ingredients[x]).join(" + ")}</p>
       <div className="help">
-        Select a product to track on the timeline. Strength describes the
-        product. It is not a suggested dose.
+        Choose a formulation for the journey. Strength describes the product,
+        not a recommended dose.
       </div>
       {forms.length > 6 && (
         <div className="search">
@@ -156,25 +187,26 @@ function Products({
           />
         </div>
       )}
-      <div className="subheading">
-        {filtered.length} products, {route}
-      </div>
+      {example && !query.trim() && (
+        <ExampleChoice drug={example} list={list} add={add} />
+      )}
       {filtered.map((p) => {
         const used = list.some((e) => drugKey(e.drug) === p[0]);
+        const drug = directoryDrug(term, p);
         return (
           <button
             key={p[0]}
             className="row result product"
             disabled={used}
-            onClick={() => add(directoryDrug(term, p))}
+            onClick={() => add(drug)}
           >
             <span className="grow">
-              <FormLabel drug={directoryDrug(term, p)} />
+              <FormLabel drug={drug} />
               <small className="meta">
                 {p[4]
                   ? p[4] + " label" + (p[4] === 1 ? "" : "s")
                   : "No direct label"}
-                {tabletModel(directoryDrug(term, p)) ? ", Guided match" : ""}
+                {tabletModel(drug) ? " · Reference timing available" : ""}
               </small>
             </span>
             {used ? <Check size={16} /> : <Plus size={17} />}
@@ -204,27 +236,19 @@ export function Library({
 }) {
   const { images, advanced } = useHealth();
   const [query, search] = useState(initialQuery);
-  const [tab, switchTab] = useState(initialQuery ? "directory" : "guided");
   const [selected, choose] = useState<Term | null>(initialTerm ?? null);
   const [limit, more] = useState(40);
   const lib = state.atlas?.library;
-  const q = query.trim().toLowerCase();
-  const guided = orderDrugs(
-    drugs.filter((d) =>
-      (d.name + " " + d.aliases + " " + d.category).toLowerCase().includes(q),
-    ),
-    advanced,
-  );
-  const terms = useMemo(
-    () => (lib ? searchTerms(lib, query, advanced) : []),
+  const results = useMemo(
+    () => searchMedications(lib, query, advanced),
     [lib, query, advanced],
   );
   const toTop = () => document.querySelector("dialog")?.scrollTo(0, 0);
-  const dir = tab === "directory" || (tab === "auto" && guided.length === 0);
   if (selected && lib)
     return (
       <Products
         term={selected}
+        example={results.find((r) => r.term === selected)?.example}
         list={list}
         lib={lib}
         add={add}
@@ -246,7 +270,6 @@ export function Library({
           onChange={(e) => {
             search(e.target.value);
             more(40);
-            if (tab !== "directory") switchTab("auto");
           }}
         />
       </div>
@@ -258,98 +281,62 @@ export function Library({
           select={add}
         />
       )}
-      <div className="choice">
-        <button aria-pressed={!dir} onClick={() => switchTab("guided")}>
-          Guided ({guided.length})
-        </button>
-        <button aria-pressed={dir} onClick={() => switchTab("directory")}>
-          RxTerms ({lib ? terms.length.toLocaleString("en-US") : "…"})
-        </button>
-      </div>
       <Status state={state} />
-      {!dir ? (
-        <>
-          <p>
-            Explore organ effects and half-lives where available. For a specific
-            strength or formulation, open RxTerms.
-          </p>
-          {guided.map((d) => {
-            const used = list.some((m) => m.drug === d);
-            return (
-              <button
-                className="row result"
-                key={d.name}
-                onClick={() => add(d)}
-                disabled={used}
-              >
-                <Specimen className="medImage" drug={d} images={images} />
-                <span className="grow">
-                  <b>{d.name}</b>
-                  <small>
-                    {d.aliases}, {d.category},{" "}
-                    {d.category === "Investigational"
-                      ? "Research only"
-                      : d.half
-                        ? "Half-life + organs"
-                        : "Mechanism"}
-                  </small>
-                </span>
-                {used ? <Check size={17} /> : <Plus size={17} />}
-              </button>
-            );
-          })}
-          {terms.length > 0 && (
-            <button
-              className="primary"
-              onClick={() => {
-                switchTab("directory");
-                toTop();
-              }}
-            >
-              See {terms.length.toLocaleString("en-US")} directory entries
-            </button>
-          )}
-          {!guided.length && !terms.length && <p>No matching entries.</p>}
-        </>
-      ) : (
-        <>
-          <p>
-            Choose an entry for its product options, route, timeline and
-            ingredient checks. Guided matches include reference timing.
-          </p>
-          {terms.slice(0, limit).map((t) => (
-            <button
-              className="row result"
-              key={t[0]}
-              onClick={() => {
-                choose(t);
-                toTop();
-              }}
-            >
-              <Specimen
-                className="medImage"
-                drug={directoryDrug(t, t[3][0])}
-                images={images}
-              />
-              <span className="grow">
-                <b>{simpleName(t[0])}</b>
-                <small>
-                  {t[2]}, {t[3].length} product{t[3].length === 1 ? "" : "s"},{" "}
-                  {t[1].length} ingredient{t[1].length === 1 ? "" : "s"}
-                </small>
-              </span>
-              <ChevronRight size={16} />
-            </button>
-          ))}
-          {!terms.length && lib && (
-            <p>No matching entry. Try an ingredient or a brand name.</p>
-          )}
-          {terms.length > limit && (
-            <button className="primary" onClick={() => more(limit + 50)}>
-              Show more
-            </button>
-          )}
-        </>
+      {results.slice(0, limit).map(({ term, example }) => {
+        if (!term)
+          return (
+            <ExampleChoice
+              key={example.name}
+              drug={example}
+              list={list}
+              add={add}
+            />
+          );
+        const [name, ingredients, route, products] = term;
+        const exampleAvailable =
+          example && !list.some((e) => drugKey(e.drug) === drugKey(example));
+        const unavailable =
+          !exampleAvailable &&
+          products.every(([code]) =>
+            list.some((e) => drugKey(e.drug) === code),
+          );
+        return (
+          <button
+            className="row result"
+            key={name}
+            disabled={unavailable}
+            onClick={() => {
+              choose(term);
+              toTop();
+            }}
+          >
+            <Specimen
+              className="medImage"
+              drug={directoryDrug(term, products[0])}
+              images={images}
+            />
+            <span className="grow">
+              <b>{example?.name ?? simpleName(name)}</b>
+              <small>
+                {routeName(route)} · {products.length} product
+                {products.length === 1 ? "" : "s"}
+                {ingredients.length > 1 &&
+                  ` · ${ingredients.length} ingredients`}
+              </small>
+            </span>
+            {unavailable ? <Check size={16} /> : <ChevronRight size={16} />}
+          </button>
+        );
+      })}
+      {!results.length && lib && (
+        <p role="status">
+          No matching medication. Try an ingredient or a brand name.
+        </p>
+      )}
+      {results.length > limit && (
+        <button className="primary" onClick={() => more(limit + 50)}>
+          Show more
+        </button>
       )}
     </>
   );

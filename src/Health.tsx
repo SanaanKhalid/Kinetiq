@@ -473,7 +473,7 @@ function HealthSheet({
                           ...candidates.map((d) => {
                             const product = d.selection
                               ? d.selection.product[1] + ", " + drugKey(d)
-                              : "Guided";
+                              : "Sample scenario";
                             return {
                               value: drugKey(d),
                               label: `Add ${d.name}, ${routeName(deliveryRoute(d))}, ${product}, ${indication(d, c.id)?.role ?? ""}`,

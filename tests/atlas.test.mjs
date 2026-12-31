@@ -12,6 +12,7 @@ import {
   pairRisks,
   routeView,
   routeText,
+  searchMedications,
   searchTerms,
   swallowed,
   tabletModel,
@@ -256,6 +257,57 @@ test("Oral class warnings distinguish lithium carbonate, NSAIDs and diuretics fr
   }
   assert.deepEqual(pairRisks(compare(nsaid, form("Lithium (Oral Pill)"))), []);
 });
+test("One library search preserves every product and sample in both modes", () => {
+  for (const advanced of [false, true]) {
+    const results = searchMedications(library, "", advanced);
+    const terms = results.map((r) => r.term).filter(Boolean);
+    assert.deepEqual(terms, searchTerms(library, "", advanced));
+    assert.equal(terms.flatMap((t) => t[3]).length, 20334);
+    const samples = results.filter((r) => r.example);
+    assert.equal(samples.length, drugs.length);
+    assert.deepEqual(new Set(samples.map((r) => r.example)), new Set(drugs));
+    assert.equal(samples.filter((r) => r.term).length, 22);
+    for (const { term, example } of samples) {
+      if (!term) continue;
+      assert.deepEqual(term[1], ids(example));
+      assert.equal(
+        term[2],
+        example.category === "Peptide" ? "Injectable" : "Oral Pill",
+      );
+    }
+    const names = results.map((r) => r.term?.[0] ?? r.example.name);
+    if (advanced) {
+      const collator = new Intl.Collator("en", {
+        sensitivity: "base",
+        numeric: true,
+      });
+      assert.deepEqual(names, [...names].sort(collator.compare));
+    } else
+      assert.deepEqual(
+        results[0].term[1],
+        ids(form("Atorvastatin (Oral Pill)")),
+      );
+    const matches = searchMedications(library, "metformin", advanced);
+    const paired = matches.filter((r) => r.example);
+    assert.equal(paired.length, 1);
+    assert.equal(paired[0].term[0], "metFORMIN (Oral Pill)");
+    assert.ok(
+      matches.some(
+        (r) => r.term[0] === "metFORMIN XR (Oral Pill)" && !r.example,
+      ),
+    );
+    assert.ok(matches.some((r) => r.term[1].length > 1 && !r.example));
+  }
+  assert.equal(searchMedications(undefined, "", false).length, drugs.length);
+  assert.equal(
+    searchMedications(library, "855288", false)[0].term[0],
+    "Warfarin (Oral Pill)",
+  );
+  const brand = searchMedications(library, "Lipitor", false);
+  assert.equal(brand[0].term[0], "LIPITOR (Oral Pill)");
+  assert.ok(brand.some((r) => r.example?.name === "Atorvastatin"));
+});
+
 test("Brand, RxCUI and ingredient search work and do not conflate forms", () => {
   assert.ok(
     searchTerms(library, "acetaminophen").some((t) => t[0].includes("TYLENOL")),
