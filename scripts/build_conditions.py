@@ -99,6 +99,7 @@ def half_lives(row, codes):
 
 def build(folder):
     import ijson
+    from build_indications import SUPPLEMENT
 
     meta = json.loads((folder / 'download.json').read_text())['results']['drug']['label']
     by_key = {}
@@ -129,6 +130,8 @@ def build(folder):
                             continue
                         searchable = True
                         for key, phrase in mentions(text).items():
+                            if key in SUPPLEMENT or key in {"stableAngina", "pah"}:
+                                continue
                             references.setdefault(key, (priority, source, phrase))
                 if searchable:
                     for key in keys:

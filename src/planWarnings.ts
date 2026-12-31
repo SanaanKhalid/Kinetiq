@@ -8,7 +8,7 @@ export type PlanWarning = {
   organ?: AtlasPart;
   note: string;
   source: string;
-  mechanism?: "bleeding" | "filtration";
+  mechanism?: "bleeding" | Finding["mechanism"];
 };
 
 export function planWarnings(

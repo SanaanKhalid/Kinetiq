@@ -13,6 +13,9 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
+SUPPLEMENT = {"acne", "atopic", "psoriasis", "constipation", "uti", "hiv",
+              "ms", "severePain", "dmd", "sma", "ghd", "hypokalemia",
+              "maleHypogonadism", "antibodyDeficiency", "chemoNeutropenia"}
 DATA = ROOT / "public/data"
 LIB = json.loads((DATA / "library.json").read_text())
 LABELS = json.loads((DATA / "labels.json").read_text())
@@ -88,8 +91,16 @@ def find_scopes(text):
     hits = set()
     text = text.lower().replace("’", "'")
     text = text.replace("with and without secondary generalization", "")
+    text = re.sub(r"(hypokalemia(?: in adults and children)?) with or without metabolic alkalosis", r"\1", text)
+    text = re.sub(r"diuretic dose reduction (?:is|are) insufficient", "diuretic dose reduction falls short", text)
+    text = re.sub(r"who do not require frequent\s*(?:\(e\.g\., weekly\)\s*)?opioid dosage escalation",
+                  "whose opioid dosage escalation is infrequent", text)
     for part in re.split(r"[.;!?\n•]+|(?=\blimitations? of use\b)", text):
         words = " ".join(re.findall(r"[a-z0-9]+", part))
+        if "atopic dermatitis" in words:
+            # Prior treatment failure is a qualifier, not a negated indication.
+            words = words.replace("is not adequately controlled", "remains uncontrolled")
+            words = words.replace("are not advisable", "are unsuitable")
         if not words or NEGATIVE.search(words):
             continue
         for i, (_, _, pattern) in enumerate(RULES):
@@ -116,6 +127,14 @@ def appropriate_product(code, i):
     brand = name.split(" (")[0].upper()
     description = p[1].lower()
     conditions = RULES[i][0]
+    if route == "Topical" and description.startswith("roflumilast "):
+        if "atopic" in conditions:
+            return description.startswith(("roflumilast 1.5 mg/ml topical cream", "roflumilast 0.5 mg/ml topical cream"))
+        if "psoriasis" in conditions:
+            return description.startswith("roflumilast 3 mg/ml topical ")
+    if "acne" in conditions and description.startswith("tazarotene "):
+        return description.startswith(("tazarotene 1 mg/ml topical ", "tazarotene 0.001 mg/mg topical gel",
+                                       "tazarotene 0.45 mg/ml topical lotion"))
     if brand in {"BRISDELLE", "ZYBAN"} or (ids == ("32937",) and "7.5 mg" in description):
         return False
     if "diabetes" in conditions and (brand in {"SAXENDA", "ZEPBOUND", "WEGOVY"} or
@@ -164,13 +183,21 @@ def equivalent_forms(products):
     return links
 
 
-def build(rows):
+def build(rows, base=None):
     # A match must ALSO belong to the reviewed set of route + complete
     # ingredient signatures for this use. Never expand from one component.
     allowed = json.loads((ROOT / "scripts/indication_groups.json").read_text())
     groups = {scope: set(names) for scope, names in allowed.items()}
     found = defaultdict(dict)
+    if base:
+        assert base["scopes"] == [s for _, s, _ in RULES[:len(base["scopes"])]]
+        for code, links in base["products"].items():
+            for key, (i, source) in links.items():
+                if key not in SUPPLEMENT:
+                    found[code][key] = (i, tuple(base["sources"][source]))
     for code, i, source in candidates(rows):
+        if bool(base) != (RULES[i][0][0] in SUPPLEMENT):
+            continue
         if not appropriate_product(code, i):
             continue
         _, scope, _ = RULES[i]

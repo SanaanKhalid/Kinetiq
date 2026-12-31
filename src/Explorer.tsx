@@ -1,6 +1,7 @@
 import { DiagnosisBrowser, FormLabel } from "./MedicationDetails";
 import { Specimen } from "./Specimen";
 import { useHealth } from "./Health";
+import { interactionReferences } from "./conditions";
 import { useEffect, useMemo, useState } from "react";
 import {
   ChevronRight,
@@ -675,7 +676,10 @@ export function Interactions({
   const count = results.filter(hasEvidence).length;
   const shared = results.filter((p) => p.shared.length).length;
   const [filter, set] = useState(false);
-  const { list, explore } = useHealth();
+  const { list, explore, data, retry } = useHealth();
+  const library = state.atlas?.library;
+  const searchLabels =
+    results.length > 0 && list.some(({ drug }) => drug.selection?.product[4]);
   return (
     <>
       <Status state={state} />
@@ -694,6 +698,16 @@ export function Interactions({
             {shared > 0 && shared + " share ingredients. "}An unknown result
             never means safe. Ask a pharmacist before combining medicines.
           </div>
+          {searchLabels &&
+            !data &&
+            (data === null ? (
+              <p>
+                Label text search unavailable.{" "}
+                <button onClick={retry}>Retry</button>
+              </p>
+            ) : (
+              <p>Checking label text…</p>
+            ))}
           {results.length > 3 && (
             <button className="link" onClick={() => set(!filter)}>
               {filter
@@ -721,6 +735,35 @@ export function Interactions({
                     </div>
                   )}
                   {p.note && <p>{p.note}</p>}
+                  {data &&
+                    library &&
+                    [p.first, p.second].map((from, i) => {
+                      const refs = interactionReferences(
+                        from,
+                        i ? p.first : p.second,
+                        data,
+                        library,
+                      );
+                      if (!refs.length) return null;
+                      return (
+                        <details key={i} className="labelSources">
+                          <summary>
+                            {title(from)} · Drug Interactions text matches
+                          </summary>
+                          <p>
+                            Name matches only, not additional warnings. The
+                            label may describe no effect or a different
+                            formulation. Check the full context; revisions may
+                            differ.
+                          </p>
+                          {refs.map(({ name, source, version }) => (
+                            <Link key={name} href={source}>
+                              {name} · indexed v{version}
+                            </Link>
+                          ))}
+                        </details>
+                      );
+                    })}
                   {explore &&
                     pairRisks(p).map((r, i) => (
                       <div key={i} className="pairInspect">

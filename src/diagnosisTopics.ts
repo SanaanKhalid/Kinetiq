@@ -13,6 +13,154 @@ export const topics: Record<
     pmc: number;
   }
 > = {
+  hypokalemia: {
+    source: "https://medlineplus.gov/ency/article/000479.htm",
+    diagram: "channel",
+    summary:
+      "Low potassium in the blood can affect the electrical signals that control muscles, including the heart.",
+    pmc: 5881435,
+    detail:
+      "Potassium loss and redistribution into cells can both lower extracellular potassium. A steeper potassium gradient can hyperpolarize skeletal muscle membranes, making it harder to reach the threshold for an action potential.",
+  },
+  maleHypogonadism: {
+    source: "https://medlineplus.gov/ency/article/001195.htm",
+    diagram: "membrane",
+    summary:
+      "The testes may make too little testosterone. The problem can start in the testes or in the signals that control them.",
+    pmc: 10743125,
+    detail:
+      "Pituitary luteinizing hormone stimulates testosterone synthesis in Leydig cells. In primary testicular failure, reduced androgen feedback can raise luteinizing hormone. In secondary hypogonadism, pituitary stimulation can be insufficient despite low testosterone.",
+  },
+  antibodyDeficiency: {
+    source: "https://medlineplus.gov/ency/article/000818.htm",
+    diagram: "protein",
+    summary:
+      "The immune system makes too few working antibodies to defend against some infections. Different forms affect different parts of that defense.",
+    pmc: 2708392,
+    detail:
+      "Defects at different stages of B-cell differentiation can impair antibody production. Some forms drastically reduce circulating B cells and immunoglobulins. Others impair antigen-specific responses despite normal total immunoglobulin concentrations.",
+  },
+  chemoNeutropenia: {
+    source:
+      "https://www.cancer.gov/about-cancer/treatment/side-effects/infection",
+    diagram: "marrow",
+    region: "Bone marrow",
+    summary:
+      "Some cancer treatments reduce the number of neutrophils, white blood cells that help fight infection.",
+    pmc: 10681461,
+    detail:
+      "Myelosuppressive chemotherapy reduces the marrow’s supply of developing cells. As mature neutrophils leave circulation, the absolute neutrophil count can fall. Granulocyte colony-stimulating factor (G-CSF) promotes proliferation and maturation of precursors.",
+  },
+  acne: {
+    source: "https://medlineplus.gov/acne.html",
+    diagram: "skin",
+    region: "Skin",
+    summary:
+      "Oil and shed skin cells can plug hair follicles. Inflammation around the plugged follicles can produce painful spots.",
+    pmc: 11650898,
+    detail:
+      "Excess sebum and abnormal keratinocyte shedding favor microcomedone formation. Cutibacterium acnes can activate innate immune signaling in the follicle, promoting inflammatory cytokine release.",
+  },
+  atopic: {
+    source: "https://medlineplus.gov/eczema.html",
+    diagram: "skin",
+    region: "Skin",
+    summary:
+      "A weakened skin barrier and inflammation can leave skin dry, irritated and itchy.",
+    pmc: 11473049,
+    detail:
+      "Reduced filaggrin function can impair the outer epidermal barrier. Type 2 cytokines such as IL-4 and IL-13 can further suppress barrier proteins, reinforcing water loss and inflammation.",
+  },
+  psoriasis: {
+    source: "https://medlineplus.gov/psoriasis.html",
+    diagram: "skin",
+    region: "Skin",
+    summary:
+      "Inflammation speeds up skin cell turnover, forming raised patches that may develop scales.",
+    pmc: 10825382,
+    detail:
+      "IL-23 supports IL-17-producing T cells. IL-17 stimulates keratinocytes to release inflammatory mediators that recruit more immune cells into the plaque.",
+  },
+  constipation: {
+    source: "https://medlineplus.gov/constipation.html",
+    diagram: "lining",
+    region: "Colon",
+    summary:
+      "Stool may become hard, infrequent or difficult to pass. Several different problems can cause this.",
+    pmc: 10819559,
+    detail:
+      "In slow-transit constipation, reduced propulsive contractions prolong contact with the colonic epithelium, allowing more water absorption. Impaired enteric nerve or pacemaker cell function can contribute. Outlet disorders can have a different mechanism.",
+  },
+  uti: {
+    source: "https://medlineplus.gov/urinarytractinfections.html",
+    diagram: "bacterium",
+    region: "Bladder",
+    summary:
+      "Bacteria can enter the urinary tract and inflame the bladder. Some infections involve the kidneys.",
+    pmc: 7894189,
+    detail:
+      "In one common pathway, FimH on type 1 pili of uropathogenic E. coli binds mannose-containing receptors on bladder epithelial cells. Adhesion helps resist urinary washout. This mechanism does not identify a person's organism or its drug susceptibility.",
+  },
+  hiv: {
+    source: "https://medlineplus.gov/hivaids.html",
+    diagram: "node",
+    summary:
+      "HIV-1 damages immune defenses by infecting cells that help coordinate responses to infection.",
+    pmc: 11276885,
+    detail:
+      "Viral entry into helper T cells involves CD4 and a chemokine co-receptor such as CCR5. Loss and dysfunction of CD4-positive subsets can impair both cellular immunity and antibody responses.",
+  },
+  ms: {
+    source: "https://medlineplus.gov/multiplesclerosis.html",
+    diagram: "nerve",
+    summary:
+      "Immune activity damages the insulation around nerve fibers in the brain and spinal cord. Signals can slow down or stop.",
+    pmc: 11745082,
+    detail:
+      "Oligodendrocytes form central nervous system myelin. Demyelination disrupts saltatory conduction between nodes of Ranvier, and impaired maturation of precursor cells can limit remyelination.",
+  },
+  severePain: {
+    source: "https://medlineplus.gov/pain.html",
+    diagram: "nerve",
+    region: "Spinal cord",
+    summary:
+      "Severe pain can have many causes. Its intensity alone does not identify the cause or determine which treatment is appropriate.",
+    pmc: 11581984,
+    detail:
+      "In nociceptive pain, activity in peripheral sensory fibers triggers glutamate release in the spinal dorsal horn. Repeated input can enhance synaptic transmission and amplify the response to subsequent stimuli.",
+  },
+  dmd: {
+    source:
+      "https://medlineplus.gov/genetics/condition/duchenne-and-becker-muscular-dystrophy/",
+    diagram: "muscle",
+    region: "Skeletal muscle",
+    summary:
+      "In Duchenne muscular dystrophy, muscle fibers are easily damaged during contraction, leading to progressive weakness.",
+    pmc: 11270304,
+    detail:
+      "Loss of functional dystrophin weakens the link between the actin cytoskeleton and the muscle membrane complex. Mechanical injury and abnormal calcium influx activate proteases and contribute to muscle fiber loss.",
+  },
+  sma: {
+    source: "https://medlineplus.gov/spinalmuscularatrophy.html",
+    diagram: "nerve",
+    region: "Spinal cord",
+    summary:
+      "In the common inherited form of spinal muscular atrophy, loss of motor neurons weakens the signals that drive muscle contraction.",
+    pmc: 9283826,
+    detail:
+      "In 5q spinal muscular atrophy, loss of SMN1 function reduces survival motor neuron protein. Most SMN2 transcripts skip exon 7 during splicing, so the backup gene produces relatively little full-length protein.",
+  },
+  ghd: {
+    source:
+      "https://medlineplus.gov/genetics/condition/isolated-growth-hormone-deficiency/",
+    diagram: "protein",
+    region: "Pituitary",
+    summary:
+      "Too little growth hormone from the pituitary can slow growth in children and alter metabolism in adults.",
+    pmc: 11632222,
+    detail:
+      "Growth hormone binding to its hepatic receptor stimulates production of insulin-like growth factor 1 (IGF-1). Reduced pituitary output can diminish that signal. Liver function, nutrition and insulin also influence IGF-1 production.",
+  },
   stableAngina: {
     source: "https://medlineplus.gov/angina.html",
     diagram: "muscle",

@@ -96,9 +96,12 @@ export function HealthProvider({
     [profile.conditions, list],
   );
   const [request, load] = useState(0);
+  const needsLabels =
+    selected.length > 0 ||
+    (list.length > 1 && list.some(({ drug }) => drug.selection?.product[4]));
   useEffect(() => {
-    if (selected.length && !request) load(1);
-  }, [selected.length, request]);
+    if (needsLabels && !request) load(1);
+  }, [needsLabels, request]);
   useEffect(() => {
     if (!request) return;
     const controller = new AbortController();
@@ -729,9 +732,11 @@ function HealthSheet({
             )}
             {data && reviewing.length > 0 && (
               <p className="healthNotice">
-                Product references use mapped DailyMed labels in the {data.date}{" "}
-                openFDA snapshot. Links open the latest available label. Named
-                example warnings can use a different brand or strength.
+                Product references use mapped DailyMed labels from openFDA (
+                {data.date}
+                {data.supplement && ` and ${data.supplement}`}). Links open the
+                latest available label. Named example warnings can use a
+                different brand or strength.
               </p>
             )}
           </div>

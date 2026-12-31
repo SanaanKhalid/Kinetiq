@@ -9,9 +9,11 @@ import {
   events,
   ids,
   pairKey,
+  pairRisks,
   routeView,
   routeText,
   searchTerms,
+  swallowed,
   tabletModel,
   us,
 } from "../src/atlas.ts";
@@ -54,6 +56,11 @@ test("All directory rows resolve to selectable, uniquely keyed products with a r
     for (const product of term[3]) {
       const drug = directoryDrug(term, product);
       assert.ok(routeText[routeView(drug.selection)]);
+      assert.equal(
+        swallowed(drug),
+        routeView(drug.selection) === "Digestive tract",
+        product[1],
+      );
       assert.equal(drug.half, 0);
       const code = drugKey(drug);
       assert.ok(!keys.has(code));
@@ -138,7 +145,7 @@ test("Every indexed pair resolves symmetrically to a traceable record, with sour
   const entries = library.terms.filter((t) =>
     t[1].some((id) => ingredients.has(id)),
   );
-  assert.equal(covered.size, 21304);
+  assert.equal(covered.size, 21420);
   assert.ok(us.get(pairKey("sertraline", "apixaban")).length >= 2);
   const counts = json("data/coverage").combined;
   assert.deepEqual(counts, {
@@ -156,6 +163,98 @@ test("Every indexed pair resolves symmetrically to a traceable record, with sour
     entries.length,
     "entries",
   );
+});
+test("Oral NSAID citations preserve the class and duration limits and exclude topical routes", () => {
+  const ibuprofen = form("Ibuprofen (Oral Pill)");
+  const valsartan = form("Valsartan (Oral Pill)");
+  const rivaroxaban = form("Rivaroxaban (Oral Pill)");
+  for (const pair of [
+    compare(ibuprofen, valsartan),
+    compare(valsartan, ibuprofen),
+  ]) {
+    assert.ok(
+      pairRisks(pair).some(
+        (r) => r.organ === "Kidneys" && /class interaction/.test(r.note),
+      ),
+    );
+  }
+  assert.ok(
+    pairRisks(compare(rivaroxaban, ibuprofen)).some((r) =>
+      /chronic NSAID/.test(r.note),
+    ),
+  );
+  for (const drug of [valsartan, rivaroxaban]) {
+    for (const name of ["Ibuprofen (Chewable)", "Ibuprofen (Oral Liquid)"]) {
+      const oral = form(name);
+      for (const match of [compare(oral, drug), compare(drug, oral)]) {
+        assert.ok(
+          pairRisks(match).some((r) => r.routes),
+          name,
+        );
+      }
+    }
+    const pair = compare(form("Diclofenac (Topical)"), drug);
+    assert.ok(!pair.matches.some((m) => m.citations.some((c) => c.routes)));
+    assert.deepEqual(pairRisks(pair), []);
+  }
+});
+
+test("Systemic NSAID class warnings include injections without admitting local forms or oral-only evidence", () => {
+  for (const [a, b] of [
+    ["CALDOLOR (Injectable)", "Lisinopril (Oral Pill)"],
+    ["CALDOLOR (Injectable)", "ENTRESTO (Oral Pellet)"],
+    ["CALDOLOR (Injectable)", "Sacubitril/Valsartan (Oral Pellet)"],
+    ["CALDOLOR (Injectable)", "ENTRESTO (Oral Pill)"],
+    ["Ibuprofen (Injectable)", "Lisinopril (Oral Pill)"],
+    ["OTREXUP (Injectable)", "Ibuprofen (Oral Pill)"],
+    ["Methotrexate (Injectable)", "Ibuprofen (Injectable)"],
+  ]) {
+    for (const pair of [compare(form(a), form(b)), compare(form(b), form(a))]) {
+      assert.ok(
+        pair.matches.some((m) =>
+          m.citations.some((c) => c.routes === "oralOrInjection"),
+        ),
+      );
+      assert.ok(pairRisks(pair).some((r) => r.organ === "Kidneys"));
+    }
+  }
+  for (const local of ["Diclofenac (Topical)", "ZYNRELEF (Injectable)"]) {
+    const pair = compare(form(local), form("OTREXUP (Injectable)"));
+    assert.ok(!pair.matches.some((m) => m.citations.length));
+    assert.deepEqual(pairRisks(pair), []);
+  }
+  const pair = compare(
+    form("Warfarin (Oral Pill)"),
+    form("CALDOLOR (Injectable)"),
+  );
+  assert.ok(
+    !pair.matches.some((m) => m.citations.some((c) => c.routes === "oral")),
+  );
+});
+
+test("Oral class warnings distinguish lithium carbonate, NSAIDs and diuretics from other formulations", () => {
+  const nsaid = form("Ibuprofen (Chewable)");
+  for (const [name, expected] of [
+    ["Lithium carbonate (Oral Pill)", /lithium clearance/],
+    ["Furosemide (Oral Liquid)", /sodium loss/],
+    ["Methotrexate (Oral Pill)", /methotrexate toxicity/],
+    ["Captopril (Oral Pill)", /ACE inhibitors/],
+    ["Propranolol (Oral Pill)", /beta blockers/],
+    ["Celecoxib (Oral Pill)", /gastrointestinal toxicity/],
+  ]) {
+    const drug = form(name);
+    for (const pair of [compare(drug, nsaid), compare(nsaid, drug)]) {
+      assert.ok(
+        pairRisks(pair).some((risk) => expected.test(risk.note)),
+        name,
+      );
+    }
+    assert.deepEqual(
+      pairRisks(compare(form("Diclofenac (Topical)"), drug)),
+      [],
+    );
+  }
+  assert.deepEqual(pairRisks(compare(nsaid, form("Lithium (Oral Pill)"))), []);
 });
 test("Brand, RxCUI and ingredient search work and do not conflate forms", () => {
   assert.ok(

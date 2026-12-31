@@ -91,6 +91,40 @@ test("Specific vascular diagnoses use distinct, supported pathways", () => {
   assert.ok(!indication(guided("Amlodipine"), "pah"));
 });
 
+test("New diagnosis chapters distinguish skin from bowel or airway responses and minor from severe pain", () => {
+  for (const id of ["psoriasis", "atopic"]) {
+    for (const drug of diagnosisExamples(lib, true, id)) {
+      for (const stage of path(drug, id, true).filter((s) => s.target)) {
+        const { where, effect } = stage.target;
+        assert.doesNotMatch(`${where} ${effect}`, /joint|acne/i, drug.name);
+        if (id === "atopic")
+          assert.doesNotMatch(`${where} ${effect}`, /psoriasis/i, drug.name);
+      }
+    }
+  }
+  for (const [id, ingredient] of [
+    ["psoriasis", "adalimumab"],
+    ["atopic", "dupilumab"],
+  ]) {
+    const d = diagnosisExamples(lib, true, id).find((d) =>
+      d.selection?.ids.some(
+        (key) => lib.ingredients[key].toLowerCase() === ingredient,
+      ),
+    );
+    assert.ok(d, ingredient);
+    const action = path(d, id, true).find((s) => s.target).target;
+    assert.equal(action.region, "Skin");
+    assert.doesNotMatch(action.effect, /bowel|joint|airways/i);
+  }
+  const opioid = diagnosisExamples(lib, true, "severePain")[0];
+  assert.match(
+    indication(opioid, "severePain").text,
+    /alternatives are inadequate/,
+  );
+  assert.ok(!indication(opioid, "pain"));
+  assert.ok(!indication(guided("Ibuprofen"), "severePain"));
+});
+
 test("A diagnosis changes relevant stages without assigning a treatment from a label mention", () => {
   const d = guided("Semaglutide");
   const diabetes = path(d, "type2", true);
@@ -172,7 +206,9 @@ test("Formulation rows preserve release time, pen volume and component strengths
         .map(({ name, strength }) => [name, strength].filter(Boolean).join(" "))
         .join(" / ");
       assert.equal(
-        [prefix, contents, form, brand && `[${brand}]`].filter(Boolean).join(" "),
+        [prefix, contents, form, brand && `[${brand}]`]
+          .filter(Boolean)
+          .join(" "),
         p[1],
       );
     }

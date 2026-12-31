@@ -81,3 +81,24 @@ fever|fever reduction|(?:reduce|reduces|reducing|relieve|relieves|reduction of|t
 candida|a susceptible Candida infection at a specified site|candidiasis|candidemia|candidosis|vaginal yeast infections?|candida infections?|infections? caused by (?:yeast )?candida
 thyroid hypothyroid|myxedema coma, an emergency complication of severe hypothyroidism|myxedema coma
 kidney|proteinuria or loss of kidney function in primary IgA nephropathy|primary (?:immunoglobulin a|iga) nephropathy
+acne|treatment of acne vulgaris in the specified population|acne vulgaris
+atopic|treatment of atopic dermatitis under the label’s severity and age criteria|atopic dermatitis
+psoriasis|treatment of plaque psoriasis under the label’s severity and age criteria|plaque psoriasis
+constipation|a specific form of constipation, which varies by product|(?:idiopathic|functional|occasional|induced|chronic) constipation|treatment of constipation
+uti|a specified urinary tract infection caused by susceptible bacteria, not all urinary infections|urinary tract infections?
+hiv|treatment of HIV-1 as part of an antiretroviral regimen|treatment of (?:human immunodeficiency virus (?:type )?1|hiv 1)
+ms|a specified form of multiple sclerosis|(?:forms? of|relapsing remitting|primary progressive|active secondary progressive) multiple sclerosis
+severePain|pain severe enough to require an opioid when alternatives are inadequate, subject to product-specific restrictions|pain severe enough to require (?:an )?opioid|severe and persistent pain that requires? an opioid
+dmd|Duchenne muscular dystrophy in a defined population, with product-specific genetic and clinical criteria|duchenne muscular dystrophy
+sma|spinal muscular atrophy under product-specific genetic and clinical criteria|spinal muscular atrophy
+ghd|growth hormone replacement for a specified population with growth hormone deficiency|growth hormone deficiency
+atopic|short-term relief of moderate itching in adults with atopic dermatitis|moderate pruritus in adult patients with atopic dermatitis
+acne|severe recalcitrant nodular acne under strict pregnancy prevention and other label restrictions|treatment of severe recalcitrant nodular acne
+ms|symptom relief for spasticity resulting from multiple sclerosis, not disease modification|spasticity resulting from multiple sclerosis
+ms|improving walking in adults with multiple sclerosis, not disease modification|improve walking in adult patients with multiple sclerosis
+hiv|combination treatment of CCR5-tropic HIV-1 only, subject to testing and other label criteria|treatment of only ccr5 tropic human immunodeficiency virus type 1
+hypokalemia|potassium replacement for hypokalemia under the conditions specified in the label|treatment (?:and prophylaxis )?of (?:patients with )?hypokalemia
+maleHypogonadism|testosterone replacement for specified causes of primary male hypogonadism, not simply aging|primary hypogonadism congenital or acquired testicular failure
+antibodyDeficiency|antibody replacement for specified primary humoral immunodeficiencies, subject to product and age restrictions|(?:replacement therapy for|treatment of|patients (?:with|[0-9]+ years of age and older with)) primary humoral immunodeficiency
+chemoNeutropenia|reducing the incidence of infection manifested by febrile neutropenia during specified myelosuppressive chemotherapy for nonmyeloid cancers|decrease the incidence of infection as manifested by febrile neutropenia in patients with non ?myeloid malignancies receiving myelosuppressive
+chemoNeutropenia|shortening severe neutropenia during specified myelosuppressive chemotherapy for nonmyeloid cancers in patients one month and older|reduce the duration of severe neutropenia in adult and pediatric patients 1 month and older with non myeloid malignancies receiving myelosuppressive anticancer drugs

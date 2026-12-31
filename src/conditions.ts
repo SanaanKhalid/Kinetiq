@@ -1,6 +1,6 @@
 import { viagra, viagraLabel } from "./targets.ts";
 import catalog from "./conditionCatalog.json" with { type: "json" };
-import { ids, lookup } from "./atlas.ts";
+import { ids, lookup, swallowed, type LibraryData } from "./atlas.ts";
 import { inject, label, type Drug, type Entry } from "./science.ts";
 import type { AtlasPart } from "./scene/anatomy.ts";
 
@@ -34,14 +34,65 @@ export function reviewConditions(profile: Condition[], list: Entry[]) {
 }
 export type ConditionData = {
   date: string;
+  supplement?: string;
+  extraConditions?: string[];
+  warnings?: Record<string, Record<string, number>>;
+  precautions?: Record<string, Record<string, [string, number, string]>>;
+  interactionMentions?: Record<string, [number, string[]][]>;
+  uses?: Record<string, [number, number]>;
+  sentences?: string[];
+  links?: Record<string, Record<string, number>>;
   sources: [string, string][];
   sections: string[];
   index: Record<string, number>;
   groups: [string, number, number, string][][];
 };
+export function labelUse(code: string, data: ConditionData) {
+  const row = data.uses?.[code];
+  if (!row) return;
+  const [set, version] = data.sources[row[0]];
+  const text = data.sentences?.[row[1]];
+  if (text) return { text, version, source: label(set) };
+}
+
+export function interactionReferences(
+  from: Drug,
+  other: Drug,
+  data: ConditionData,
+  library: LibraryData,
+) {
+  if (!from.selection) return [];
+  const matches = data.interactionMentions?.[from.selection.product[0]] ?? [];
+  const names = new Map<string, number>();
+  for (const [index, mentioned] of matches) {
+    for (const id of ids(other)) {
+      if (mentioned.includes(id) && !names.has(id)) names.set(id, index);
+    }
+  }
+  return Array.from(names, ([id, index]) => {
+    const [set, version] = data.sources[index];
+    return { name: library.ingredients[id], source: label(set), version };
+  });
+}
+const sectionNames: Record<string, string> = {
+  indications_and_usage: "Uses",
+  safety: "Safety sections",
+  drug_interactions: "Drug interactions",
+  ask_doctor_or_pharmacist: "Ask a doctor or pharmacist",
+  label: "Product label (sections not indexed)",
+};
+export function productReferences(code: string, data: ConditionData) {
+  const links = data.links?.[code];
+  return Object.entries(sectionNames).flatMap(([field, title]) => {
+    const index = links?.[field];
+    if (index === undefined || !data.sources[index]) return [];
+    const [set, version] = data.sources[index];
+    return [{ title, version, source: label(set) }];
+  });
+}
 export type Finding = {
   condition: Condition;
-  mechanism?: "filtration";
+  mechanism?: "filtration" | "excretion" | "hepaticClearance";
   evidence?: string;
   riskOrgan?: AtlasPart;
   kind: "warning" | "reference" | "unknown" | "pending";
@@ -193,6 +244,15 @@ function summary(drug: Drug, condition: Condition): Finding | undefined {
       );
     return;
   }
+  if (ingredient === "5640" && kidney && swallowed(drug))
+    return {
+      ...note(
+        "Ibuprofen tablets",
+        ibuprofenLabel,
+        "Ibuprofen can reduce blood flow to the kidneys. With impaired kidney function, this can worsen filtration and lead to acute kidney injury. This example uses the oral tablet reference label.",
+      ),
+      mechanism: "filtration",
+    };
   if (inject(drug) || (drug.selection && drug.selection.route !== "Oral Pill"))
     return;
   if (ingredient === "161" && liver)
@@ -202,15 +262,6 @@ function summary(drug: Drug, condition: Condition): Finding | undefined {
       "The label advises asking a doctor before using acetaminophen with liver disease. Taking too much or combining acetaminophen products can cause serious liver damage.",
     );
   if (ingredient === "5640") {
-    if (kidney)
-      return {
-        ...note(
-          "Ibuprofen tablets",
-          ibuprofenLabel,
-          "Ibuprofen can reduce blood flow to the kidneys. With impaired kidney function, this can worsen filtration and lead to acute kidney injury.",
-        ),
-        mechanism: "filtration",
-      };
     if (["ulcer", "giBleed", "bleeding"].includes(key))
       return note(
         "Advil",
@@ -323,6 +374,29 @@ function guideKey(drug: Drug) {
   if (drug.name === "Ibuprofen") return advil;
   return drug.source.split("setid=")[1];
 }
+const restrictions: Record<string, string> = {
+  asthma:
+    "acute or severe bronchial asthma in an unmonitored setting or without resuscitation equipment",
+  obstruction: "known or suspected gastrointestinal obstruction",
+  seizures: "a seizure disorder",
+  failure: "decompensated heart failure",
+  pressure: "uncontrolled high blood pressure",
+  liver: "severe hepatic impairment",
+  kidney: "severe renal impairment",
+};
+const precautions: Record<string, string> = {
+  excretion:
+    "The label describes substantial removal through the kidneys and a greater potential for adverse reactions with impaired kidney function. This can concern one component or a specific population, such as older adults.",
+  renalRisk:
+    "The label advises avoiding use in advanced renal disease unless expected benefits outweigh the risk of worsening kidney function.",
+  heartFailure:
+    "The label advises avoiding use in severe heart failure unless expected benefits outweigh the risk of worsening heart failure.",
+  seizureHistory:
+    "The label calls for caution in people with a history of seizures. This is not an estimate of seizure risk.",
+  hepaticClearance:
+    "The label describes slower clearance or possible accumulation of a component with impaired liver function. The degree of impairment matters.",
+};
+
 export function reviewCondition(
   drug: Drug,
   condition: Condition,
@@ -339,6 +413,39 @@ export function reviewCondition(
     };
   const known = summary(drug, condition);
   const key = drug.selection?.product[0] ?? guideKey(drug);
+  const id = condition.id === "dialysis" ? "kidney" : condition.id;
+  const restriction = restrictions[id];
+  const warning = key && data?.warnings?.[key]?.[id];
+  if (!known && restriction && data && typeof warning === "number") {
+    const [set, version] = data.sources[warning];
+    return {
+      condition,
+      kind: "warning",
+      headline: "Label contraindication to review",
+      message: `This product’s label lists ${restriction} as a contraindication. The selected condition alone cannot establish whether that restriction applies. Check the full label with a doctor or pharmacist.`,
+      source: label(set),
+      citation: `Contraindications · product label v${version}`,
+      riskOrgan: condition.organ,
+    };
+  }
+  const caution = key && data?.precautions?.[key]?.[id];
+  if (!known && data && caution && precautions[caution[0]]) {
+    const [rule, index, section] = caution;
+    const [set, version] = data.sources[index];
+    return {
+      condition,
+      kind: "warning",
+      headline: "Product precaution to review",
+      message:
+        precautions[rule] +
+        " A diagnosis alone cannot determine how this applies. The simulated timing is unchanged.",
+      citation: `${section} · product label v${version}`,
+      source: label(set),
+      riskOrgan: condition.organ,
+      mechanism:
+        rule === "excretion" || rule === "hepaticClearance" ? rule : undefined,
+    };
+  }
   if (data === undefined && key && !known)
     return {
       condition,
@@ -346,7 +453,15 @@ export function reviewCondition(
       headline: "Checking labels…",
       message: "Waiting for the local label index.",
     };
-  const group = key && data ? data.groups[data.index[key]] : undefined;
+  const missingSupplement =
+    drug.selection &&
+    key &&
+    data?.extraConditions?.includes(condition.id) &&
+    data.links?.[key]?.safety === undefined;
+  const group =
+    key && data && !missingSupplement
+      ? data.groups[data.index[key]]
+      : undefined;
   const hit = group?.find((row) => row[0] === condition.id);
   if (data && hit) {
     const [, section, source, term] = hit;
@@ -375,14 +490,6 @@ export function reviewCondition(
     };
   }
   if (known) return known;
-  if (condition.id === "pah" || condition.id === "stableAngina")
-    return {
-      condition,
-      kind: "unknown",
-      headline: "Not in the safety index",
-      message:
-        "This diagnosis has a teaching chapter but no automated label check. A journey link does not establish safety.",
-    };
   const investigational = drug.category === "Investigational";
   return {
     condition,

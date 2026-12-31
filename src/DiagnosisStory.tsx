@@ -7,11 +7,13 @@ export function DiagnosisStory({
   story,
   step,
   jump,
+  viewMedication,
   review,
 }: {
   story: ReturnType<typeof diagnosisStory>;
   step: number;
   jump: (step: number) => void;
+  viewMedication: (index: number) => void;
   review?: () => void;
 }) {
   const active = story.members[step - 1];
@@ -24,9 +26,16 @@ export function DiagnosisStory({
       )}
       <div className="eyebrow">
         Diagnosis view · {story.members.length} linked
+        {!!story.background.length &&
+          ` · ${story.background.length} background`}
       </div>
       <h1>{story.name}</h1>
-      <p>{story.stages[0].caption} Only source-linked pathways are included.</p>
+      <p>{story.stages[0].caption}</p>
+      {!story.members.length && (
+        <a href={story.conditionSource} target="_blank" rel="noreferrer">
+          Condition background ↗
+        </a>
+      )}
       {story.members.map(({ entry, sites, link, caption, source }, i) => (
         <section
           key={i}
@@ -49,6 +58,24 @@ export function DiagnosisStory({
           )}
         </section>
       ))}
+      {!!story.background.length && (
+        <section>
+          <b>Background only · no verified use for this diagnosis</b>
+          <p>
+            Open a separate medication journey. These entries do not contribute
+            action markers.
+          </p>
+          {story.background.map(({ entry, index }) => (
+            <div key={index}>
+              <button onClick={() => viewMedication(index)}>
+                {entry.drug.name} · {routeName(deliveryRoute(entry.drug))}{" "}
+                {entry.drug.selection?.product[3]} → Medication view
+              </button>
+              {multiUnit(entry) && <RiskNotice entry={entry} />}
+            </div>
+          ))}
+        </section>
+      )}
     </div>
   );
 }

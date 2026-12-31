@@ -14,6 +14,45 @@ function Mechanism({ warning }: { warning: PlanWarning }) {
         <span>{warning.title}</span> → <span>{warning.organ}</span>
       </div>
     );
+  if (
+    warning.mechanism === "excretion" ||
+    warning.mechanism === "hepaticClearance"
+  ) {
+    const renal = warning.mechanism === "excretion";
+    return (
+      <>
+        <svg viewBox="0 0 320 98" aria-hidden="true" className="riskSketch">
+          <rect x="5" y="12" width="195" height="74" rx="24" fill="#702936" />
+          {[30, 75, 120].map((x) => (
+            <g key={x} className="flowCell" fill="#ffadba">
+              <circle cx={x} cy="34" r="6" />
+              <circle cx={x + 14} cy="64" r="6" />
+            </g>
+          ))}
+          <path
+            d="M211 12V86"
+            stroke="#ffd796"
+            strokeWidth="4"
+            strokeDasharray="8 5"
+          />
+          <path
+            d="M221 49H306L293 36M306 49L293 62"
+            stroke="#92ddff"
+            strokeWidth="3"
+            fill="none"
+          />
+          <circle className="filtrate" cx="224" cy="49" r="6" fill="#92ddff" />
+        </svg>
+        <p>
+          {renal
+            ? "The kidneys remove some medicines or their metabolites in urine."
+            : "The liver processes some medicines into other compounds."}{" "}
+          When clearance slows, more drug can remain in circulation (pink)
+          between doses. The arrow shows clearance, not a measured rate.
+        </p>
+      </>
+    );
+  }
   return (
     <>
       <svg viewBox="0 0 320 98" aria-hidden="true" className="riskSketch">

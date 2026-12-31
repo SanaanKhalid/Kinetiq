@@ -8,12 +8,16 @@ import {
   searchConditions,
   reviewCondition,
   reviewDrug,
+  productReferences,
+  interactionReferences,
+  labelUse,
 } from "../src/conditions.ts";
 import { atlasParts } from "../src/scene/anatomy.ts";
 
 const data = read("condition-labels");
 const labels = read("labels");
-const { terms } = read("library");
+const library = read("library");
+const { terms } = library;
 const preset = Object.fromEntries(conditions.map((c) => [c.id, c]));
 const guided = (name) => drugs.find((d) => d.name === name);
 function product(name) {
@@ -25,7 +29,7 @@ const check = (name, key) => reviewCondition(guided(name), preset[key], data);
 
 test("Profiles start empty. Search includes every atlas part, common abbreviations and aliases", () => {
   assert.deepEqual(defaultProfile.conditions, []);
-  assert.equal(Object.keys(preset).length, 80);
+  assert.equal(Object.keys(preset).length, 95);
   assert.deepEqual(
     new Set(conditions.map((c) => c.organ).filter(Boolean)),
     new Set(atlasParts),
@@ -41,6 +45,9 @@ test("Profiles start empty. Search includes every atlas part, common abbreviatio
     ["T1DM", "type1"],
     ["schizophrenia", "schizophrenia"],
     ["PAH", "pah"],
+    ["SMA", "sma"],
+    ["UTI", "uti"],
+    ["eczema", "atopic"],
     ["exertional angina", "stableAngina"],
     ["Crohn’s disease", "crohn"],
   ]) {
@@ -101,10 +108,12 @@ test("Reference label rules respect ingredients and routes and link named source
     "warning",
   );
   assert.notEqual(selected("Ibuprofen (Injectable)", "asthma").kind, "warning");
-  assert.notEqual(
-    selected("metFORMIN (Oral Liquid)", "kidney").kind,
-    "warning",
-  );
+  const liquid = product("metFORMIN (Oral Liquid)");
+  assert.notEqual(reviewCondition(liquid, preset.kidney, null).kind, "warning");
+  const renal = reviewCondition(liquid, preset.kidney, data);
+  assert.equal(renal.kind, "warning");
+  assert.match(renal.source, /df61d56e-18ff-404c-b671-42b39aa23574/);
+  assert.match(renal.message, /severe renal impairment/);
   assert.match(
     selected("metFORMIN (Oral Pill)", "kidney").productLabel.citation,
     /Product label/,
@@ -181,8 +190,99 @@ test("Every indexed mention uses a catalog term, a named section and the mapped 
     }
   }
   assert.equal(searchable, 15971);
-  assert.equal(matched, 14052);
-  assert.equal(data.sources.length, 7997);
+  assert.equal(matched, 14141);
+  assert.equal(data.sources.length, 15358);
+});
+
+test("Every product has either traceable label links or an explicit gap", () => {
+  for (const term of terms)
+    for (const [code, , , , count] of term[3]) {
+      const refs = productReferences(code, data);
+      assert.equal(refs.length > 0, count > 0, code);
+      for (const { source, version } of refs)
+        assert.ok(
+          labels[code].some(([id, v]) => source.endsWith(id) && v === version),
+          code,
+        );
+    }
+});
+
+test("Supplemental warnings require a mapped product revision and preserve qualifiers", () => {
+  for (const [code, warnings] of Object.entries(data.warnings)) {
+    for (const [id, index] of Object.entries(warnings)) {
+      assert.ok(preset[id]);
+      const [set, revision] = data.sources[index];
+      assert.ok(labels[code].some(([s, v]) => s === set && v === revision));
+    }
+  }
+  const oxy = product("Oxycodone (Oral Pill)");
+  const asthma = reviewCondition(oxy, preset.asthma, data);
+  assert.equal(asthma.kind, "warning");
+  assert.match(asthma.message, /acute or severe.*unmonitored.*resuscitation/);
+  assert.equal(reviewCondition(oxy, preset.obstruction, data).kind, "warning");
+  assert.notEqual(reviewCondition(oxy, preset.copd, data).kind, "warning");
+  assert.notEqual(reviewCondition(oxy, preset.asthma, null).kind, "warning");
+});
+
+test("Excerpts, interaction text and precautions use mapped revisions and distinct evidence types", () => {
+  const mapped = (code, index) => {
+    const [set, version] = data.sources[index];
+    assert.ok(
+      labels[code].some(([s, v]) => s === set && v === version),
+      code,
+    );
+  };
+  for (const [code, [index]] of Object.entries(data.uses)) {
+    mapped(code, index);
+    const excerpt = labelUse(code, data);
+    assert.ok(excerpt.source.endsWith(data.sources[index][0]));
+    assert.match(excerpt.text, /\.$/);
+  }
+  for (const [code, rows] of Object.entries(data.interactionMentions)) {
+    const seen = new Set();
+    for (const [index, ids] of rows) {
+      mapped(code, index);
+      for (const id of ids) {
+        assert.ok(library.ingredients[id]);
+        assert.ok(!seen.has(id));
+        seen.add(id);
+      }
+    }
+  }
+  for (const [code, rules] of Object.entries(data.precautions)) {
+    for (const [key, [, index, section]] of Object.entries(rules)) {
+      assert.ok(preset[key]);
+      assert.ok(data.sections.includes(section));
+      mapped(code, index);
+    }
+  }
+  const amoxicillin = product("Amoxicillin (Chewable)");
+  const other = product("Allopurinol (Oral Pill)");
+  assert.equal(
+    interactionReferences(amoxicillin, other, data, library)[0].name,
+    "allopurinol",
+  );
+  assert.deepEqual(
+    interactionReferences(amoxicillin, amoxicillin, data, library),
+    [],
+  );
+  assert.equal(
+    reviewCondition(amoxicillin, preset.kidney, data).mechanism,
+    "excretion",
+  );
+  assert.equal(
+    reviewCondition(amoxicillin, preset.dialysis, data).mechanism,
+    "excretion",
+  );
+  assert.notEqual(
+    reviewCondition(amoxicillin, preset.kidney, null).kind,
+    "warning",
+  );
+  const inhaler = product("Budesonide/Formoterol (Inhalant)");
+  assert.equal(
+    reviewCondition(inhaler, preset.liver, data).mechanism,
+    "hepaticClearance",
+  );
 });
 
 test("Each product and guided journey returns one explicit result per condition", () => {
@@ -208,6 +308,6 @@ test("Each product and guided journey returns one explicit result per condition"
     for (const product of t[3]) {
       if (review(directoryDrug(t, product))) withWarning++;
     }
-  assert.equal(withWarning, 349);
+  assert.equal(withWarning, 2295);
   assert.equal(drugs.filter(review).length, 16);
 });
