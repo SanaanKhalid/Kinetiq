@@ -1,3 +1,4 @@
+import { Picker } from "./Picker";
 import { indication, diagnosisDirectory } from "./indications";
 import { planWarnings, type PlanWarning } from "./planWarnings";
 import { drugKey, assess, type Atlas } from "./atlas";
@@ -418,11 +419,10 @@ function HealthSheet({
                   return (
                     <label key={c.id}>
                       {c.name}, optional pathway
-                      <select
+                      <Picker
                         value=""
-                        aria-label={"Medication for " + c.name}
-                        onChange={(event) => {
-                          const key = event.target.value;
+                        label={"Medication for " + c.name}
+                        onChange={(key) => {
                           const add = candidates.find(
                             (d) => drugKey(d) === key,
                           );
@@ -452,31 +452,35 @@ function HealthSheet({
                               ),
                             );
                         }}
-                      >
-                        <option value="" disabled>
-                          Choose medication
-                        </option>
-                        {compatible.map((e) => (
-                          <option key={drugKey(e.drug)} value={drugKey(e.drug)}>
-                            {addedHere(e)
+                        options={[
+                          {
+                            value: "",
+                            label: "Choose medication",
+                            disabled: true,
+                          },
+                          ...compatible.map((e) => {
+                            const action = addedHere(e)
                               ? "Remove"
                               : e.diagnosis === c.id
                                 ? "Unlink"
-                                : "Link"}{" "}
-                            {e.drug.name}, {routeName(deliveryRoute(e.drug))}{" "}
-                            {e.drug.selection?.product[3]}
-                          </option>
-                        ))}
-                        {candidates.map((d) => (
-                          <option key={drugKey(d)} value={drugKey(d)}>
-                            Add {d.name}, {routeName(deliveryRoute(d))},{" "}
-                            {d.selection
+                                : "Link";
+                            return {
+                              value: drugKey(e.drug),
+                              label:
+                                `${action} ${e.drug.name}, ${routeName(deliveryRoute(e.drug))} ${e.drug.selection?.product[3] ?? ""}`.trim(),
+                            };
+                          }),
+                          ...candidates.map((d) => {
+                            const product = d.selection
                               ? d.selection.product[1] + ", " + drugKey(d)
-                              : "Guided"}
-                            , {indication(d, c.id)?.role}
-                          </option>
-                        ))}
-                      </select>
+                              : "Guided";
+                            return {
+                              value: drugKey(d),
+                              label: `Add ${d.name}, ${routeName(deliveryRoute(d))}, ${product}, ${indication(d, c.id)?.role ?? ""}`,
+                            };
+                          }),
+                        ]}
+                      />
                       {compatible
                         .filter((e) => e.diagnosis === c.id)
                         .map((e) => (
@@ -520,16 +524,15 @@ function HealthSheet({
               <div className="healthCustom">
                 <label>
                   Optional organ for a custom note
-                  <select
-                    aria-label="Organ for custom condition"
+                  <Picker
+                    label="Organ for custom condition"
                     value={part}
-                    onChange={(e) => region(e.target.value as AtlasPart | "")}
-                  >
-                    <option value="">Unspecified</option>
-                    {atlasParts.map((o) => (
-                      <option key={o}>{o}</option>
-                    ))}
-                  </select>
+                    onChange={(value) => region(value as AtlasPart | "")}
+                    options={[
+                      { value: "", label: "Unspecified" },
+                      ...atlasParts.map((value) => ({ value, label: value })),
+                    ]}
+                  />
                 </label>
                 <button
                   type="button"
@@ -579,41 +582,43 @@ function HealthSheet({
                     <div>
                       <label>
                         Status
-                        <select
-                          aria-label="Status"
+                        <Picker
+                          label="Status"
                           value={c.status ?? ""}
-                          onChange={(e) =>
+                          onChange={(value) =>
                             update(c.id, {
-                              status: statusOptions.find(
-                                (x) => x === e.target.value,
-                              ),
+                              status: statusOptions.find((x) => x === value),
                             })
                           }
-                        >
-                          <option value="">Unspecified</option>
-                          {statusOptions.map((v) => (
-                            <option key={v}>{v}</option>
-                          ))}
-                        </select>
+                          options={[
+                            { value: "", label: "Unspecified" },
+                            ...statusOptions.map((value) => ({
+                              value,
+                              label: value,
+                            })),
+                          ]}
+                        />
                       </label>
                       <label>
                         Severity
-                        <select
-                          aria-label="Severity"
+                        <Picker
+                          label="Severity"
                           value={c.severity ?? ""}
-                          onChange={(e) =>
+                          onChange={(value) =>
                             update(c.id, {
                               severity: severityOptions.find(
-                                (x) => x === e.target.value,
+                                (x) => x === value,
                               ),
                             })
                           }
-                        >
-                          <option value="">Unspecified</option>
-                          {severityOptions.map((v) => (
-                            <option key={v}>{v}</option>
-                          ))}
-                        </select>
+                          options={[
+                            { value: "", label: "Unspecified" },
+                            ...severityOptions.map((value) => ({
+                              value,
+                              label: value,
+                            })),
+                          ]}
+                        />
                       </label>
                       <label>
                         History notes

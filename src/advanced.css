@@ -137,17 +137,14 @@
   margin: 0;
   height: 37px;
 }
-.advanced :is(aside, dialog, footer) :is(select, .search, .race) {
+.advanced :is(aside, dialog, footer) :is(.pickerTrigger, .search, .race) {
   background: var(--surface);
   color: var(--white);
   border-color: var(--strong-line);
   box-shadow: none;
 }
-.advanced :is(aside, dialog, footer) :is(select, .search, .race):hover {
+.advanced :is(aside, dialog, footer) :is(.pickerTrigger, .search, .race):hover {
   border-color: var(--focus);
-}
-.advanced .select svg {
-  color: var(--muted);
 }
 .advanced .settings {
   border-color: var(--line);
@@ -374,7 +371,7 @@
   gap: clamp(9px, 1vw, 16px);
   color: var(--soft);
 }
-.advanced .playback button {
+.advanced .playback button:not(:where(.pickerTrigger)) {
   width: 29px;
   height: 39px;
 }
@@ -543,8 +540,7 @@
 .advanced input:focus-visible,
 .advanced button:focus-visible,
 .advanced summary:focus-visible,
-.advanced a:focus-visible,
-.advanced select:focus-visible {
+.advanced a:focus-visible {
   outline: 2px solid var(--red);
   outline-offset: 2px;
 }
@@ -698,8 +694,8 @@
   .advanced .playback svg {
     width: 15px;
   }
-  .advanced .playback select,
-  .advanced .duration select {
+  .advanced .playback .pickerTrigger,
+  .advanced .duration .pickerTrigger {
     font-size: 13px;
   }
   .advanced .stage .tools {
@@ -788,20 +784,20 @@
   .advanced .timeline .ticks {
     font-size: 10px;
   }
-  .advanced .playback select {
+  .advanced .playback .pickerTrigger {
     padding-left: 10px;
   }
-  .advanced .playback select,
-  .advanced .duration select {
+  .advanced .playback .pickerTrigger,
+  .advanced .duration .pickerTrigger {
     height: 37px;
   }
-  .advanced .select select,
+  .advanced :is(aside, dialog) .pickerTrigger,
   .advanced .search input,
   .advanced .race {
     font-size: 16px;
   }
-  .advanced .playback .select select,
-  .advanced .duration .select select {
+  .advanced .playback .pickerTrigger,
+  .advanced .duration .pickerTrigger {
     font-size: 13px;
   }
 }
@@ -832,11 +828,11 @@
   .advanced .playback {
     gap: 3px;
   }
-  .advanced .playback select {
-    padding-inline: 8px 22px;
+  .advanced .playback .pickerTrigger {
+    padding-inline: 8px 2px;
   }
-  .advanced .duration select {
-    padding-inline: 29px 20px;
+  .advanced .duration .pickerTrigger {
+    padding-inline: 29px 0;
   }
   .advanced .duration > svg {
     left: 7px;

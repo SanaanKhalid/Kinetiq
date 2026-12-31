@@ -1,3 +1,4 @@
+import { Picker } from "./Picker";
 import { useMemo, useRef, useState } from "react";
 import {
   Check,
@@ -287,29 +288,24 @@ export function DiagnosisField({
       <span>
         Diagnosis <small>Optional · included in plan checks</small>
       </span>
-      <select
-        aria-label={"Diagnosis for " + entry.drug.name}
+      <Picker
+        label={"Diagnosis for " + entry.drug.name}
         value={entry.diagnosis ?? ""}
-        onChange={(e) => change(e.target.value || undefined)}
-      >
-        <option value="">General journey</option>
-        {!!supported.length && (
-          <optgroup label="Linked pathways">
-            {supported.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </optgroup>
-        )}
-        <optgroup label="Background only, no verified use">
-          {other.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}, background
-            </option>
-          ))}
-        </optgroup>
-      </select>
+        onChange={(value) => change(value || undefined)}
+        options={[
+          { value: "", label: "General journey" },
+          ...supported.map((c) => ({
+            value: c.id,
+            label: c.name,
+            group: "Linked pathways",
+          })),
+          ...other.map((c) => ({
+            value: c.id,
+            label: `${c.name}, background`,
+            group: "Background only, no verified use",
+          })),
+        ]}
+      />
       {entry.diagnosis && (
         <span className="linkScope" role="status">
           {link ? (

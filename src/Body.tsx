@@ -1,3 +1,4 @@
+import { Picker } from "./Picker";
 import {
   halfLife,
   multiUnit,
@@ -461,7 +462,7 @@ export function Body(props: Props) {
         !touring ||
         e.defaultPrevented ||
         e.target instanceof HTMLInputElement ||
-        e.target instanceof HTMLSelectElement
+        (e.target instanceof Element && e.target.closest('[role="combobox"]'))
       )
         return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -922,38 +923,33 @@ export function Body(props: Props) {
               <span>Exit journey</span>
             </button>
             {list.length > 1 || groups.size > 0 ? (
-              <select
+              <Picker
                 className="trackPicker"
-                aria-label="Medication or diagnosis view"
+                label="Medication or diagnosis view"
                 value={story ? "group:" + groupId : String(index)}
-                onChange={(e) => {
-                  const value = e.target.value;
+                onChange={(value) => {
                   if (value.startsWith("group:")) {
                     setGroupId(value.slice(6));
                     seek(0);
                   } else switchTrack(+value);
                 }}
-              >
-                {!!groups.size && (
-                  <optgroup label="Diagnosis view">
-                    {Array.from(groups, ([id, group]) => (
-                      <option key={id} value={"group:" + id}>
-                        {group.name} · {group.members.length} linked
-                        {!!group.background.length &&
-                          ` · ${group.background.length} background`}
-                      </option>
-                    ))}
-                  </optgroup>
-                )}
-                <optgroup label="Medication view">
-                  {list.map((e, i) => (
-                    <option key={i} value={i}>
-                      {e.temporary ? "Short-term · " : ""}
-                      {e.drug.name}, {routeName(deliveryRoute(e.drug))}
-                    </option>
-                  ))}
-                </optgroup>
-              </select>
+                options={[
+                  ...Array.from(groups, ([id, group]) => ({
+                    group: "Diagnosis view",
+                    value: "group:" + id,
+                    label:
+                      `${group.name} · ${group.members.length} linked` +
+                      (group.background.length
+                        ? ` · ${group.background.length} background`
+                        : ""),
+                  })),
+                  ...list.map((e, i) => ({
+                    group: "Medication view",
+                    value: i,
+                    label: `${e.temporary ? "Short-term · " : ""}${e.drug.name}, ${routeName(deliveryRoute(e.drug))}`,
+                  })),
+                ]}
+              />
             ) : (
               <strong>{brand}</strong>
             )}
@@ -1405,17 +1401,15 @@ export function Body(props: Props) {
               }}
             />
             <time>{duration(total)}</time>
-            <select
-              aria-label="Journey speed"
+            <Picker
+              label="Journey speed"
               value={speed}
-              onChange={(e) => pace(+e.target.value)}
-            >
-              {[0.5, 1, 1.5, 2].map((v) => (
-                <option key={v} value={v}>
-                  {v}×
-                </option>
-              ))}
-            </select>
+              onChange={(v) => pace(+v)}
+              options={[0.5, 1, 1.5, 2].map((value) => ({
+                value,
+                label: `${value}×`,
+              }))}
+            />
           </div>
         </>
       )}

@@ -44,7 +44,11 @@ test("Onboarding renders mode choices and sorts examples for the selected mode",
   assert.match(setup("guided", false), /1 of 2.*Search medications/);
   assert.match(
     setup("pair", false),
-    /What is Metformin for\?.*2 of 2.*Diagnosis for Metformin.*Type 2 diabetes.*Continue without a diagnosis/,
+    /What is Metformin for\?.*2 of 2.*role="combobox".*Diagnosis for Metformin.*General journey.*Continue without a diagnosis/,
+  );
+  assert.match(
+    setup("pair", true, { list: [{ ...medication, diagnosis: "type2" }] }),
+    /Diagnosis for Metformin.*Type 2 diabetes.*Review plan/,
   );
   assert.doesNotMatch(setup("medication", false), /1 of 2|2 of 2/);
   assert.match(setup("medication", false), /Browse by diagnosis/);

@@ -29,8 +29,7 @@
 }
 button,
 a,
-input,
-select {
+input {
   border-radius: 0;
   font: inherit;
   color: inherit;
@@ -65,7 +64,6 @@ button:disabled {
 }
 button:focus-visible,
 a:focus-visible,
-select:focus-visible,
 input:focus-visible {
   outline: 2px solid var(--pulse);
   outline-offset: 2px;
@@ -316,17 +314,7 @@ aside section + section {
   margin-bottom: 5px;
   font-weight: 400;
 }
-.select {
-  position: relative;
-  display: flex;
-  align-items: center;
-}
-.select svg {
-  position: absolute;
-  right: 9px;
-  pointer-events: none;
-}
-select,
+.pickerTrigger,
 .race {
   width: 100%;
   min-width: 0;
@@ -338,6 +326,88 @@ select,
   cursor: pointer;
   font-weight: 400;
   font-size: 13px;
+}
+.pickerTrigger {
+  padding-right: 9px;
+  text-align: left;
+  justify-content: space-between;
+}
+.pickerTrigger > span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.pickerTrigger > svg {
+  color: var(--muted);
+}
+.pickerTrigger[aria-expanded="true"] > svg {
+  transform: rotate(180deg);
+  color: var(--pulse);
+}
+.pickerMenu {
+  position: fixed;
+  visibility: hidden;
+  z-index: 1000;
+  width: max-content;
+  max-width: min(460px, 100vw - 16px);
+  max-height: 400px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--strong-line) transparent;
+  background: var(--black);
+  border: 1px solid var(--strong-line);
+  padding: 4px;
+  color: var(--white);
+  box-shadow: 0 12px 36px #000c;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.45;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.pickerGroup {
+  padding: 12px 12px 5px;
+  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: 0.03em;
+}
+.pickerMenu > div + div .pickerGroup {
+  margin-top: 4px;
+  border-top: 1px solid var(--line);
+}
+.pickerMenu [role="option"] {
+  position: relative;
+  cursor: pointer;
+  padding: 10px 14px 10px 34px;
+}
+.pickerMenu [role="option"] svg {
+  position: absolute;
+  top: 12px;
+  left: 9px;
+}
+.pickerMenu [aria-selected="true"] {
+  color: var(--pulse);
+}
+.pickerMenu [aria-disabled="true"] {
+  color: var(--muted);
+  opacity: 0.7;
+  cursor: default;
+}
+.pickerMenu [data-active] {
+  background: var(--wash);
+  outline: 1px solid var(--focus);
+  outline-offset: -1px;
+}
+@media (hover: hover) {
+  .pickerMenu [role="option"]:not([aria-disabled="true"]):hover {
+    background: #ff1f3d22;
+  }
+}
+@media (pointer: coarse) {
+  .pickerMenu [role="option"] {
+    min-height: 44px;
+  }
 }
 .settings {
   padding-top: 12px;
@@ -502,9 +572,10 @@ footer {
     0 0 0 1px var(--red),
     0 1px 5px #0007;
 }
-.playback select,
-.duration select {
-  padding: 10px 30px 10px 11px;
+.playback .pickerTrigger,
+.duration .pickerTrigger {
+  width: auto;
+  padding: 10px 9px 10px 11px;
 }
 .duration {
   position: relative;
@@ -515,7 +586,7 @@ footer {
   z-index: 1;
   pointer-events: none;
 }
-.duration select {
+.duration .pickerTrigger {
   padding-left: 37px;
 }
 dialog {
@@ -684,7 +755,7 @@ article a {
   .medCard {
     padding: 12px;
   }
-  .fields select {
+  .fields .pickerTrigger {
     font-size: 12px;
   }
   .organ {
@@ -851,8 +922,8 @@ article a {
   .play svg {
     width: 15px;
   }
-  .duration select,
-  .playback select {
+  .duration .pickerTrigger,
+  .playback .pickerTrigger {
     font-size: 12px;
     padding-block: 8px;
   }

@@ -75,11 +75,13 @@
   font-size: 12px;
 }
 .byDiagnosis input,
-.byDiagnosis select,
-.diagnosisField select,
-.pairChoices select,
 .scenarioUnits input {
   display: block;
+}
+.byDiagnosis input,
+.diagnosisField .pickerTrigger,
+.pairChoices .pickerTrigger,
+.scenarioUnits input {
   width: 100%;
   min-width: 0;
   margin: 7px 0 0;
@@ -91,18 +93,18 @@
   font-size: 14px;
   text-overflow: ellipsis;
 }
-.diagnosisField select {
+.diagnosisField .pickerTrigger {
   margin: 0;
   flex: 1 1 220px;
 }
-.diagnosisField select:disabled {
+.diagnosisField .pickerTrigger:disabled {
   color: var(--muted);
 }
 .advanced .medCard :is(.diagnosisField, .scenarioUnits) {
   font-size: 12px;
   margin-block: 10px;
 }
-.advanced .medCard select {
+.advanced .medCard .pickerTrigger {
   font-size: 13px;
   height: 37px;
 }

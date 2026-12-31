@@ -8,13 +8,13 @@ import {
 import { indication } from "./indications";
 import { multiUnit, validUnits } from "./scenario";
 import { Specimen } from "./Specimen";
+import { Picker } from "./Picker";
 import React, { useEffect, useState, useMemo, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Download,
   BookOpen,
   Box,
-  ChevronDown,
   ChevronRight,
   CircleHelp,
   ExternalLink,
@@ -127,30 +127,25 @@ function clock(h: number) {
     "m"
   );
 }
-function Select({
-  value,
-  onChange,
-  label,
-  children,
-}: {
-  value: string | number;
-  onChange: (v: string) => void;
-  label: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="select">
-      <select
-        aria-label={label}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-      >
-        {children}
-      </select>
-      <ChevronDown size={15} />
-    </div>
-  );
-}
+const timing = [
+  { value: 0, label: "Once" },
+  { value: 24, label: "Daily" },
+  { value: 168, label: "Weekly" },
+];
+const doses = (drug: Drug) =>
+  drug.doses.map((value) => ({
+    value,
+    label: `${value} ${drug.unit ?? "mg"}`,
+  }));
+const frequency = (drug: Drug) =>
+  drug.interval > 0
+    ? [
+        {
+          value: drug.interval,
+          label: drug.interval === 168 ? "Weekly" : "Daily",
+        },
+      ]
+    : [];
 function Dialog({
   title,
   close,
@@ -697,106 +692,58 @@ function App() {
                 <h2>Long-term medications</h2>
                 <span className="count">{regularCount}</span>
               </div>
-              {list.map((e, i) => !e.temporary && (
-                <div
-                  key={drugKey(e.drug)}
-                  className={"medCard " + (i === index ? "current" : "")}
-                  style={
-                    {
-                      "--drug-color": color[i % color.length],
-                    } as React.CSSProperties
-                  }
-                >
-                  <button
-                    className="row medTop"
-                    aria-label={"Select " + e.drug.name}
-                    aria-pressed={i === index}
-                    onClick={() => choose(i)}
-                  >
-                    <Specimen
-                      className="medImage"
-                      drug={e.drug}
-                      dose={e.dose}
-                      images={thumbs}
-                    />
-                    <span className="grow">
-                      <b>{e.drug.name}</b>
-                      <small>
-                        {e.drug.category === "Investigational"
-                          ? "Investigational"
-                          : e.drug.selection
-                            ? e.drug.selection.route +
-                              ", " +
-                              e.drug.selection.product[3] +
-                              ", " +
-                              e.drug.selection.product[0]
-                            : routes(e.drug) + ", " + e.drug.category}
-                      </small>
-                    </span>
-                    <span
-                      className="dot"
-                      style={{ background: color[i % color.length] }}
-                    />
-                  </button>
-                  {index === i ? (
-                    <>
-                      {e.drug.selection ? (
-                        <div className="schedule">
-                          <label>Example timing</label>
-                          <Select
-                            label="Frequency"
-                            value={e.repeat}
-                            onChange={(v) =>
-                              assign(
-                                list.map((a) =>
-                                  a === e ? { ...a, repeat: +v } : a,
-                                ),
-                              )
-                            }
-                          >
-                            <option value="0">Once</option>
-                            <option value="24">Daily</option>
-                            <option value="168">Weekly</option>
-                          </Select>
-                        </div>
-                      ) : (
-                        <div className="row fields">
-                          <div>
-                            <label>Dose</label>
-                            {e.drug.doses.length > 1 ? (
-                              <Select
-                                label="Dose"
-                                value={e.dose}
-                                onChange={(v) =>
-                                  assign(
-                                    list.map((a) =>
-                                      a === e ? { ...a, dose: +v } : a,
-                                    ),
-                                  )
-                                }
-                              >
-                                {e.drug.doses.map((v) => (
-                                  <option key={v} value={v}>
-                                    {v} {e.drug.unit ?? "mg"}
-                                  </option>
-                                ))}
-                              </Select>
-                            ) : (
-                              <b>
-                                {e.drug.doses.length
-                                  ? e.dose + " " + (e.drug.unit ?? "mg")
-                                  : e.drug.half
-                                    ? "Study"
-                                    : "N/A"}
-                              </b>
-                            )}
-                          </div>
-                          <div>
-                            <label>Frequency</label>
-                            {e.drug.interval && e.drug.doses.length ? (
-                              <Select
+              {list.map(
+                (e, i) =>
+                  !e.temporary && (
+                    <div
+                      key={drugKey(e.drug)}
+                      className={"medCard " + (i === index ? "current" : "")}
+                      style={
+                        {
+                          "--drug-color": color[i % color.length],
+                        } as React.CSSProperties
+                      }
+                    >
+                      <button
+                        className="row medTop"
+                        aria-label={"Select " + e.drug.name}
+                        aria-pressed={i === index}
+                        onClick={() => choose(i)}
+                      >
+                        <Specimen
+                          className="medImage"
+                          drug={e.drug}
+                          dose={e.dose}
+                          images={thumbs}
+                        />
+                        <span className="grow">
+                          <b>{e.drug.name}</b>
+                          <small>
+                            {e.drug.category === "Investigational"
+                              ? "Investigational"
+                              : e.drug.selection
+                                ? e.drug.selection.route +
+                                  ", " +
+                                  e.drug.selection.product[3] +
+                                  ", " +
+                                  e.drug.selection.product[0]
+                                : routes(e.drug) + ", " + e.drug.category}
+                          </small>
+                        </span>
+                        <span
+                          className="dot"
+                          style={{ background: color[i % color.length] }}
+                        />
+                      </button>
+                      {index === i ? (
+                        <>
+                          {e.drug.selection ? (
+                            <div className="schedule">
+                              <label>Example timing</label>
+                              <Picker
                                 label="Frequency"
                                 value={e.repeat}
+                                options={timing}
                                 onChange={(v) =>
                                   assign(
                                     list.map((a) =>
@@ -804,73 +751,112 @@ function App() {
                                     ),
                                   )
                                 }
+                              />
+                            </div>
+                          ) : (
+                            <div className="row fields">
+                              <div>
+                                <label>Dose</label>
+                                {e.drug.doses.length > 1 ? (
+                                  <Picker
+                                    label="Dose"
+                                    value={e.dose}
+                                    options={doses(e.drug)}
+                                    onChange={(v) =>
+                                      assign(
+                                        list.map((a) =>
+                                          a === e ? { ...a, dose: +v } : a,
+                                        ),
+                                      )
+                                    }
+                                  />
+                                ) : (
+                                  <b>
+                                    {e.drug.doses.length
+                                      ? e.dose + " " + (e.drug.unit ?? "mg")
+                                      : e.drug.half
+                                        ? "Study"
+                                        : "N/A"}
+                                  </b>
+                                )}
+                              </div>
+                              <div>
+                                <label>Frequency</label>
+                                {e.drug.interval && e.drug.doses.length ? (
+                                  <Picker
+                                    label="Frequency"
+                                    value={e.repeat}
+                                    options={[...frequency(e.drug), timing[0]]}
+                                    onChange={(v) =>
+                                      assign(
+                                        list.map((a) =>
+                                          a === e ? { ...a, repeat: +v } : a,
+                                        ),
+                                      )
+                                    }
+                                  />
+                                ) : (
+                                  <b>
+                                    {e.repeat
+                                      ? "Weekly"
+                                      : e.drug.half
+                                        ? "Once"
+                                        : "N/A"}
+                                  </b>
+                                )}
+                              </div>
+                            </div>
+                          )}
+                          <HalfLife drug={e.drug} />
+                          <DiagnosisField
+                            advanced
+                            entry={e}
+                            change={(diagnosis) => updateEntry({ diagnosis })}
+                          />
+                          <Quantity
+                            entry={e}
+                            change={(units) => updateEntry({ units })}
+                          />
+                          <div className="row settings">
+                            <button
+                              onClick={() => {
+                                swap(true);
+                                edit(item);
+                                open("Medication settings");
+                              }}
+                            >
+                              <Clock3 size={14} />
+                              Edit, {clock(e.start)} <ChevronRight size={14} />
+                            </button>
+                            {regularCount > 1 && (
+                              <button
+                                aria-label={"Remove " + e.drug.name}
+                                onClick={() => {
+                                  assign(list.filter((a) => a !== e));
+                                  choose(0);
+                                }}
                               >
-                                <option value={e.drug.interval}>
-                                  {e.drug.interval === 168 ? "Weekly" : "Daily"}
-                                </option>
-                                <option value={0}>Once</option>
-                              </Select>
-                            ) : (
-                              <b>
-                                {e.repeat
-                                  ? "Weekly"
-                                  : e.drug.half
-                                    ? "Once"
-                                    : "N/A"}
-                              </b>
+                                <Trash2 size={15} />
+                              </button>
                             )}
                           </div>
-                        </div>
+                        </>
+                      ) : (
+                        <small className="condensed">
+                          {multiUnit(e) && (
+                            <strong className="stageWarning">
+                              {e.units}×, Possible overdose
+                            </strong>
+                          )}
+                          {e.drug.doses.length
+                            ? e.dose + " " + (e.drug.unit ?? "mg") + ", "
+                            : ""}
+                          {clock(e.start)} start
+                        </small>
                       )}
-                      <HalfLife drug={e.drug} />
-                      <DiagnosisField
-                        advanced
-                        entry={e}
-                        change={(diagnosis) => updateEntry({ diagnosis })}
-                      />
-                      <Quantity
-                        entry={e}
-                        change={(units) => updateEntry({ units })}
-                      />
-                      <div className="row settings">
-                        <button
-                          onClick={() => {
-                            swap(true);
-                            edit(item);
-                            open("Medication settings");
-                          }}
-                        >
-                          <Clock3 size={14} />
-                          Edit, {clock(e.start)} <ChevronRight size={14} />
-                        </button>
-                        {regularCount > 1 && (
-                          <button
-                            aria-label={"Remove " + e.drug.name}
-                            onClick={() => {
-                              assign(list.filter((a) => a !== e));
-                              choose(0);
-                            }}
-                          >
-                            <Trash2 size={15} />
-                          </button>
-                        )}
-                      </div>
-                    </>
-                  ) : (
-                    <small className="condensed">
-                      {multiUnit(e) && (
-                        <strong className="stageWarning">
-                          {e.units}×, Possible overdose
-                        </strong>
-                      )}
-                      {e.drug.doses.length
-                        ? e.dose + " " + (e.drug.unit ?? "mg") + ", "
-                        : ""}
-                      {clock(e.start)} start
-                    </small>
-                  )}
-                </div>
-              ))}
+                    </div>
+                  ),
+              )}
               <button className="add" onClick={add}>
                 <Plus size={17} />
                 Add medication
@@ -1176,13 +1162,15 @@ function App() {
             >
               <StepForward size={17} fill="currentColor" />
             </button>
-            <Select label="Speed" value={speed} onChange={(v) => pace(+v)}>
-              {[0.25, 0.5, 1, 2, 4].map((v) => (
-                <option key={v} value={v}>
-                  {v}×
-                </option>
-              ))}
-            </Select>
+            <Picker
+              label="Speed"
+              value={speed}
+              onChange={(v) => pace(+v)}
+              options={[0.25, 0.5, 1, 2, 4].map((value) => ({
+                value,
+                label: `${value}×`,
+              }))}
+            />
           </div>
           <div className="timeline">
             <div className="row timelineSummary">
@@ -1232,20 +1220,18 @@ function App() {
           </div>
           <div className="duration">
             <CalendarDays size={17} />
-            <Select
+            <Picker
               label="Duration"
               value={span}
+              options={spans.map((value, i) => ({
+                value,
+                label: spanLabels[i],
+              }))}
               onChange={(v) => {
                 horizon(+v);
                 seek(Math.min(+v, now));
               }}
-            >
-              {spans.map((s, i) => (
-                <option value={s} key={s}>
-                  {spanLabels[i]}
-                </option>
-              ))}
-            </Select>
+            />
           </div>
         </footer>
       )}
@@ -1362,15 +1348,12 @@ function App() {
               {changes.drug.selection && state.atlas && (
                 <>
                   <label>Example timing</label>
-                  <Select
+                  <Picker
                     label="Repeat"
                     value={changes.repeat}
+                    options={timing}
                     onChange={(v) => edit({ ...changes, repeat: +v })}
-                  >
-                    <option value="0">Once</option>
-                    <option value="24">Daily</option>
-                    <option value="168">Weekly</option>
-                  </Select>
+                  />
                   <p>
                     Track schedule events and check ingredients. These intervals
                     are for illustration only.{" "}
@@ -1391,30 +1374,19 @@ function App() {
               {changes.drug.doses.length > 0 && (
                 <>
                   <label>Example dose</label>
-                  <Select
+                  <Picker
                     value={changes.dose}
                     label="Example dose"
+                    options={doses(changes.drug)}
                     onChange={(v) => edit({ ...changes, dose: +v })}
-                  >
-                    {changes.drug.doses.map((v) => (
-                      <option value={v} key={v}>
-                        {v} {changes.drug.unit ?? "mg"}
-                      </option>
-                    ))}
-                  </Select>
+                  />
                   <label>Frequency</label>
-                  <Select
+                  <Picker
                     label="Repeat"
                     value={changes.repeat}
+                    options={[timing[0], ...frequency(changes.drug)]}
                     onChange={(v) => edit({ ...changes, repeat: +v })}
-                  >
-                    <option value="0">Once</option>
-                    {changes.drug.interval > 0 && (
-                      <option value={changes.drug.interval}>
-                        {changes.drug.interval === 168 ? "Weekly" : "Daily"}
-                      </option>
-                    )}
-                  </Select>
+                  />
                 </>
               )}
               <form

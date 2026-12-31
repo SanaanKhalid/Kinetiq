@@ -674,7 +674,7 @@ body:has(.overlay) {
 .stage .cinePlay:hover {
   background: var(--pulse);
 }
-.transport select {
+.transport .pickerTrigger {
   background: var(--glass);
   width: 60px;
   text-align: center;
@@ -979,8 +979,9 @@ body:has(.overlay) {
     width: 37px;
     height: 37px;
   }
-  .transport select {
-    width: 43px;
+  .transport .pickerTrigger {
+    width: 49px;
+    gap: 2px;
     font-size: 12px;
   }
   .narration {

@@ -403,8 +403,7 @@ dialog.healthSheet {
   min-width: 0;
   font-size: 12px;
 }
-.healthCustom select {
-  display: block;
+.healthCustom .pickerTrigger {
   width: 100%;
   background: var(--raised);
   color: var(--white);
@@ -413,7 +412,7 @@ dialog.healthSheet {
   margin-top: 4px;
   font-size: 14px;
 }
-.healthCustom button {
+.healthCustom > button {
   min-width: 0;
   background: var(--hover);
   color: var(--white);
@@ -649,10 +648,12 @@ dialog.healthSheet {
 .conditionHistory label:last-child {
   grid-column: 1/-1;
 }
-.conditionHistory :is(select, textarea),
+.conditionHistory textarea {
+  display: block;
+}
+.conditionHistory :is(.pickerTrigger, textarea),
 .modal .rangeRow input[type="number"] {
   margin-top: 5px;
-  display: block;
   border: 1px solid var(--line);
   background: var(--surface);
   color: var(--white);
@@ -791,7 +792,7 @@ dialog.healthSheet {
     margin-top: 7px;
     font-size: 11px;
   }
-  .conditionHistory :is(select, textarea) {
+  .conditionHistory :is(.pickerTrigger, textarea) {
     font-size: 16px;
   }
 }
