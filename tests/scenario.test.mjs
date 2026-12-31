@@ -92,6 +92,16 @@ test("Specific vascular diagnoses use distinct, supported pathways", () => {
 });
 
 test("New diagnosis chapters distinguish skin from bowel or airway responses and minor from severe pain", () => {
+  for (const id of ["psoriasis", "atopic"]) {
+    for (const drug of diagnosisExamples(lib, true, id)) {
+      for (const stage of path(drug, id, true).filter((s) => s.target)) {
+        const { where, effect } = stage.target;
+        assert.doesNotMatch(`${where} ${effect}`, /joint|acne/i, drug.name);
+        if (id === "atopic")
+          assert.doesNotMatch(`${where} ${effect}`, /psoriasis/i, drug.name);
+      }
+    }
+  }
   for (const [id, ingredient] of [
     ["psoriasis", "adalimumab"],
     ["atopic", "dupilumab"],

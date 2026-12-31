@@ -32,7 +32,7 @@ function forUse(t: ActiveDrug, link: Link): ActiveDrug {
     source: link.source,
     citation: link.role,
   });
-  if (id === "psoriasis" && t.region !== "Skin")
+  if (id === "psoriasis" && (t.region !== "Skin" || name === "tazarotene"))
     return response(
       "Skin",
       "skin",
@@ -48,6 +48,18 @@ function forUse(t: ActiveDrug, link: Link): ActiveDrug {
       "Inflamed skin in atopic dermatitis",
       "Dupilumab blocks signaling by IL-4 and IL-13, helping reduce inflammation and itching in affected skin.",
     );
+  if (id === "atopic" && (t.region !== "Skin" || /psoriasis/i.test(t.where))) {
+    const itch = name === "doxepin";
+    return response(
+      "Skin",
+      "skin",
+      itch ? "Itch relief" : "Skin inflammation",
+      "Affected skin in atopic dermatitis",
+      itch
+        ? "This example shows short-term relief of itching, not treatment of the underlying skin disease."
+        : "This example follows the skin response. Reducing inflammation can ease the itch and irritation of atopic dermatitis.",
+    );
+  }
   if (
     ["crohn", "colitis", "ulcerative"].includes(id) &&
     (t.region === "Joint lining" ||
