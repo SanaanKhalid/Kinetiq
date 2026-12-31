@@ -43,7 +43,7 @@ export function FormLabel({ drug }: { drug: Drug }) {
     return (
       <span className="formLabel">
         <b>{drug.name}</b>
-        <small>Guided example, {routeName(deliveryRoute(drug))}</small>
+        <small>Sample scenario, {routeName(deliveryRoute(drug))}</small>
       </span>
     );
   const { code, brand, form, parts, prefix } = formulation(product);

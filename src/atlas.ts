@@ -688,14 +688,9 @@ export function orderDrugs(list: Drug[], advanced: boolean) {
       byName.compare(a.name, b.name),
   );
 }
-export function searchTerms(
-  data: LibraryData,
-  query: string,
-  advanced = false,
-) {
-  const q = query.toLowerCase().trim();
+function matchingTerms(data: LibraryData, q: string) {
   const keys = q.split(/\s+/);
-  const result = data.terms.filter(([display, ids, , products]) => {
+  return data.terms.filter(([display, ids, , products]) => {
     const name = display.toLowerCase();
     if (!q || name.includes(q)) return true;
     if (/^\d+$/.test(q) && products.some(([rx]) => rx === q)) return true;
@@ -703,7 +698,10 @@ export function searchTerms(
       name + " " + ids.map((i) => data.ingredients[i].toLowerCase()).join(" ");
     return keys.every((k) => hay.includes(k));
   });
-  const rank = ([name]: Term) =>
+}
+
+function searchOrder(q: string, advanced: boolean) {
+  const rank = (name: string) =>
     simpleName(name).toLowerCase() === q
       ? 0
       : name.toLowerCase().startsWith(q)
@@ -711,11 +709,63 @@ export function searchTerms(
         : name.toLowerCase().includes(q)
           ? 2
           : 3;
-  return result.sort(
-    (a, b) =>
-      (!advanced && q && rank(a) - rank(b)) ||
-      (!advanced && popularity(a[1]) - popularity(b[1])) ||
-      byName.compare(a[0], b[0]),
+  return (a: string, aIds: string[], b: string, bIds: string[]) =>
+    (!advanced && q && rank(a) - rank(b)) ||
+    (!advanced && popularity(aIds) - popularity(bIds)) ||
+    byName.compare(a, b);
+}
+
+export function searchTerms(
+  data: LibraryData,
+  query: string,
+  advanced = false,
+) {
+  const q = query.toLowerCase().trim();
+  const compare = searchOrder(q, advanced);
+  return matchingTerms(data, q).sort((a, b) => compare(a[0], a[1], b[0], b[1]));
+}
+
+export type MedicationResult =
+  | { term: Term; example?: Drug }
+  | { term?: undefined; example: Drug };
+
+export function searchMedications(
+  data: LibraryData | undefined,
+  query: string,
+  advanced: boolean,
+) {
+  const q = query.trim().toLowerCase();
+  const examples = new Map(
+    drugs
+      .filter((d) =>
+        `${d.name} ${d.aliases} ${d.category}`.toLowerCase().includes(q),
+      )
+      .map((d) => [d.name.toLowerCase(), d]),
+  );
+  const results: MedicationResult[] = [];
+  for (const term of data ? matchingTerms(data, q) : []) {
+    const name = simpleName(term[0]).toLowerCase();
+    const example = examples.get(name);
+    if (
+      example &&
+      route(example) === term[2] &&
+      term[1].length &&
+      ids(example).length === term[1].length &&
+      ids(example).every((id) => term[1].includes(id))
+    ) {
+      results.push({ term, example });
+      examples.delete(name);
+    } else results.push({ term });
+  }
+  for (const example of examples.values()) results.push({ example });
+  const compare = searchOrder(q, advanced);
+  return results.sort((a, b) =>
+    compare(
+      a.term ? a.term[0] : a.example.name,
+      a.term ? a.term[1] : ids(a.example),
+      b.term ? b.term[0] : b.example.name,
+      b.term ? b.term[1] : ids(b.example),
+    ),
   );
 }
 
