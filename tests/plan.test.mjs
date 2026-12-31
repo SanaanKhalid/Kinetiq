@@ -5,6 +5,7 @@ import drugs, { defaultProfile, entry, makeCurve } from "../src/science.ts";
 import { assess, directoryDrug, events } from "../src/atlas.ts";
 import { conditions, reviewConditions, reviewDrug } from "../src/conditions.ts";
 import { temporaryEntry } from "../src/delivery.ts";
+import { diagnosisDirectory } from "../src/indications.ts";
 import { diagnosisGroups, diagnosisStory } from "../src/planView.ts";
 import { planWarnings } from "../src/planWarnings.ts";
 import { decodeModel, encodeModel } from "../src/modelStorage.ts";
@@ -65,13 +66,46 @@ test("Obesity narration marks the brain while the overview retains other action 
     linked("Tirzepatide", "obesity"),
   ]).get("obesity");
   for (const advanced of [false, true]) {
-    const { members, overview } = diagnosisStory(group, library, advanced, "Male");
+    const { members, overview } = diagnosisStory(
+      group,
+      library,
+      advanced,
+      "Male",
+    );
     assert.ok(overview.targets.includes("Pancreas"));
     for (const member of members) {
       assert.equal(member.cue.pin, "Brain");
       assert.deepEqual(member.cue.targets, ["Brain"]);
     }
   }
+});
+
+test("A region-only overview respects the same anatomy limits as its chapter", () => {
+  const group = diagnosisGroups([linked("Sildenafil", "ed")]).get("ed");
+  const story = diagnosisStory(group, library, true, "Male");
+  assert.equal(story.overview.label, "Penis, erectile tissue");
+  assert.deepEqual(story.cueAt(0, 1), story.cueAt(1, 0));
+  assert.deepEqual(diagnosisStory(group, library, true, "Female").overview, {
+    targets: [],
+  });
+});
+
+test("The overview cycles through distinct regions without dropping organ highlights", () => {
+  const products = diagnosisDirectory(library, true).linked.get("pain");
+  const list = ["ZOSTRIX (Topical)", "Menthol/Pectin (Oral Lozenge)"].map(
+    (name) => ({
+      ...entry(products.find((d) => d.selection?.display === name)),
+      diagnosis: "pain",
+    }),
+  );
+  const group = diagnosisGroups([...list, linked("Acetaminophen", "pain")]).get(
+    "pain",
+  );
+  const story = diagnosisStory(group, library, true, "Male");
+  assert.equal(story.cueAt(0, 0).label, "Skin");
+  assert.equal(story.cueAt(0, 1).label, "Throat");
+  assert.ok(story.overview.targets.length);
+  assert.deepEqual(story.cueAt(0, 1).targets, story.overview.targets);
 });
 
 test("A trial remains a single event without a diagnosis across a formulation change", () => {
@@ -144,11 +178,14 @@ test("Apixaban, temporary ibuprofen and kidney disease yield two independently s
 });
 
 test("A contraindication without an organ stays in the plan alongside a mapped warning", () => {
-  const result = warnings([entry(drug("Semaglutide"))], [
-    condition("kidney"),
-    condition("mtc"),
-  ]);
-  assert.deepEqual(result.map((w) => w.organ), ["Kidneys", undefined]);
+  const result = warnings(
+    [entry(drug("Semaglutide"))],
+    [condition("kidney"), condition("mtc")],
+  );
+  assert.deepEqual(
+    result.map((w) => w.organ),
+    ["Kidneys", undefined],
+  );
   assert.match(result[1].note, /contraindication/);
   assert.match(result[1].source, /^https:/);
 });

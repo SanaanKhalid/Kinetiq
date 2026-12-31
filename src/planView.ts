@@ -71,8 +71,23 @@ export function diagnosisStory(
       seconds: Math.max(9, Math.ceil(caption.length / 16)),
     })),
   ];
-  const overview: BodyCue = {
-    targets: [...new Set(members.flatMap((m) => m.cues.flatMap((c) => c.targets)))],
-  };
-  return { name: group.name, stages, members, overview };
+  const cues = members.flatMap((m) => m.cues);
+  const targets = [...new Set(cues.flatMap((c) => c.targets))];
+  // The body has one pin. Cycle through regional sites while all organs stay lit.
+  const regions = new Map<string, BodyCue>();
+  for (const { pin, label, targets: organs } of cues) {
+    if (pin && label && !organs.length)
+      regions.set(label, { pin, label, targets });
+  }
+  const frames = [...regions.values()];
+  const overview: BodyCue = frames[0] ?? { targets };
+  function cueAt(index: number, progress: number) {
+    if (index) return members[index - 1].cue;
+    const frame = Math.min(
+      frames.length - 1,
+      Math.floor(progress * frames.length),
+    );
+    return frames[frame] ?? overview;
+  }
+  return { name: group.name, stages, members, overview, cueAt };
 }

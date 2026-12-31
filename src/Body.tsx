@@ -229,16 +229,12 @@ export function Body(props: Props) {
     () => [...new Set(warnings.flatMap((w) => (w.organ ? [w.organ] : [])))],
     [warnings],
   );
+  const storyCue = story?.cueAt(shot.index, shot.progress);
   const stageCue = useMemo(
     () =>
-      story
-        ? (story.members[shot.index - 1]?.cue ?? story.overview)
-        : bodyCue(
-            stages[shot.index],
-            stages[shot.index + 1],
-            props.profile.sex,
-          ),
-    [story, stages, shot.index, props.profile.sex],
+      storyCue ??
+      bodyCue(stages[shot.index], stages[shot.index + 1], props.profile.sex),
+    [storyCue, stages, shot.index, props.profile.sex],
   );
   const body = touring && whole ? stageCue : null;
   const related = checks.find(({ riskOrgan, condition }) => {
