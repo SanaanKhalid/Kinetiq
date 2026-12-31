@@ -136,6 +136,43 @@ dialog header h2,
   stroke-width: 1.35;
   color: var(--pulse);
 }
+.startChoices .skipGuide {
+  font-size: 15px;
+  min-height: 48px;
+  color: var(--soft);
+}
+.setupPane .trial,
+.setupPane .otherConditions {
+  border-block: 1px solid var(--line);
+  padding: 16px 0;
+  margin: 18px 0;
+}
+.setupPane .trial .setupLine {
+  margin-top: 0;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.advanced .trial {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.advanced .trial h2 {
+  font-size: 16px;
+  margin-bottom: 10px;
+}
+.trial button,
+.setupPane .setupTitle h1,
+.setupPane .planner h2 {
+  overflow-wrap: anywhere;
+}
+.trial p,
+.otherConditions p {
+  line-height: 1.5;
+  font-size: 14px;
+  color: var(--soft);
+  margin: 8px 0;
+}
 .startChoices svg:last-child {
   margin-left: auto;
   color: var(--soft);

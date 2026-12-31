@@ -1,4 +1,5 @@
 import { indication, diagnosisDirectory } from "./indications";
+import { planWarnings, type PlanWarning } from "./planWarnings";
 import { drugKey, assess, type Atlas } from "./atlas";
 import { deliveryRoute, modelEntry, routeName } from "./delivery";
 import { pairRisks, type Assessment, type PairRisk } from "./atlas";
@@ -30,6 +31,7 @@ import type { Entry, Profile } from "./science";
 import { atlasParts, type AtlasPart } from "./scene/anatomy";
 import {
   reviewDrug,
+  reviewConditions,
   statusOptions,
   severityOptions,
   searchConditions,
@@ -50,6 +52,7 @@ type Context = {
   images: Record<string, string>;
   reports: Finding[][];
   risks: PairRisk[][];
+  warnings: PlanWarning[];
   advanced: boolean;
   open: () => void;
   retry: () => void;
@@ -88,7 +91,14 @@ export function HealthProvider({
   children: ReactNode;
 }) {
   const [data, setData] = useState<ConditionData | null>();
-  const [request, load] = useState(() => (profile.conditions.length ? 1 : 0));
+  const selected = useMemo(
+    () => reviewConditions(profile.conditions, list),
+    [profile.conditions, list],
+  );
+  const [request, load] = useState(0);
+  useEffect(() => {
+    if (selected.length && !request) load(1);
+  }, [selected.length, request]);
   useEffect(() => {
     if (!request) return;
     const controller = new AbortController();
@@ -113,8 +123,12 @@ export function HealthProvider({
     return () => controller.abort();
   }, [request]);
   const reports = useMemo(
-    () => list.map((e) => reviewDrug(e.drug, profile.conditions, data)),
-    [profile.conditions, list, data],
+    () => list.map((e) => reviewDrug(e.drug, selected, data)),
+    [selected, list, data],
+  );
+  const warnings = useMemo(
+    () => planWarnings(list, interactions, reports),
+    [list, interactions, reports],
   );
   const risks = useMemo(
     () =>
@@ -139,6 +153,7 @@ export function HealthProvider({
         data,
         reports,
         risks,
+        warnings,
         advanced,
         open: () => {
           pause();
@@ -248,20 +263,22 @@ function HealthSheet({
   const [review, showReview] = useState(initialReview);
   const ref = useRef<HTMLDialogElement>(null);
   const results = searchConditions(query, advanced);
+  const reviewing = useMemo(() => reviewConditions(draft, list), [draft, list]);
   const reports = useMemo(
-    () => list.map((e) => reviewDrug(e.drug, draft, data)),
-    [draft, list, data],
+    () => list.map((e) => reviewDrug(e.drug, reviewing, data)),
+    [reviewing, list, data],
   );
   const all = reports.flat();
   const warnings = all.filter((r) => r.kind === "warning").length;
   const risks = useMemo(
     () =>
-      assess(list, atlas)
-        .filter(
-          (p) => p.first === list[index].drug || p.second === list[index].drug,
-        )
-        .flatMap(pairRisks),
-    [list, index, atlas],
+      assess(list, atlas).flatMap((pair) =>
+        pairRisks(pair).map((risk) => ({
+          ...risk,
+          index: list.findIndex((entry) => entry.drug === pair.first),
+        })),
+      ),
+    [list, atlas],
   );
   const alerts = warnings + risks.length;
   const refs = all.filter((r) => r.kind === "reference").length;
@@ -272,9 +289,8 @@ function HealthSheet({
         list.flatMap((e) => {
           if (e.diagnosis !== c.id) return [e];
           // Undo a new addition when its diagnosis is removed in this draft.
-          return original.some((old) => old.drug === e.drug)
-            ? [{ ...e, diagnosis: undefined }]
-            : [];
+          const saved = original.find((old) => old.drug === e.drug);
+          return saved ? [{ ...e, diagnosis: saved.diagnosis }] : [];
         }),
       );
     }
@@ -357,6 +373,17 @@ function HealthSheet({
                 onChange={(e) => search(e.target.value)}
               />
             </div>
+            {reviewing.length > draft.length && (
+              <p className="healthNotice">
+                Also checked from this plan:{" "}
+                {reviewing
+                  .slice(draft.length)
+                  .map((c) => c.name)
+                  .join(", ")}
+                . To keep a condition in your profile independently, select it
+                below.
+              </p>
+            )}
             {!!draft.length && (
               <div className="selectedConditions">
                 {draft.map((c) => (
@@ -378,8 +405,8 @@ function HealthSheet({
                   const candidates = (directory.linked.get(c.id) ?? []).filter(
                     (d) => !list.some((e) => drugKey(e.drug) === drugKey(d)),
                   );
-                  const compatible = list.filter((e) =>
-                    indication(e.drug, c.id),
+                  const compatible = list.filter(
+                    (e) => !e.temporary && indication(e.drug, c.id),
                   );
                   const addedHere = (e: Entry) =>
                     e.diagnosis === c.id &&
@@ -432,7 +459,8 @@ function HealthSheet({
                               ? "Remove"
                               : e.diagnosis === c.id
                                 ? "Unlink"
-                                : "Link"} {e.drug.name}, {routeName(deliveryRoute(e.drug))}{" "}
+                                : "Link"}{" "}
+                            {e.drug.name}, {routeName(deliveryRoute(e.drug))}{" "}
                             {e.drug.selection?.product[3]}
                           </option>
                         ))}
@@ -441,7 +469,8 @@ function HealthSheet({
                             Add {d.name}, {routeName(deliveryRoute(d))},{" "}
                             {d.selection
                               ? d.selection.product[1] + ", " + drugKey(d)
-                              : "Guided"}, {indication(d, c.id)?.role}
+                              : "Guided"}
+                            , {indication(d, c.id)?.role}
                           </option>
                         ))}
                       </select>
@@ -524,9 +553,9 @@ function HealthSheet({
               Medication review
             </div>
             <p className="healthNotice">
-              Amber marks a potential risk or affected function. Highlights
-              cannot predict damage or confirm safety. Review your exact product
-              with a clinician or pharmacist before changing a medicine.
+              Highlights mark a potential risk or affected function. They cannot
+              predict damage or confirm safety. Review your exact product with a
+              clinician or pharmacist before changing a medicine.
             </p>
             {advanced && draft.length > 0 && (
               <section className="conditionHistory">
@@ -626,7 +655,7 @@ function HealthSheet({
                           type="button"
                           onClick={() => {
                             commit();
-                            inspectOrgan(index, r.organ);
+                            inspectOrgan(r.index, r.organ);
                           }}
                         >
                           <ScanHeart size={14} />
@@ -646,7 +675,7 @@ function HealthSheet({
                 </button>
               </p>
             )}
-            {!draft.length ? (
+            {!reviewing.length ? (
               <div className="healthEmpty">
                 <ScanHeart size={36} />
                 <h3>Compare with your medications</h3>
@@ -698,7 +727,7 @@ function HealthSheet({
                 },
               )
             )}
-            {data && draft.length > 0 && (
+            {data && reviewing.length > 0 && (
               <p className="healthNotice">
                 Product references use mapped DailyMed labels in the {data.date}{" "}
                 openFDA snapshot. Links open the latest available label. Named
@@ -709,7 +738,7 @@ function HealthSheet({
         </div>
         <footer>
           <span role="status">
-            {draft.length
+            {reviewing.length
               ? warnings
                 ? warnings + " label warning" + (warnings === 1 ? "" : "s")
                 : refs
@@ -748,7 +777,8 @@ export function ConditionButton({
   const ctx = useHealth();
   const [editing, edit] = useState(false);
   const profile = draft ?? ctx.profile;
-  const selected = profile.conditions;
+  const history = profile.conditions;
+  const selected = reviewConditions(history, planDraft?.list ?? ctx.list);
   const short = variant === "stage" || variant === "compact";
   const reports = draft
     ? (planDraft?.list ?? ctx.list).map((entry) =>
@@ -820,8 +850,10 @@ export function ConditionButton({
       {editing && (
         <HealthSheet
           planDraft={planDraft}
-          selected={selected}
-          initialReview={(!!selected.length || !!pair) && !draft}
+          selected={history}
+          initialReview={
+            (!!selected.length || !!pair) && !draft && variant !== "profile"
+          }
           apply={(conditions) => {
             (change ?? ctx.save)({ ...profile, conditions });
             edit(false);

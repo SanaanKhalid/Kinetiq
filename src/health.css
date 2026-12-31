@@ -808,26 +808,135 @@ dialog.healthSheet {
 }
 .scene .riskBeacon {
   position: absolute;
-  top: 0;
-  left: 0;
-  z-index: 1;
-  pointer-events: none;
+  top: -14px;
+  left: -14px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #b90f30;
+  color: white;
+  font-weight: 750;
+  font-size: 17px;
+  z-index: 2;
+  pointer-events: auto;
   visibility: hidden;
 }
 .riskBeacon:before,
 .riskBeacon:after {
   content: "";
   position: absolute;
-  inset: -6px;
-  border: 1.5px solid #ffc05f;
+  inset: -1px;
+  border: 1.5px solid #ff8794;
   border-radius: 50%;
-  box-shadow:
-    0 0 9px #ff982c,
-    inset 0 0 6px #ffa0298c;
+  box-shadow: 0 0 10px #ff163d;
+  pointer-events: none;
 }
 .riskBeacon:after {
-  inset: -9px;
+  inset: -3px;
   animation: organAlert 1.65s ease-out infinite;
+}
+.stage .planAlert {
+  color: #ff9aab;
+  font-size: 14px;
+  padding: 6px 0;
+  pointer-events: auto;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.stage .groupStory {
+  pointer-events: auto;
+}
+.riskReview section {
+  border-top: 1px solid var(--line);
+  padding: 18px 0;
+  overflow-wrap: anywhere;
+}
+.riskReview small,
+.riskReview header svg {
+  color: #ff8b9b;
+}
+.riskReview a {
+  display: inline-block;
+  margin-right: 16px;
+}
+.warningPath,
+.riskSketch {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 12px 0;
+  padding: 12px;
+  width: 100%;
+  border-radius: 10px;
+  background: #180e14;
+  color: #ffadba;
+}
+.warningPath span {
+  min-width: 0;
+}
+.fibrin {
+  opacity: 0.35;
+}
+.renalFlow {
+  stroke-width: 10;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .warningPath span {
+    animation: riskStep 2s ease backwards;
+  }
+  .warningPath span + span {
+    animation-delay: 0.7s;
+  }
+  .riskSketch .flowCell {
+    animation: cellDrift 2s ease-in-out 2;
+  }
+  .riskSketch .fibrin {
+    animation: lessMesh 2s ease 2;
+  }
+  .riskSketch .platelet {
+    animation: separate 2s ease 2 forwards;
+  }
+  .riskSketch .left {
+    --drift: -20px;
+  }
+  .riskSketch .renalFlow {
+    animation: reducedFlow 2s ease 2;
+  }
+  .riskSketch .filtrate {
+    animation: filterFlow 2s ease 2;
+  }
+}
+@keyframes riskStep {
+  from {
+    opacity: 0.25;
+    transform: translateX(-5px);
+  }
+}
+@keyframes lessMesh {
+  from {
+    opacity: 1;
+  }
+}
+@keyframes reducedFlow {
+  from {
+    stroke-width: 26;
+  }
+}
+@keyframes separate {
+  to {
+    transform: translateX(var(--drift, 20px));
+  }
+}
+@keyframes cellDrift {
+  to {
+    transform: translateX(26px);
+  }
+}
+@keyframes filterFlow {
+  to {
+    transform: translateX(56px);
+    opacity: 0.1;
+  }
 }
 @keyframes organAlert {
   0% {

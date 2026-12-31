@@ -3,7 +3,7 @@ import test from "node:test";
 import { createElement as h } from "react";
 import { renderToStaticMarkup as render } from "react-dom/server";
 import { createServer } from "vite";
-import drugs from "../src/science.ts";
+import drugs, { entry } from "../src/science.ts";
 import { blankModel } from "../src/modelStorage.ts";
 
 test("Onboarding renders mode choices and sorts examples for the selected mode", async (t) => {
@@ -13,21 +13,61 @@ test("Onboarding renders mode choices and sorts examples for the selected mode",
   });
   t.after(() => server.close());
   const { Onboarding } = await server.ssrLoadModule("/src/Onboarding.tsx");
+  const { HealthProvider } = await server.ssrLoadModule("/src/Health.tsx");
   const { modes } = await server.ssrLoadModule("/src/scene/atlasScene.ts");
   assert.deepEqual(modes, ["Anatomy", "Surface"]);
-  function setup(step, advanced) {
+  const medication = entry(drugs.find((d) => d.name === "Metformin"));
+  function setup(step, advanced, overrides = {}) {
+    const plan = { advanced, list: [medication], index: 0, ...overrides };
     return render(
-      h(Onboarding, {
-        step,
-        model: blankModel,
-        drug: drugs[0],
-        images: {},
-        plan: { advanced, list: [], index: 0 },
-      }),
+      h(
+        HealthProvider,
+        { ...plan, profile: blankModel.profile, interactions: [] },
+        h(Onboarding, {
+          step,
+          model: { ...blankModel, memory: {} },
+          drug: plan.list[plan.index].drug,
+          images: {},
+          plan,
+        }),
+      ),
     );
   }
   assert.match(setup("start", false), /aria-pressed="true">Simplified/);
   assert.match(setup("start", true), /aria-pressed="true">Advanced/);
+  assert.match(
+    setup("start", false),
+    /long-term medications.*Start simulation.*Skip tutorial/,
+  );
+  assert.match(setup("guided", false), /1 of 2.*Search medications/);
+  assert.match(
+    setup("pair", false),
+    /What is Metformin for\?.*2 of 2.*Diagnosis for Metformin.*Type 2 diabetes.*Continue without a diagnosis/,
+  );
+  assert.doesNotMatch(setup("medication", false), /1 of 2|2 of 2/);
+  assert.match(setup("medication", false), /Browse by diagnosis/);
+  assert.doesNotMatch(
+    setup("medication", true, { temporary: true }),
+    /Browse by diagnosis/,
+  );
+  const trial = {
+    ...entry(drugs.find((d) => d.name === "Ibuprofen")),
+    temporary: true,
+  };
+  const plan = setup("route", false, {
+    list: [medication, trial],
+    index: 1,
+    temporary: true,
+  });
+  assert.match(
+    plan,
+    /Long-term <span>1.*Short-term scenario.*Remove Ibuprofen.*No warning does not mean.*doctor or pharmacist/,
+  );
+  assert.doesNotMatch(plan, /Diagnosis for Ibuprofen/);
+  assert.match(
+    setup("profile", false),
+    /Any other conditions, even without medication\?.*Add health conditions/,
+  );
   assert.match(
     setup("start", false),
     /best suited for doctors, pharmacists, researchers, and educators/,

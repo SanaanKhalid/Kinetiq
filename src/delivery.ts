@@ -104,6 +104,10 @@ export function modelEntry(d: Drug, previousForm?: Entry): Entry {
   return next;
 }
 
+export function temporaryEntry(drug: Drug, previousForm?: Entry): Entry {
+  return { ...modelEntry(drug, previousForm), temporary: true, repeat: 0 };
+}
+
 // Only these two matched combinations have a dedicated two-component story.
 const combinations: Record<string, [string, string]> = {
   "1440051|274783": ["Lixisenatide", "insulin glargine"],

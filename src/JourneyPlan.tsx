@@ -28,7 +28,6 @@ import {
   type Region,
 } from "./delivery";
 import { conditions } from "./conditions";
-import { indication } from "./indications";
 import { journey } from "./journey";
 import { exampleName } from "./setup";
 import type { Drug, Entry } from "./science";
@@ -43,7 +42,8 @@ export type Plan = {
   pair: (id?: string) => void;
   locate: (site: Region) => void;
   remove: () => void;
-  add: () => void;
+  temporary: boolean;
+  add: (temporary?: boolean) => void;
   checks: () => void;
   known: number;
   libraryFailed: boolean;
@@ -72,7 +72,8 @@ export function JourneyPlan({
     () => journey(drug, library, site, { diagnosis: item.diagnosis, advanced }),
     [drug, library, site, item.diagnosis, advanced],
   );
-  const condition = conditions.find((c) => c.id === item.diagnosis);
+  const temporaryIndex = list.findIndex((e) => e.temporary);
+  const regularCount = list.length - Number(temporaryIndex >= 0);
   const isResearch = drug.category === "Investigational";
   const [stopped, stop] = useState(false);
   const used = (d: Drug) =>
@@ -140,31 +141,41 @@ export function JourneyPlan({
     <div className="planner">
       <div className="setupLine">
         <h2>
-          Medications <span>{list.length}</span>
+          Long-term <span>{regularCount}</span>
         </h2>
-        <button onClick={plan.add}>
+        <button onClick={() => plan.add()}>
           <Plus size={16} />
           Add medication
         </button>
       </div>
       <div className="roster">
-        {list.map(({ drug: d, units }, i) => (
-          <button
-            key={drugKey(d)}
-            aria-pressed={i === index}
-            onClick={() => plan.choose(i)}
-          >
-            <span>{i + 1}</span>
-            {exampleName(d)[0]}
-            {list.some((other, j) => i !== j && other.drug.name === d.name) &&
-              ", " + routeName(deliveryRoute(d))}
-            {advanced
-              ? units !== undefined && units !== 1 && <em>×{units}</em>
-              : counts[drugKey(d)] &&
-                counts[drugKey(d)] !== "1" && <em>×{counts[drugKey(d)]}</em>}
-          </button>
-        ))}
-        {list.length > 1 && (
+        {list.map(
+          ({ drug: d, units, diagnosis, temporary }, i) =>
+            !temporary && (
+              <button
+                key={drugKey(d)}
+                aria-pressed={i === index}
+                onClick={() => plan.choose(i)}
+              >
+                <span>
+                  {temporaryIndex >= 0 && i > temporaryIndex ? i : i + 1}
+                </span>
+                {exampleName(d)[0]}
+                {diagnosis &&
+                  " · " + conditions.find((c) => c.id === diagnosis)?.name}
+                {list.some(
+                  (other, j) => i !== j && other.drug.name === d.name,
+                ) && ", " + routeName(deliveryRoute(d))}
+                {advanced
+                  ? units !== undefined && units !== 1 && <em>×{units}</em>
+                  : counts[drugKey(d)] &&
+                    counts[drugKey(d)] !== "1" && (
+                      <em>×{counts[drugKey(d)]}</em>
+                    )}
+              </button>
+            ),
+        )}
+        {!item.temporary && regularCount > 1 && (
           <button
             className="discard"
             aria-label={"Remove " + drug.name}
@@ -174,6 +185,32 @@ export function JourneyPlan({
           </button>
         )}
       </div>
+      {!item.temporary && (
+        <DiagnosisField entry={item} advanced={advanced} change={plan.pair} />
+      )}
+      <section className="trial">
+        <div className="setupLine">
+          <h2>Short-term scenario</h2>
+          {temporaryIndex < 0 ? (
+            <button onClick={() => plan.add(true)}>
+              <Plus size={16} /> Try medication
+            </button>
+          ) : (
+            <button
+              onClick={() =>
+                item.temporary ? plan.remove() : plan.choose(temporaryIndex)
+              }
+            >
+              {item.temporary ? "Remove" : "Edit"}{" "}
+              {list[temporaryIndex].drug.name}
+            </button>
+          )}
+        </div>
+        <p>
+          Try one event alongside the plan, without a diagnosis. No warning does
+          not mean it’s safe. Check with a doctor or pharmacist first.
+        </p>
+      </section>
       {list.length > 1 && (
         <button className="reviewPairs" onClick={plan.checks}>
           <Network size={16} />
@@ -186,7 +223,7 @@ export function JourneyPlan({
       )}
       <div className="setupLine">
         <h2>
-          Route{" "}
+          {drug.name} · {item.temporary ? "Short-term" : "Route"}{" "}
           {commonRoute(drug) === route && options.length > 1 && (
             <span title="Most common mapped form in the 2024 US prescription survey">
               Most common
@@ -243,15 +280,8 @@ export function JourneyPlan({
       <details className="setupDetails">
         <summary>
           Options
-          {condition && (
-            <small>
-              {condition.name}
-              {!indication(drug, condition.id) && ", background only"}
-            </small>
-          )}
           <ChevronDown size={17} />
         </summary>
-        <DiagnosisField entry={item} advanced={advanced} change={plan.pair} />
         {site && (
           <>
             <div className="setupLine">

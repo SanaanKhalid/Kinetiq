@@ -379,6 +379,7 @@ const rules: Group[] = [
     [...ssri, ...snri, ...nsaids, ...blood.filter((b) => b !== "apixaban")],
     label("7be1f4c1-bb2f-4ded-ae9a-515d2a22f93e"),
     "Apixaban labeling warns of increased bleeding with other medicines that affect hemostasis.",
+    "Arteries",
   ],
   [
     ["naproxen"],
@@ -579,6 +580,7 @@ export function searchTerms(
 // interaction topic or metabolic pathway alone is never enough.
 export type PairRisk = {
   organ: AtlasPart;
+  mechanism?: "bleeding";
   source: string;
   note: string;
   pair: string;
@@ -615,6 +617,11 @@ export function pairRisks(p: Assessment) {
         continue;
       risks.push({
         ...c,
+        mechanism:
+          pairKey(m.left.toLowerCase(), m.right.toLowerCase()) ===
+          pairKey("apixaban", "ibuprofen")
+            ? "bleeding"
+            : undefined,
         organ: c.organ,
         pair: [m.left, m.right].sort().join(" + "),
       });

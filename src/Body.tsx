@@ -6,6 +6,9 @@ import {
   validUnits,
 } from "./scenario";
 import { indication } from "./indications";
+import { diagnosisGroups, diagnosisStory } from "./planView";
+import { DiagnosisStory } from "./DiagnosisStory";
+import { RiskExplanation } from "./RiskExplanation";
 import { RiskNotice } from "./MedicationDetails";
 import { compoundUrl } from "./targetSites";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -90,7 +93,7 @@ type Props = Omit<
   setup?: (start: () => void, status: string) => React.ReactNode;
   playlist: { list: Entry[]; index: number; choose: (i: number) => void };
   locate: (s: Region) => void;
-  editJourney: (addNew?: boolean) => void;
+  editJourney: () => void;
   pause: () => void;
   name: string;
   dose: string;
@@ -163,11 +166,20 @@ export function Body(props: Props) {
   const [camera, setCamera] = useState<"cinematic" | "first" | "whole">(
     "cinematic",
   );
-  const whole = camera === "whole";
   const [detail, showTissue] = useState<Subject>();
   const [map, showMap] = useState(true);
   const [minimal, hideHud] = useState(false);
   const { index, list, choose } = props.playlist;
+  const [groupId, setGroupId] = useState("");
+  const groups = useMemo(() => diagnosisGroups(list), [list]);
+  const group = groups.get(groupId);
+  const story = useMemo(
+    () =>
+      group &&
+      diagnosisStory(group, props.library, !props.simple, props.profile.sex),
+    [group, props.library, props.simple, props.profile.sex],
+  );
+  const whole = !!story || camera === "whole";
   const [running, run] = useState(false);
   const [speed, pace] = useState(1);
   const [status, message] = useState("Loading anatomy…");
@@ -193,34 +205,36 @@ export function Body(props: Props) {
   const invalid = !validUnits(current.units ?? 1);
   const stages = useMemo(
     () =>
+      story?.stages ??
       journey(product, props.library, props.site, {
         advanced: !simple,
         diagnosis: current.diagnosis,
       }),
-    [product, props.library, props.site, simple, current.diagnosis],
+    [story, product, props.library, props.site, simple, current.diagnosis],
   );
   const total = startOf(stages, stages.length);
   const touring = seconds !== null;
   const shot = locate(stages, seconds ?? 0);
-  const { reports, explore, risks, advanced } = useHealth();
+  const { reports, explore, risks, advanced, warnings } = useHealth();
+  const [review, setReview] = useState<AtlasPart | "all">();
+  function reviewWarnings(organ: AtlasPart | "all") {
+    props.pause();
+    run(false);
+    rotate(false);
+    setReview(organ);
+  }
   const pairs = risks[index];
   const checks = reports[index];
   const warningOrgans = useMemo(
-    () =>
-      Array.from(
-        new Set([
-          ...checks.flatMap(({ riskOrgan, kind }) =>
-            kind === "warning" && riskOrgan ? [riskOrgan] : [],
-          ),
-          ...pairs.map((r) => r.organ),
-        ]),
-      ),
-    [checks, pairs],
+    () => [...new Set(warnings.flatMap((w) => (w.organ ? [w.organ] : [])))],
+    [warnings],
   );
+  const storyCue = story?.cueAt(shot.index, shot.progress);
   const stageCue = useMemo(
     () =>
+      storyCue ??
       bodyCue(stages[shot.index], stages[shot.index + 1], props.profile.sex),
-    [stages, shot.index, props.profile.sex],
+    [storyCue, stages, shot.index, props.profile.sex],
   );
   const body = touring && whole ? stageCue : null;
   const related = checks.find(({ riskOrgan, condition }) => {
@@ -339,10 +353,12 @@ export function Body(props: Props) {
   const hasMotion = !!focus;
   const animateOrgan = motion ?? !reduced;
   function switchTrack(i: number) {
+    setGroupId("");
     choose(i);
     seek(0);
   }
   function exit() {
+    setGroupId("");
     hideHud(false);
     setCamera("cinematic");
     run(false);
@@ -359,6 +375,7 @@ export function Body(props: Props) {
   }
   function start(index = 0) {
     if (status || invalid) return;
+    if (props.setup && warningOrgans.length) setCamera("whole");
     returnFocus.current = document.activeElement as HTMLElement;
     props.pause();
     rotate(false);
@@ -374,7 +391,7 @@ export function Body(props: Props) {
   }
   function togglePlay() {
     if (finished) {
-      if (simple && list.length > 1) choose(0);
+      if (!story && simple && list.length > 1) choose(0);
       seek(0);
     }
     run(finished || !running);
@@ -394,12 +411,13 @@ export function Body(props: Props) {
   }, [running, speed, total, hidden]);
   useEffect(() => {
     if (!finished) return;
-    if (simple && running && index + 1 < list.length) switchTrack(index + 1);
+    if (!story && simple && running && index + 1 < list.length)
+      switchTrack(index + 1);
     else {
       run(false);
       hideHud(false);
     }
-  }, [finished, running, index, list.length, simple]);
+  }, [finished, running, index, list.length, simple, story]);
   useEffect(() => {
     const update = () => background(document.hidden);
     document.addEventListener("visibilitychange", update);
@@ -447,9 +465,9 @@ export function Body(props: Props) {
       )
         return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
-      if (e.key === "1") setCamera("cinematic");
-      if (e.key === "2") setCamera("first");
-      if (e.key === "3") setCamera("whole");
+      if (!story && e.key === "1") setCamera("cinematic");
+      if (!story && e.key === "2") setCamera("first");
+      if (!story && e.key === "3") setCamera("whole");
       if (e.key.toLowerCase() === "m") showMap((v) => !v);
       if (e.key.toLowerCase() === "h") hideHud((v) => !v);
       if (e.key === "ArrowRight") skip(1);
@@ -468,8 +486,12 @@ export function Body(props: Props) {
   }, [touring, running, shot.index, finished, stages]);
   useEffect(() => {
     if (!touring) return;
-    const current = host.current?.parentElement?.querySelector<HTMLElement>(
-      '[aria-current="step"]',
+    const stage = host.current?.parentElement;
+    stage
+      ?.querySelector('.groupStory [aria-current="step"]')
+      ?.scrollIntoView({ block: "nearest" });
+    const current = stage?.querySelector<HTMLElement>(
+      '.chapters [aria-current="step"]',
     );
     if (!current) return;
     const center = () =>
@@ -508,7 +530,7 @@ export function Body(props: Props) {
       shot: touring ? shot : null,
       body,
       nextStage: touring && !body ? stages[shot.index + 1] : undefined,
-      firstPerson: camera === "first",
+      firstPerson: !story && camera === "first",
       journeyTime: seconds ?? 0,
       playing: running && !hidden,
       upcoming: body
@@ -533,7 +555,15 @@ export function Body(props: Props) {
   const Icon = finished ? RotateCcw : running ? Pause : Play;
   return (
     <section className={stageClass} aria-label="Anatomy viewer">
-      {multiple && !props.setup && (
+      {review && (
+        <RiskExplanation
+          warnings={warnings.filter(
+            (w) => review === "all" || w.organ === review,
+          )}
+          close={() => setReview(undefined)}
+        />
+      )}
+      {multiple && !props.setup && !story && (
         <div className="riskBanner">
           <RiskNotice compact entry={current} />
         </div>
@@ -542,20 +572,26 @@ export function Body(props: Props) {
         {!status &&
           !props.setup &&
           !minimal &&
-          (body || (!touring && mode === "Anatomy" && !focus)) &&
+          (body || (!touring && mode === "Anatomy")) &&
           warningOrgans.flatMap((organ) =>
-            (organ === "Kidneys" || organ === "Lungs"
-              ? ["first", "other"]
-              : ["first"]
-            ).map((side) => (
-              <i
-                key={organ + side}
-                className="riskBeacon"
-                data-risk={organ}
-                data-side={side}
-                aria-hidden="true"
-              />
-            )),
+            !touring && focus && organ !== focus
+              ? []
+              : (organ === "Kidneys" || organ === "Lungs"
+                  ? ["first", "other"]
+                  : ["first"]
+                ).map((side) => (
+                  <button
+                    type="button"
+                    key={organ + side}
+                    className="riskBeacon"
+                    data-risk={organ}
+                    data-side={side}
+                    aria-label={"Show plan warnings: " + organ}
+                    onClick={() => reviewWarnings(organ)}
+                  >
+                    !
+                  </button>
+                )),
           )}
         {status ? (
           <div className="status">{status}</div>
@@ -564,7 +600,8 @@ export function Body(props: Props) {
             {body.label && (
               <div
                 className={
-                  "journeyPin" + (warning || pairRisk ? " conditionPin" : "")
+                  "journeyPin" +
+                  (!story && (warning || pairRisk) ? " conditionPin" : "")
                 }
                 aria-hidden="true"
               >
@@ -884,50 +921,69 @@ export function Body(props: Props) {
               <X size={18} />
               <span>Exit journey</span>
             </button>
-            {simple && list.length > 1 ? (
+            {list.length > 1 || groups.size > 0 ? (
               <select
                 className="trackPicker"
-                aria-label="Follow medication"
-                value={index}
-                onChange={(e) => switchTrack(+e.target.value)}
+                aria-label="Medication or diagnosis view"
+                value={story ? "group:" + groupId : String(index)}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  if (value.startsWith("group:")) {
+                    setGroupId(value.slice(6));
+                    seek(0);
+                  } else switchTrack(+value);
+                }}
               >
-                {list.map((e, i) => (
-                  <option key={i} value={i}>
-                    {i + 1}/{list.length}, {e.drug.name},{" "}
-                    {routeName(deliveryRoute(e.drug))}
-                  </option>
-                ))}
+                {!!groups.size && (
+                  <optgroup label="Diagnosis view">
+                    {Array.from(groups, ([id, group]) => (
+                      <option key={id} value={"group:" + id}>
+                        {group.name} · {group.members.length} linked
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+                <optgroup label="Medication view">
+                  {list.map((e, i) => (
+                    <option key={i} value={i}>
+                      {e.temporary ? "Short-term · " : ""}
+                      {e.drug.name}, {routeName(deliveryRoute(e.drug))}
+                    </option>
+                  ))}
+                </optgroup>
               </select>
             ) : (
               <strong>{brand}</strong>
             )}
-            <div
-              className="journeyViews"
-              role="group"
-              aria-label="Journey view"
-            >
-              <button
-                title="Cinematic (1)"
-                aria-pressed={camera === "cinematic"}
-                onClick={() => setCamera("cinematic")}
+            {!story && (
+              <div
+                className="journeyViews"
+                role="group"
+                aria-label="Journey view"
               >
-                <Clapperboard /> Cinematic
-              </button>
-              <button
-                title="First person (2), Drag to look around"
-                aria-pressed={camera === "first"}
-                onClick={() => setCamera("first")}
-              >
-                <View /> First person
-              </button>
-              <button
-                title="Whole body (3)"
-                aria-pressed={whole}
-                onClick={() => setCamera("whole")}
-              >
-                <PersonStanding /> Whole body
-              </button>
-            </div>
+                <button
+                  title="Cinematic (1)"
+                  aria-pressed={camera === "cinematic"}
+                  onClick={() => setCamera("cinematic")}
+                >
+                  <Clapperboard /> Cinematic
+                </button>
+                <button
+                  title="First person (2), Drag to look around"
+                  aria-pressed={camera === "first"}
+                  onClick={() => setCamera("first")}
+                >
+                  <View /> First person
+                </button>
+                <button
+                  title="Whole body (3)"
+                  aria-pressed={whole}
+                  onClick={() => setCamera("whole")}
+                >
+                  <PersonStanding /> Whole body
+                </button>
+              </div>
+            )}
             <JourneySettings
               edit={
                 simple
@@ -956,326 +1012,348 @@ export function Body(props: Props) {
               open={() => setCamera("whole")}
             />
           )}
-          <div
-            key={shot.index}
-            className={
-              "narration" +
-              (caption.length > 200 ? " extended" : "") +
-              (ref ? " drugStory" : "")
-            }
-          >
-            <div aria-live="polite" key={shot.index}>
-              {(checks.length > 0 || pairs.length > 0) && (
-                <ConditionButton
-                  variant="stage"
-                  active={related}
-                  beforeOpen={() => run(false)}
-                  inspect={(i, organ) => {
-                    exit();
-                    explore?.(i, organ);
-                  }}
-                />
-              )}
-              <div className="eyebrow">
-                {finished
-                  ? "Journey complete"
-                  : "Stage " +
-                    String(shot.index + 1).padStart(2, "0") +
-                    " / " +
-                    String(stages.length).padStart(2, "0")}
-                {!body &&
-                  detail &&
-                  (shot.stage.organ === detail ||
-                    shot.stage.route === "Airways") && (
-                    <span className="tissueName">{tissueNames[detail]}</span>
-                  )}
-                {body &&
-                  !body.pin &&
-                  !body.targets.length &&
-                  !shot.stage.declining && (
-                    <span className="timelineOnly">
-                      <i
-                        style={{
-                          opacity: reduced
-                            ? 1
-                            : 0.7 + 0.3 * Math.cos(shot.progress * 8 * Math.PI),
-                        }}
-                      />
-                      {scope === "multi-tissue"
-                        ? "Across tissues"
-                        : target?.level === "Mechanism"
-                          ? "No single site mapped"
-                          : "Timeline only"}
-                    </span>
-                  )}
-              </div>
-              {pair && !shot.stage.condition && (
-                <span className="diagnosisTag">{pair.condition.name}</span>
-              )}
-              {shot.stage.condition && !pair && (
-                <span className="diagnosisTag">Background only</span>
-              )}
-              <h1>{shot.stage.condition ?? shot.stage.title}</h1>
-              {multiple && shot.index === 0 && (
-                <div className="eventGroup">
-                  <span aria-hidden="true">
-                    {Array.from({ length: current.units! }, (_, i) => (
-                      <i key={i} />
-                    ))}
-                  </span>
-                  <span>
-                    {current.units} {scenarioUnit(product)}s together, one
-                    representative pathway. Concentration and injury cannot be
-                    predicted.
-                  </span>
-                </div>
-              )}
-              {risk && (shot.index === 0 || shot.stage.target) && (
-                <a
-                  className="riskEvidence"
-                  href={risk.source}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  {risk.message} ↗
-                </a>
-              )}
-              {target && (
-                <div className="targetSummary">
-                  <strong>{target.names}</strong>
-                  <dl>
-                    <dt>
-                      {target.className
-                        ? "Class"
-                        : scope === "uncertain"
-                          ? "Evidence"
-                          : scope === "origin"
-                            ? "Disease"
-                            : scope === "unranked"
-                              ? "Targets"
-                              : target.level === "Mechanism"
-                                ? "Example target"
-                                : "Action"}
-                    </dt>
-                    <dd>{target.className ?? target.target}</dd>
-                    <dt>
-                      {scope === "origin"
-                        ? "Origin"
-                        : scope === "response"
-                          ? "Response"
-                          : scope === "multi-tissue"
-                            ? "Tissues"
-                            : target.organ || target.region || target.penile
-                              ? "Example site"
-                              : "Site"}
-                    </dt>
-                    <dd>{target.where}</dd>
-                  </dl>
-                  {combination?.componentSites && (
-                    <details
-                      className="labelDetail"
-                      onToggle={(e) => {
-                        if (e.currentTarget.open) run(false);
-                      }}
-                    >
-                      <summary>
-                        {combination.partial
-                          ? "Partially mapped"
-                          : "Component targets"}
-                        , {combination.names}
-                      </summary>
-                      <div className="componentTargets">
-                        {combination.componentSites.map((c) => (
-                          <div key={c.name}>
-                            <button
-                              onClick={() => {
-                                const i = stages.findIndex(
-                                  (s) => s.target?.names === c.name,
-                                );
-                                if (i !== -1) seek(startOf(stages, i));
-                              }}
-                            >
-                              View {c.name} ↗
-                            </button>
-                            , {c.target}
-                            <br />
-                            {c.site}
-                          </div>
-                        ))}
-                        {combination.partial && (
-                          <div>Other sites remain unconfirmed.</div>
-                        )}
-                      </div>
-                      <p>{combination.effect}</p>
-                      <a
-                        href={combination.source}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        {combination.citation} ↗
-                      </a>
-                    </details>
-                  )}
-                </div>
-              )}
-              {shot.stage.site && (
-                <span className="siteReadout">
-                  {shot.stage.site},{" "}
-                  {drug.category === "Investigational"
-                    ? "Research view"
-                    : "Subcutaneous"}
-                </span>
-              )}
-              <p>
-                {warning && (
-                  <span className="stageWarning">{warning.message}</span>
-                )}
-                {caption}
-              </p>
-              {estimate &&
-                (shot.index === stages.length - 1 || shot.stage.context) && (
-                  <a
-                    className="referenceTime"
-                    href={estimate.source}
-                    target="_blank"
-                    rel="noreferrer"
+          {story ? (
+            <DiagnosisStory
+              story={story}
+              step={shot.index}
+              jump={(i) => seek(startOf(stages, i))}
+              review={warnings.length ? () => reviewWarnings("all") : undefined}
+            />
+          ) : (
+            <div
+              key={shot.index}
+              className={
+                "narration" +
+                (caption.length > 200 ? " extended" : "") +
+                (ref ? " drugStory" : "")
+              }
+            >
+              <div aria-live="polite" key={shot.index}>
+                {warnings.length > 0 && (
+                  <button
+                    type="button"
+                    className="planAlert"
+                    onClick={() => reviewWarnings("all")}
                   >
-                    Half-life {estimate.value}, {estimate.note} ↗
-                  </a>
+                    Plan warnings ({warnings.length}) · See why
+                  </button>
                 )}
-              {shot.stage.context && (
-                <a
-                  className="referenceTime"
-                  href={shot.stage.context.source}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  {shot.stage.context.role} ↗
-                </a>
-              )}
-              {shot.stage.scienceSource &&
-                shot.stage.scienceSource !== ref?.source && (
-                  <a
-                    className="referenceTime"
-                    href={shot.stage.scienceSource}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    Mechanism reference ↗
-                  </a>
+                {(checks.length > 0 || pairs.length > 0) && (
+                  <ConditionButton
+                    variant="stage"
+                    active={related}
+                    beforeOpen={() => run(false)}
+                    inspect={(i, organ) => {
+                      exit();
+                      explore?.(i, organ);
+                    }}
+                  />
                 )}
-              {body && diagram && !body.pin && (
-                <button
-                  className="seeTarget"
-                  onClick={() => setCamera("cinematic")}
-                >
-                  <ScanLine size={16} /> See close-up
-                </button>
-              )}
-              {target?.records && (
-                <details
-                  className="labelDetail"
-                  key={target.names}
-                  onToggle={(e) => {
-                    if (e.currentTarget.open) run(false);
-                  }}
-                >
-                  <summary>Mechanism records ({target.records.length})</summary>
-                  {target.records.map(([name, action, id, compound]) => (
-                    <p key={compound + id + action + name}>
-                      <a
-                        href={compoundUrl(compound)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        {name} ↗
-                      </a>
-                      , {action}
-                    </p>
-                  ))}
-                  <p>
-                    ChEMBL groups these records by active substance. They can
-                    describe different uses or formulations. Their order has no
-                    clinical significance.
-                  </p>
-                </details>
-              )}
-              {evidence && (advanced || evidence.excerpt) && (
-                <details
-                  className="labelDetail"
-                  onToggle={(e) => {
-                    if (e.currentTarget.open) run(false);
-                  }}
-                >
-                  <summary>
-                    {evidence.shared
-                      ? "Shared label"
-                      : evidence.uncertain && scope !== "uncertain"
-                        ? "Product label, Mechanism uncertain"
-                        : "Product evidence"}
-                  </summary>
-                  {evidence.shared && (
-                    <p>
-                      This label covers different active ingredients. Its
-                      descriptions may refer to a different component.
-                    </p>
-                  )}
-                  {evidence.excerpt && (
-                    <p>Product label, “{evidence.excerpt}”</p>
-                  )}
-                  {advanced && evidence.terms && (
-                    <p>FDA mechanism terms, {evidence.terms}</p>
-                  )}
-                  {advanced && evidence.sections && (
-                    <p>Label sections, {evidence.sections}</p>
-                  )}
-                  {evidence.source && (
-                    <a
-                      href={evidence.source}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      {evidence.shared ? "Shared label" : "Product label"} v
-                      {evidence.version} ↗
-                    </a>
-                  )}
-                </details>
-              )}
-              {ref && (
-                <div className="actionSource">
-                  <span>
-                    {body && scope === "multi-tissue"
-                      ? "Distribution example"
-                      : sourceKind}
-                    {diagram && !body ? ", Schematic" : ""}
-                    {target?.penile && !body ? ", Cross-section" : ""}
-                  </span>
-                  <a
-                    href={ref.source}
-                    rel="noopener noreferrer"
-                    target="_blank"
-                  >
-                    {ref.citation} ↗
-                  </a>
-                  {!advanced &&
-                    !evidence?.excerpt &&
-                    evidence?.source &&
-                    evidence.source !== ref.source && (
-                      <a
-                        href={evidence.source}
-                        rel="noopener noreferrer"
-                        target="_blank"
-                      >
-                        {evidence.shared ? "Shared label" : "Product label"} ↗
-                      </a>
+                <div className="eyebrow">
+                  {finished
+                    ? "Journey complete"
+                    : "Stage " +
+                      String(shot.index + 1).padStart(2, "0") +
+                      " / " +
+                      String(stages.length).padStart(2, "0")}
+                  {!body &&
+                    detail &&
+                    (shot.stage.organ === detail ||
+                      shot.stage.route === "Airways") && (
+                      <span className="tissueName">{tissueNames[detail]}</span>
+                    )}
+                  {body &&
+                    !body.pin &&
+                    !body.targets.length &&
+                    !shot.stage.declining && (
+                      <span className="timelineOnly">
+                        <i
+                          style={{
+                            opacity: reduced
+                              ? 1
+                              : 0.7 +
+                                0.3 * Math.cos(shot.progress * 8 * Math.PI),
+                          }}
+                        />
+                        {scope === "multi-tissue"
+                          ? "Across tissues"
+                          : target?.level === "Mechanism"
+                            ? "No single site mapped"
+                            : "Timeline only"}
+                      </span>
                     )}
                 </div>
+                {pair && !shot.stage.condition && (
+                  <span className="diagnosisTag">{pair.condition.name}</span>
+                )}
+                {shot.stage.condition && !pair && (
+                  <span className="diagnosisTag">Background only</span>
+                )}
+                <h1>{shot.stage.condition ?? shot.stage.title}</h1>
+                {multiple && shot.index === 0 && (
+                  <div className="eventGroup">
+                    <span aria-hidden="true">
+                      {Array.from({ length: current.units! }, (_, i) => (
+                        <i key={i} />
+                      ))}
+                    </span>
+                    <span>
+                      {current.units} {scenarioUnit(product)}s together, one
+                      representative pathway. Concentration and injury cannot be
+                      predicted.
+                    </span>
+                  </div>
+                )}
+                {risk && (shot.index === 0 || shot.stage.target) && (
+                  <a
+                    className="riskEvidence"
+                    href={risk.source}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {risk.message} ↗
+                  </a>
+                )}
+                {target && (
+                  <div className="targetSummary">
+                    <strong>{target.names}</strong>
+                    <dl>
+                      <dt>
+                        {target.className
+                          ? "Class"
+                          : scope === "uncertain"
+                            ? "Evidence"
+                            : scope === "origin"
+                              ? "Disease"
+                              : scope === "unranked"
+                                ? "Targets"
+                                : target.level === "Mechanism"
+                                  ? "Example target"
+                                  : "Action"}
+                      </dt>
+                      <dd>{target.className ?? target.target}</dd>
+                      <dt>
+                        {scope === "origin"
+                          ? "Origin"
+                          : scope === "response"
+                            ? "Response"
+                            : scope === "multi-tissue"
+                              ? "Tissues"
+                              : target.organ || target.region || target.penile
+                                ? "Example site"
+                                : "Site"}
+                      </dt>
+                      <dd>{target.where}</dd>
+                    </dl>
+                    {combination?.componentSites && (
+                      <details
+                        className="labelDetail"
+                        onToggle={(e) => {
+                          if (e.currentTarget.open) run(false);
+                        }}
+                      >
+                        <summary>
+                          {combination.partial
+                            ? "Partially mapped"
+                            : "Component targets"}
+                          , {combination.names}
+                        </summary>
+                        <div className="componentTargets">
+                          {combination.componentSites.map((c) => (
+                            <div key={c.name}>
+                              <button
+                                onClick={() => {
+                                  const i = stages.findIndex(
+                                    (s) => s.target?.names === c.name,
+                                  );
+                                  if (i !== -1) seek(startOf(stages, i));
+                                }}
+                              >
+                                View {c.name} ↗
+                              </button>
+                              , {c.target}
+                              <br />
+                              {c.site}
+                            </div>
+                          ))}
+                          {combination.partial && (
+                            <div>Other sites remain unconfirmed.</div>
+                          )}
+                        </div>
+                        <p>{combination.effect}</p>
+                        <a
+                          href={combination.source}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          {combination.citation} ↗
+                        </a>
+                      </details>
+                    )}
+                  </div>
+                )}
+                {shot.stage.site && (
+                  <span className="siteReadout">
+                    {shot.stage.site},{" "}
+                    {drug.category === "Investigational"
+                      ? "Research view"
+                      : "Subcutaneous"}
+                  </span>
+                )}
+                <p>
+                  {warning && (
+                    <span className="stageWarning">{warning.message}</span>
+                  )}
+                  {caption}
+                </p>
+                {estimate &&
+                  (shot.index === stages.length - 1 || shot.stage.context) && (
+                    <a
+                      className="referenceTime"
+                      href={estimate.source}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Half-life {estimate.value}, {estimate.note} ↗
+                    </a>
+                  )}
+                {shot.stage.context && (
+                  <a
+                    className="referenceTime"
+                    href={shot.stage.context.source}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {shot.stage.context.role} ↗
+                  </a>
+                )}
+                {shot.stage.scienceSource &&
+                  shot.stage.scienceSource !== ref?.source && (
+                    <a
+                      className="referenceTime"
+                      href={shot.stage.scienceSource}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Mechanism reference ↗
+                    </a>
+                  )}
+                {body && diagram && !body.pin && (
+                  <button
+                    className="seeTarget"
+                    onClick={() => setCamera("cinematic")}
+                  >
+                    <ScanLine size={16} /> See close-up
+                  </button>
+                )}
+                {target?.records && (
+                  <details
+                    className="labelDetail"
+                    key={target.names}
+                    onToggle={(e) => {
+                      if (e.currentTarget.open) run(false);
+                    }}
+                  >
+                    <summary>
+                      Mechanism records ({target.records.length})
+                    </summary>
+                    {target.records.map(([name, action, id, compound]) => (
+                      <p key={compound + id + action + name}>
+                        <a
+                          href={compoundUrl(compound)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          {name} ↗
+                        </a>
+                        , {action}
+                      </p>
+                    ))}
+                    <p>
+                      ChEMBL groups these records by active substance. They can
+                      describe different uses or formulations. Their order has
+                      no clinical significance.
+                    </p>
+                  </details>
+                )}
+                {evidence && (advanced || evidence.excerpt) && (
+                  <details
+                    className="labelDetail"
+                    onToggle={(e) => {
+                      if (e.currentTarget.open) run(false);
+                    }}
+                  >
+                    <summary>
+                      {evidence.shared
+                        ? "Shared label"
+                        : evidence.uncertain && scope !== "uncertain"
+                          ? "Product label, Mechanism uncertain"
+                          : "Product evidence"}
+                    </summary>
+                    {evidence.shared && (
+                      <p>
+                        This label covers different active ingredients. Its
+                        descriptions may refer to a different component.
+                      </p>
+                    )}
+                    {evidence.excerpt && (
+                      <p>Product label, “{evidence.excerpt}”</p>
+                    )}
+                    {advanced && evidence.terms && (
+                      <p>FDA mechanism terms, {evidence.terms}</p>
+                    )}
+                    {advanced && evidence.sections && (
+                      <p>Label sections, {evidence.sections}</p>
+                    )}
+                    {evidence.source && (
+                      <a
+                        href={evidence.source}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        {evidence.shared ? "Shared label" : "Product label"} v
+                        {evidence.version} ↗
+                      </a>
+                    )}
+                  </details>
+                )}
+                {ref && (
+                  <div className="actionSource">
+                    <span>
+                      {body && scope === "multi-tissue"
+                        ? "Distribution example"
+                        : sourceKind}
+                      {diagram && !body ? ", Schematic" : ""}
+                      {target?.penile && !body ? ", Cross-section" : ""}
+                    </span>
+                    <a
+                      href={ref.source}
+                      rel="noopener noreferrer"
+                      target="_blank"
+                    >
+                      {ref.citation} ↗
+                    </a>
+                    {!advanced &&
+                      !evidence?.excerpt &&
+                      evidence?.source &&
+                      evidence.source !== ref.source && (
+                        <a
+                          href={evidence.source}
+                          rel="noopener noreferrer"
+                          target="_blank"
+                        >
+                          {evidence.shared ? "Shared label" : "Product label"}{" "}
+                          ↗
+                        </a>
+                      )}
+                  </div>
+                )}
+              </div>
+              {drug.category === "Investigational" && (
+                <small>Investigational, for illustration only</small>
               )}
             </div>
-            {drug.category === "Investigational" && (
-              <small>Investigational, for illustration only</small>
-            )}
-          </div>
+          )}
           <div className="transport">
             <button
               aria-label="Previous stage"
@@ -1343,7 +1421,7 @@ export function Body(props: Props) {
           <div className="dockTitle">
             <Route />
             <div>
-              Dose journey
+              {story ? "Diagnosis view" : "Dose journey"}
               <small>
                 {stages.length} {stages.length === 1 ? "stage" : "stages"},{" "}
                 {duration(total)}
@@ -1352,7 +1430,9 @@ export function Body(props: Props) {
           </div>
           <div className="chapters">
             {stages.map((stage, i) => {
-              const image = images[preview(stage, shape) ?? ""];
+              const image = story
+                ? undefined
+                : images[preview(stage, shape) ?? ""];
               return (
                 <button
                   key={i}

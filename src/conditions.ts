@@ -1,7 +1,7 @@
 import { viagra, viagraLabel } from "./targets.ts";
 import catalog from "./conditionCatalog.json" with { type: "json" };
 import { ids, lookup } from "./atlas.ts";
-import { inject, label, type Drug } from "./science.ts";
+import { inject, label, type Drug, type Entry } from "./science.ts";
 import type { AtlasPart } from "./scene/anatomy.ts";
 
 export const statusOptions = ["Current", "Past", "Uncertain"] as const;
@@ -23,6 +23,15 @@ export const conditions = catalog as (Condition & {
   terms: string[];
   aliases?: string[];
 })[];
+export function reviewConditions(profile: Condition[], list: Entry[]) {
+  const selected = new Map(profile.map((c) => [c.id, c]));
+  for (const { diagnosis, temporary } of list) {
+    if (!diagnosis || temporary || selected.has(diagnosis)) continue;
+    const condition = conditions.find((c) => c.id === diagnosis);
+    if (condition) selected.set(diagnosis, condition);
+  }
+  return Array.from(selected.values());
+}
 export type ConditionData = {
   date: string;
   sources: [string, string][];
@@ -32,6 +41,7 @@ export type ConditionData = {
 };
 export type Finding = {
   condition: Condition;
+  mechanism?: "filtration";
   evidence?: string;
   riskOrgan?: AtlasPart;
   kind: "warning" | "reference" | "unknown" | "pending";
@@ -79,6 +89,7 @@ export function searchConditions(query: string, advanced = false) {
 
 const tylenol = "201b860d-dc3c-4380-affa-e757bf2103cf";
 const advil = "4a64522f-b7d8-47f7-bf07-c9e8f1086425";
+export const ibuprofenLabel = "00872852-680a-41b3-901b-b991b12a176d";
 const peptideLabels: Record<string, [string, string]> = {
   "1551291": ["Trulicity", "463050bd-2b1c-40f5-b3c3-0a04bb433309"],
   "1991302": ["Ozempic", "42bdd912-2393-44c4-b7e0-47672ca28991"],
@@ -120,6 +131,12 @@ function summary(drug: Drug, condition: Condition): Finding | undefined {
       );
   }
   if (viagra(drug)) {
+    if (key === "liver" || key === "cirrhosis")
+      return note(
+        "Viagra",
+        viagraLabel,
+        "In studies of mild to moderate liver impairment, the body cleared sildenafil more slowly, increasing exposure. A diagnosis alone cannot predict how long it stays in the body.",
+      );
     if (key === "lowPressure")
       return note(
         "Viagra",
@@ -185,6 +202,15 @@ function summary(drug: Drug, condition: Condition): Finding | undefined {
       "The label advises asking a doctor before using acetaminophen with liver disease. Taking too much or combining acetaminophen products can cause serious liver damage.",
     );
   if (ingredient === "5640") {
+    if (kidney)
+      return {
+        ...note(
+          "Ibuprofen tablets",
+          ibuprofenLabel,
+          "Ibuprofen can reduce blood flow to the kidneys. With impaired kidney function, this can worsen filtration and lead to acute kidney injury.",
+        ),
+        mechanism: "filtration",
+      };
     if (["ulcer", "giBleed", "bleeding"].includes(key))
       return note(
         "Advil",
@@ -192,7 +218,6 @@ function summary(drug: Drug, condition: Condition): Finding | undefined {
         "Ibuprofen can cause serious stomach bleeding. A history of stomach ulcers or bleeding problems increases that risk.",
       );
     if (
-      kidney ||
       [
         "heart",
         "failure",
@@ -207,13 +232,11 @@ function summary(drug: Drug, condition: Condition): Finding | undefined {
         "Advil",
         advil,
         "The ibuprofen label advises asking a doctor before use with " +
-          (kidney
-            ? "kidney disease"
-            : ["heart", "coronary", "failure"].includes(key)
-              ? "heart disease"
-              : key === "reflux"
-                ? "a history of stomach problems such as heartburn"
-                : condition.name.toLowerCase()) +
+          (["heart", "coronary", "failure"].includes(key)
+            ? "heart disease"
+            : key === "reflux"
+              ? "a history of stomach problems such as heartburn"
+              : condition.name.toLowerCase()) +
           ".",
       );
   }
