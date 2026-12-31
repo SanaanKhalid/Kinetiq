@@ -13,6 +13,44 @@ export const topics: Record<
     pmc: number;
   }
 > = {
+  hypokalemia: {
+    source: "https://medlineplus.gov/ency/article/000479.htm",
+    diagram: "channel",
+    summary:
+      "Low potassium in the blood can affect the electrical signals that control muscles, including the heart.",
+    pmc: 5881435,
+    detail:
+      "Potassium loss and redistribution into cells can both lower extracellular potassium. A steeper potassium gradient can hyperpolarize skeletal muscle membranes, making it harder to reach the threshold for an action potential.",
+  },
+  maleHypogonadism: {
+    source: "https://medlineplus.gov/ency/article/001195.htm",
+    diagram: "membrane",
+    summary:
+      "The testes may make too little testosterone. The problem can start in the testes or in the signals that control them.",
+    pmc: 10743125,
+    detail:
+      "Pituitary luteinizing hormone stimulates testosterone synthesis in Leydig cells. In primary testicular failure, reduced androgen feedback can raise luteinizing hormone. In secondary hypogonadism, pituitary stimulation can be insufficient despite low testosterone.",
+  },
+  antibodyDeficiency: {
+    source: "https://medlineplus.gov/ency/article/000818.htm",
+    diagram: "protein",
+    summary:
+      "The immune system makes too few working antibodies to defend against some infections. Different forms affect different parts of that defense.",
+    pmc: 2708392,
+    detail:
+      "Defects at different stages of B-cell differentiation can impair antibody production. Some forms drastically reduce circulating B cells and immunoglobulins. Others impair antigen-specific responses despite normal total immunoglobulin concentrations.",
+  },
+  chemoNeutropenia: {
+    source:
+      "https://www.cancer.gov/about-cancer/treatment/side-effects/infection",
+    diagram: "marrow",
+    region: "Bone marrow",
+    summary:
+      "Some cancer treatments reduce the number of neutrophils, white blood cells that help fight infection.",
+    pmc: 10681461,
+    detail:
+      "Myelosuppressive chemotherapy reduces the marrow’s supply of developing cells. As mature neutrophils leave circulation, the absolute neutrophil count can fall. Granulocyte colony-stimulating factor (G-CSF) promotes proliferation and maturation of precursors.",
+  },
   acne: {
     source: "https://medlineplus.gov/acne.html",
     diagram: "skin",

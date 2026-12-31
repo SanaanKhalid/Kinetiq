@@ -1,4 +1,6 @@
 import type { LibraryData } from "./atlas.ts";
+import { conditions } from "./conditions.ts";
+import { topics } from "./diagnosisTopics.ts";
 import { regionOf } from "./delivery.ts";
 import { indication } from "./indications.ts";
 import { journey, type Stage } from "./journey.ts";
@@ -6,21 +8,27 @@ import { bodyCue, type BodyCue } from "./scene/bodyJourney.ts";
 import type { Entry } from "./science.ts";
 
 type Group = {
+  id: string;
   name: string;
+  background: { entry: Entry; index: number }[];
   members: { entry: Entry; link: NonNullable<ReturnType<typeof indication>> }[];
 };
 
 export function diagnosisGroups(list: Entry[]) {
   const groups = new Map<string, Group>();
-  for (const entry of list) {
+  for (const [index, entry] of list.entries()) {
     if (entry.temporary || !entry.diagnosis) continue;
+    const condition = conditions.find((c) => c.id === entry.diagnosis);
+    if (!condition) continue;
     const link = indication(entry.drug, entry.diagnosis);
-    if (!link) continue;
     const group: Group = groups.get(entry.diagnosis) ?? {
-      name: link.condition.name,
+      id: condition.id,
+      name: condition.name,
       members: [],
+      background: [],
     };
-    group.members.push({ entry, link });
+    if (link) group.members.push({ entry, link });
+    else group.background.push({ entry, index });
     groups.set(entry.diagnosis, group);
   }
   return groups;
@@ -58,12 +66,16 @@ export function diagnosisStory(
       source: action?.scienceSource ?? action?.target?.source,
     };
   });
+  const topic = topics[group.id];
+  const intro = members.length
+    ? "Compare the linked medications. This is not a prediction of their combined effect."
+    : "Background only. No verified use for these pairings. " +
+      (advanced ? topic.detail : topic.summary);
   const stages: Stage[] = [
     {
       title: group.name,
-      caption:
-        "Compare the roles of these medications. This is not a prediction of their combined effect.",
-      seconds: 10,
+      caption: intro,
+      seconds: Math.max(10, Math.ceil(intro.length / 16)),
     },
     ...members.map(({ entry, caption }) => ({
       title: entry.drug.name,
@@ -89,5 +101,15 @@ export function diagnosisStory(
     );
     return frames[frame] ?? overview;
   }
-  return { name: group.name, stages, members, overview, cueAt };
+  return {
+    name: group.name,
+    stages,
+    members,
+    overview,
+    cueAt,
+    background: group.background,
+    conditionSource: advanced
+      ? `https://pmc.ncbi.nlm.nih.gov/articles/PMC${topic.pmc}/`
+      : topic.source,
+  };
 }

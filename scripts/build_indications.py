@@ -14,7 +14,8 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 SUPPLEMENT = {"acne", "atopic", "psoriasis", "constipation", "uti", "hiv",
-              "ms", "severePain", "dmd", "sma", "ghd"}
+              "ms", "severePain", "dmd", "sma", "ghd", "hypokalemia",
+              "maleHypogonadism", "antibodyDeficiency", "chemoNeutropenia"}
 DATA = ROOT / "public/data"
 LIB = json.loads((DATA / "library.json").read_text())
 LABELS = json.loads((DATA / "labels.json").read_text())
@@ -90,6 +91,8 @@ def find_scopes(text):
     hits = set()
     text = text.lower().replace("’", "'")
     text = text.replace("with and without secondary generalization", "")
+    text = re.sub(r"(hypokalemia(?: in adults and children)?) with or without metabolic alkalosis", r"\1", text)
+    text = re.sub(r"diuretic dose reduction (?:is|are) insufficient", "diuretic dose reduction falls short", text)
     text = re.sub(r"who do not require frequent\s*(?:\(e\.g\., weekly\)\s*)?opioid dosage escalation",
                   "whose opioid dosage escalation is infrequent", text)
     for part in re.split(r"[.;!?\n•]+|(?=\blimitations? of use\b)", text):

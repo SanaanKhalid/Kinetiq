@@ -16,7 +16,7 @@ import {
   type LibraryData,
 } from "./atlas";
 import { useHealth } from "./Health";
-import { productReferences, searchConditions } from "./conditions";
+import { labelUse, productReferences, searchConditions } from "./conditions";
 import { deliveryRoute, routeName } from "./delivery";
 import { topics } from "./diagnosisTopics";
 import { diagnosisDirectory, indication } from "./indications";
@@ -162,6 +162,7 @@ export function ProductSources({ drug }: { drug: Drug }) {
   const product = drug.selection?.product;
   if (!product) return null;
   const refs = data ? productReferences(product[0], data) : [];
+  const excerpt = data && labelUse(product[0], data);
   const grouped = new Map<
     string,
     { source: string; version: string; titles: string[] }
@@ -204,6 +205,19 @@ export function ProductSources({ drug }: { drug: Drug }) {
         </p>
       ) : (
         <>
+          {excerpt && (
+            <>
+              <p>
+                Label excerpt only. Other uses, restrictions and strengths may
+                appear in the same label. This is not a verified pairing.
+              </p>
+              <p>“{excerpt.text}”</p>
+              <a href={excerpt.source} target="_blank" rel="noreferrer">
+                Full indications and restrictions · indexed v{excerpt.version}{" "}
+                ↗
+              </a>
+            </>
+          )}
           <p>
             Open the full DailyMed label. Check the package and section; the
             current revision may differ.

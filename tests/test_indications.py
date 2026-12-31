@@ -1,11 +1,35 @@
 import unittest
-from scripts.extend_labels import contraindications
+from scripts.extend_labels import cautions, contraindications, use_excerpt
 from scripts.build_indications import (
     find_scopes, RULES, appropriate_product, identity, labeled_products, TERMS
 )
 
 
 class Indications(unittest.TestCase):
+    def test_precautions_need_a_qualified_risk_not_a_keyword(self):
+        phrase = "substantially excreted by the kidney"
+        self.assertFalse(cautions(phrase + ". No additional risk was established."))
+        self.assertEqual(cautions(phrase + ", and the risk of adverse reactions to this drug may be greater "
+                                  "in patients with impaired renal function."), [("kidney", "excretion")])
+        self.assertFalse(cautions("avoid use in pregnancy. severe heart failure unless benefits are expected "
+                                  "to outweigh risk of worsening heart failure."))
+        self.assertFalse(cautions("no accumulation of drug was observed in patients with hepatic impairment"))
+
+    def test_snapshots_exclude_dosing_and_incomplete_sentences(self):
+        self.assertFalse(use_excerpt("This drug is indicated for the treatment of C. difficile infection."))
+        self.assertFalse(use_excerpt("This drug is used at 10 mg daily."))
+        self.assertFalse(use_excerpt("This drug is indicated for the following conditions:"))
+        text = "This medication is indicated for treatment of a specific condition."
+        self.assertEqual(use_excerpt("1 INDICATIONS AND USAGE " + text + " Second sentence."), text)
+
+    def test_low_potassium_indication_preserves_clinical_qualifiers(self):
+        phrase = ("for the treatment and prophylaxis of hypokalemia with or without metabolic alkalosis, "
+                  "in patients for whom dietary management with potassium-rich foods or diuretic dose "
+                  "reduction is insufficient.")
+        self.assertIn("hypokalemia", self.conditions("Indicated " + phrase))
+        self.assertNotIn("hypokalemia", self.conditions("Not indicated " + phrase))
+        self.assertNotIn("chemoNeutropenia", self.conditions("May cause febrile neutropenia."))
+
     def test_shared_skin_labels_distinguish_strengths(self):
         def applies(code, key):
             return appropriate_product(code, next(i for i, rule in enumerate(RULES) if key in rule[0]))

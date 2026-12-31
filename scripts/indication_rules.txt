@@ -93,3 +93,12 @@ dmd|Duchenne muscular dystrophy in a defined population, with product-specific g
 sma|spinal muscular atrophy under product-specific genetic and clinical criteria|spinal muscular atrophy
 ghd|growth hormone replacement for a specified population with growth hormone deficiency|growth hormone deficiency
 atopic|short-term relief of moderate itching in adults with atopic dermatitis|moderate pruritus in adult patients with atopic dermatitis
+acne|severe recalcitrant nodular acne under strict pregnancy prevention and other label restrictions|treatment of severe recalcitrant nodular acne
+ms|symptom relief for spasticity resulting from multiple sclerosis, not disease modification|spasticity resulting from multiple sclerosis
+ms|improving walking in adults with multiple sclerosis, not disease modification|improve walking in adult patients with multiple sclerosis
+hiv|combination treatment of CCR5-tropic HIV-1 only, subject to testing and other label criteria|treatment of only ccr5 tropic human immunodeficiency virus type 1
+hypokalemia|potassium replacement for hypokalemia under the conditions specified in the label|treatment (?:and prophylaxis )?of (?:patients with )?hypokalemia
+maleHypogonadism|testosterone replacement for specified causes of primary male hypogonadism, not simply aging|primary hypogonadism congenital or acquired testicular failure
+antibodyDeficiency|antibody replacement for specified primary humoral immunodeficiencies, subject to product and age restrictions|(?:replacement therapy for|treatment of|patients (?:with|[0-9]+ years of age and older with)) primary humoral immunodeficiency
+chemoNeutropenia|reducing the incidence of infection manifested by febrile neutropenia during specified myelosuppressive chemotherapy for nonmyeloid cancers|decrease the incidence of infection as manifested by febrile neutropenia in patients with non ?myeloid malignancies receiving myelosuppressive
+chemoNeutropenia|shortening severe neutropenia during specified myelosuppressive chemotherapy for nonmyeloid cancers in patients one month and older|reduce the duration of severe neutropenia in adult and pediatric patients 1 month and older with non myeloid malignancies receiving myelosuppressive anticancer drugs

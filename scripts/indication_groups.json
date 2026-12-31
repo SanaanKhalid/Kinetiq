@@ -2247,5 +2247,42 @@
   ],
   "short-term relief of moderate itching in adults with atopic dermatitis": [
     "Topical | doxepin"
+  ],
+  "severe recalcitrant nodular acne under strict pregnancy prevention and other label restrictions": [
+    "Oral Pill | isotretinoin"
+  ],
+  "symptom relief for spasticity resulting from multiple sclerosis, not disease modification": [
+    "Oral Liquid | baclofen",
+    "Oral Granules | baclofen",
+    "Oral Pill | baclofen"
+  ],
+  "improving walking in adults with multiple sclerosis, not disease modification": [
+    "Oral Pill | dalfampridine"
+  ],
+  "combination treatment of CCR5-tropic HIV-1 only, subject to testing and other label criteria": [
+    "Oral Liquid | maraviroc",
+    "Oral Pill | maraviroc"
+  ],
+  "potassium replacement for hypokalemia under the conditions specified in the label": [
+    "Oral Pill | potassium chloride",
+    "Oral Liquid | potassium chloride",
+    "Oral Solution Powder | potassium chloride"
+  ],
+  "testosterone replacement for specified causes of primary male hypogonadism, not simply aging": [
+    "Oral Pill | testosterone",
+    "Injectable | testosterone",
+    "Implant | testosterone",
+    "Topical | testosterone",
+    "Nasal | testosterone"
+  ],
+  "antibody replacement for specified primary humoral immunodeficiencies, subject to product and age restrictions": [
+    "Injectable | immunoglobulin g"
+  ],
+  "reducing the incidence of infection manifested by febrile neutropenia during specified myelosuppressive chemotherapy for nonmyeloid cancers": [
+    "Injectable | filgrastim",
+    "Injectable | pegfilgrastim"
+  ],
+  "shortening severe neutropenia during specified myelosuppressive chemotherapy for nonmyeloid cancers in patients one month and older": [
+    "Injectable | filgrastim"
   ]
 }

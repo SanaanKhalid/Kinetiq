@@ -1,6 +1,12 @@
 import prescriptionOrder from "./prescriptionOrder.json" with { type: "json" };
 import type { AtlasPart } from "./scene/anatomy.ts";
-import drugs, { type Drug, type Entry, pairs, label, inject } from "./science.ts";
+import drugs, {
+  type Drug,
+  type Entry,
+  pairs,
+  label,
+  inject,
+} from "./science.ts";
 
 export type Product = [
   code: string,
@@ -303,6 +309,17 @@ const gly =
   "Insulin or an insulin secretagogue may increase the risk of low blood sugar with this injectable medicine.";
 const nap = label("545fe39a-4777-b149-e063-6394a90a53cf");
 const lis = label("d32923fe-a323-43c6-af46-bcba7274b0bf");
+const celebrex = label("2d6675e4-5859-4be2-8037-a20ce9f707aa");
+const lithiumCarbonate = label("0daf09f8-d884-439d-aa5e-00d445edc38f");
+const ace = list(
+  "benazepril|ramipril|lisinopril|moexipril|quinapril|trandolapril|fosinopril|perindopril|captopril|enalapril",
+);
+const arbs = list(
+  "losartan|valsartan|irbesartan|telmisartan|olmesartan|candesartan|azilsartan",
+);
+const diuretics = list(
+  "furosemide|bumetanide|torsemide|hydrochlorothiazide|chlorothiazide",
+);
 const fdaSerotonergic = [
   ...ssri,
   ...snri.filter((x) => x !== "levomilnacipran"),
@@ -315,6 +332,88 @@ const paxlovid = list(
 );
 const rules: Group[] = [
   [
+    ["lithium carbonate"],
+    nsaids,
+    lithiumCarbonate,
+    "The lithium carbonate label warns that NSAIDs can reduce kidney blood flow and lithium clearance, raising blood lithium levels.",
+    "Kidneys",
+    true,
+  ],
+  [
+    ["lithium carbonate"],
+    diuretics,
+    lithiumCarbonate,
+    "Sodium loss from a diuretic may slow kidney clearance of lithium and raise blood lithium levels.",
+    "Kidneys",
+    true,
+  ],
+  [
+    ["lithium carbonate"],
+    [...ace, ...arbs],
+    lithiumCarbonate,
+    "The lithium carbonate label warns that blocking the renin–angiotensin system can raise steady-state lithium levels in the blood.",
+    "Arteries",
+    true,
+  ],
+  [
+    ["lithium carbonate"],
+    ["metronidazole"],
+    lithiumCarbonate,
+    "Metronidazole may increase lithium levels by reducing clearance through the kidneys.",
+    "Kidneys",
+    true,
+  ],
+  [
+    nsaids,
+    diuretics,
+    celebrex,
+    "The celecoxib label describes a class interaction. NSAIDs can reduce the sodium loss caused by loop or thiazide diuretics in some people, possibly by reducing kidney prostaglandin synthesis.",
+    "Kidneys",
+    true,
+  ],
+  [
+    nsaids.filter((name) => name !== "naproxen"),
+    ace.filter((name) => name !== "lisinopril"),
+    celebrex,
+    "The celecoxib label describes a class interaction. NSAIDs may weaken the blood pressure effect of ACE inhibitors and worsen kidney function in older adults, people with low fluid volume or those with kidney impairment.",
+    "Kidneys",
+    true,
+  ],
+  [
+    nsaids,
+    list(
+      "propranolol|metoprolol|atenolol|bisoprolol|carvedilol|nebivolol|nadolol|acebutolol|pindolol",
+    ),
+    celebrex,
+    "The celecoxib label describes a class interaction. NSAIDs may weaken the blood pressure lowering effect of beta blockers.",
+    "Arteries",
+    true,
+  ],
+  [
+    nsaids,
+    ["methotrexate"],
+    celebrex,
+    "The celecoxib label warns that NSAIDs may increase the risk of methotrexate toxicity, including reduced white blood cells or platelets and impaired kidney function. The simulation does not estimate risk by dose.",
+    "Kidneys",
+    true,
+  ],
+  [
+    ["celecoxib"],
+    ["cyclosporine"],
+    celebrex,
+    "Celecoxib may increase the risk of kidney injury from cyclosporine.",
+    "Kidneys",
+    true,
+  ],
+  [
+    ["celecoxib"],
+    nsaids.filter((name) => name !== "celecoxib"),
+    celebrex,
+    "Taking celecoxib with another NSAID increases the risk of gastrointestinal toxicity, with little or no added benefit.",
+    "Stomach",
+    true,
+  ],
+  [
     ["rivaroxaban"],
     nsaids,
     label("e8e4275c-6cbe-4976-8cae-f62baf954d27"),
@@ -323,9 +422,7 @@ const rules: Group[] = [
     true,
   ],
   [
-    list(
-      "losartan|valsartan|irbesartan|telmisartan|olmesartan|candesartan|azilsartan",
-    ),
+    arbs,
     nsaids.filter((name) => name !== "naproxen"),
     label("5ddba454-f3e6-43c2-a7a6-58365d297213"),
     "The valsartan label describes a class interaction: NSAIDs can weaken the blood pressure effect of angiotensin receptor blockers and impair kidney function, especially in older adults, people with low fluid volume or those with reduced kidney function.",
@@ -391,6 +488,7 @@ const rules: Group[] = [
     label("408c977c-2cf7-4175-877d-d221ed49248a"),
     "Warfarin and oral ibuprofen together increase gastrointestinal bleeding risk.",
     "Stomach",
+    true,
   ],
   [
     ["sertraline"],
@@ -413,12 +511,11 @@ const rules: Group[] = [
   ],
   [
     ["naproxen"],
-    list(
-      "losartan|benazepril|ramipril|lisinopril|moexipril|quinapril|trandolapril|fosinopril|perindopril|captopril|enalapril|irbesartan|valsartan|telmisartan|olmesartan|candesartan|azilsartan",
-    ),
+    [...ace, ...arbs],
     nap,
     "Naproxen can reduce the blood pressure effect of ACE inhibitors or ARBs. Kidney risk can rise in susceptible people.",
     "Kidneys",
+    true,
   ],
   [
     ["tramadol"],
@@ -444,6 +541,7 @@ const rules: Group[] = [
     lis,
     "NSAIDs can weaken the blood pressure effect of lisinopril and affect kidney function in susceptible people.",
     "Kidneys",
+    true,
   ],
   [
     ["metformin"],
@@ -506,7 +604,9 @@ export type Assessment = {
 const route = (d: Drug) =>
   d.selection?.route ?? (inject(d) ? "Injectable" : "Oral Pill");
 export const swallowed = (d: Drug) =>
-  /^(Chewable|Effervescent|Oral (Pill|Liquid|Disintegrating|Powder|Granules|(Solution|Suspension) (Powder|Granules|Tablet)))$/.test(route(d));
+  /^(Chewable|Effervescent|Oral (Pill|Liquid|Disintegrating|Powder|Granules|(Solution|Suspension) (Powder|Granules|Tablet)))$/.test(
+    route(d),
+  );
 
 export function assess(items: Entry[], atlas: Atlas | null): Assessment[] {
   return pairs(items).map(({ first, second, note, source }) => {
@@ -555,9 +655,7 @@ export function assess(items: Entry[], atlas: Atlas | null): Assessment[] {
                     pairKey(name[x].toLowerCase(), name[y].toLowerCase()),
                   ) ?? []
                 ).filter(
-                  (ref) =>
-                    !ref.oralOnly ||
-                    [first, second].every(swallowed),
+                  (ref) => !ref.oralOnly || [first, second].every(swallowed),
                 );
           if (rows.length || citations.length)
             matches.push({ left: name[x], right: name[y], rows, citations });
@@ -622,8 +720,8 @@ export type PairRisk = {
 };
 export function pairRisks(p: Assessment) {
   const risks: PairRisk[] = [];
-  const systemic = [p.first, p.second].every((d) =>
-    swallowed(d) || /^(Sublingual.*|Injectable)$/.test(route(d)),
+  const systemic = [p.first, p.second].every(
+    (d) => swallowed(d) || /^(Sublingual.*|Injectable)$/.test(route(d)),
   );
   if (!systemic) return risks;
   if (p.shared.some((n) => n.toLowerCase() === "acetaminophen"))
@@ -644,10 +742,7 @@ export function pairRisks(p: Assessment) {
       continue;
     for (const c of m.citations) {
       if (!c.organ || risks.some((r) => r.note === c.note)) continue;
-      if (
-        c.organ === "Stomach" &&
-        ![p.first, p.second].every(swallowed)
-      )
+      if (c.organ === "Stomach" && ![p.first, p.second].every(swallowed))
         continue;
       risks.push({
         ...c,

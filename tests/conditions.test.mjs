@@ -9,12 +9,15 @@ import {
   reviewCondition,
   reviewDrug,
   productReferences,
+  interactionReferences,
+  labelUse,
 } from "../src/conditions.ts";
 import { atlasParts } from "../src/scene/anatomy.ts";
 
 const data = read("condition-labels");
 const labels = read("labels");
-const { terms } = read("library");
+const library = read("library");
+const { terms } = library;
 const preset = Object.fromEntries(conditions.map((c) => [c.id, c]));
 const guided = (name) => drugs.find((d) => d.name === name);
 function product(name) {
@@ -26,7 +29,7 @@ const check = (name, key) => reviewCondition(guided(name), preset[key], data);
 
 test("Profiles start empty. Search includes every atlas part, common abbreviations and aliases", () => {
   assert.deepEqual(defaultProfile.conditions, []);
-  assert.equal(Object.keys(preset).length, 91);
+  assert.equal(Object.keys(preset).length, 95);
   assert.deepEqual(
     new Set(conditions.map((c) => c.organ).filter(Boolean)),
     new Set(atlasParts),
@@ -188,7 +191,7 @@ test("Every indexed mention uses a catalog term, a named section and the mapped 
   }
   assert.equal(searchable, 15971);
   assert.equal(matched, 14141);
-  assert.equal(data.sources.length, 12526);
+  assert.equal(data.sources.length, 15358);
 });
 
 test("Every product has either traceable label links or an explicit gap", () => {
@@ -221,6 +224,67 @@ test("Supplemental warnings require a mapped product revision and preserve quali
   assert.notEqual(reviewCondition(oxy, preset.asthma, null).kind, "warning");
 });
 
+test("Excerpts, interaction text and precautions use mapped revisions and distinct evidence types", () => {
+  const mapped = (code, index) => {
+    const [set, version] = data.sources[index];
+    assert.ok(
+      labels[code].some(([s, v]) => s === set && v === version),
+      code,
+    );
+  };
+  for (const [code, [index]] of Object.entries(data.uses)) {
+    mapped(code, index);
+    const excerpt = labelUse(code, data);
+    assert.ok(excerpt.source.endsWith(data.sources[index][0]));
+    assert.match(excerpt.text, /\.$/);
+  }
+  for (const [code, rows] of Object.entries(data.interactionMentions)) {
+    const seen = new Set();
+    for (const [index, ids] of rows) {
+      mapped(code, index);
+      for (const id of ids) {
+        assert.ok(library.ingredients[id]);
+        assert.ok(!seen.has(id));
+        seen.add(id);
+      }
+    }
+  }
+  for (const [code, rules] of Object.entries(data.precautions)) {
+    for (const [key, [, index, section]] of Object.entries(rules)) {
+      assert.ok(preset[key]);
+      assert.ok(data.sections.includes(section));
+      mapped(code, index);
+    }
+  }
+  const amoxicillin = product("Amoxicillin (Chewable)");
+  const other = product("Allopurinol (Oral Pill)");
+  assert.equal(
+    interactionReferences(amoxicillin, other, data, library)[0].name,
+    "allopurinol",
+  );
+  assert.deepEqual(
+    interactionReferences(amoxicillin, amoxicillin, data, library),
+    [],
+  );
+  assert.equal(
+    reviewCondition(amoxicillin, preset.kidney, data).mechanism,
+    "excretion",
+  );
+  assert.equal(
+    reviewCondition(amoxicillin, preset.dialysis, data).mechanism,
+    "excretion",
+  );
+  assert.notEqual(
+    reviewCondition(amoxicillin, preset.kidney, null).kind,
+    "warning",
+  );
+  const inhaler = product("Budesonide/Formoterol (Inhalant)");
+  assert.equal(
+    reviewCondition(inhaler, preset.liver, data).mechanism,
+    "hepaticClearance",
+  );
+});
+
 test("Each product and guided journey returns one explicit result per condition", () => {
   let withWarning = 0;
   const review = (drug) => {
@@ -244,6 +308,6 @@ test("Each product and guided journey returns one explicit result per condition"
     for (const product of t[3]) {
       if (review(directoryDrug(t, product))) withWarning++;
     }
-  assert.equal(withWarning, 914);
+  assert.equal(withWarning, 2295);
   assert.equal(drugs.filter(review).length, 16);
 });

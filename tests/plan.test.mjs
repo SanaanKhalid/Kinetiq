@@ -44,6 +44,9 @@ test("A single diagnosis compares only supported long-term roles and action site
   ];
   const groups = diagnosisGroups(list);
   assert.deepEqual([...groups.keys()], ["type2", "fever"]);
+  assert.deepEqual(groups.get("type2").background, [
+    { entry: list[2], index: 2 },
+  ]);
   for (const advanced of [false, true]) {
     const story = diagnosisStory(
       groups.get("type2"),
@@ -62,6 +65,32 @@ test("A single diagnosis compares only supported long-term roles and action site
       assert.match(member.link.source, /^https:/);
     }
     assert.equal(/PI3K/.test(story.stages[2].caption), advanced);
+  }
+});
+
+test("A background-only diagnosis view offers separate journeys without inventing a treatment site", () => {
+  const list = [temporaryEntry(drug("Insulin")), linked("Ibuprofen", "type2")];
+  const group = diagnosisGroups(list).get("type2");
+  for (const advanced of [false, true]) {
+    const story = diagnosisStory(group, library, advanced, "Male");
+    assert.deepEqual(story.background, [{ entry: list[1], index: 1 }]);
+    assert.equal(story.members.length, 0);
+    assert.equal(story.stages.length, 1);
+    assert.match(story.stages[0].caption, /No verified use/);
+    assert.deepEqual(story.cueAt(0, 0.5), { targets: [] });
+    assert.match(story.conditionSource, /^https:/);
+  }
+});
+
+test("Every regular product can be grouped; trials never create a diagnosis group", () => {
+  const { all } = diagnosisDirectory(library, true);
+  for (const medication of all) {
+    const regular = { ...entry(medication), diagnosis: "type2" };
+    const trial = { ...temporaryEntry(medication), diagnosis: "type2" };
+    const group = diagnosisGroups([regular, trial]).get("type2");
+    assert.equal(group.members.length + group.background.length, 1);
+    assert.equal((group.members[0] ?? group.background[0]).entry, regular);
+    assert.equal(trial.repeat, 0);
   }
 });
 
@@ -162,6 +191,8 @@ test("Apixaban, temporary ibuprofen and kidney disease yield two independently s
   for (const [a, b] of [
     [drug("Apixaban"), drug("Ibuprofen")],
     [product("ELIQUIS (Oral Pill)"), product("ADVIL (Oral Pill)")],
+    [drug("Apixaban"), product("Ibuprofen (Chewable)")],
+    [drug("Apixaban"), product("Ibuprofen (Oral Liquid)")],
   ]) {
     const plan = [entry(a), temporaryEntry(b)];
     for (const list of [plan, [...plan].reverse()]) {

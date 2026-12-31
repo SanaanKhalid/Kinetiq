@@ -939,6 +939,8 @@ export function Body(props: Props) {
                     {Array.from(groups, ([id, group]) => (
                       <option key={id} value={"group:" + id}>
                         {group.name} · {group.members.length} linked
+                        {!!group.background.length &&
+                          ` · ${group.background.length} background`}
                       </option>
                     ))}
                   </optgroup>
@@ -1015,6 +1017,7 @@ export function Body(props: Props) {
           {story ? (
             <DiagnosisStory
               story={story}
+              viewMedication={switchTrack}
               step={shot.index}
               jump={(i) => seek(startOf(stages, i))}
               review={warnings.length ? () => reviewWarnings("all") : undefined}

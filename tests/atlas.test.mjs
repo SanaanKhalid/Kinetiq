@@ -139,7 +139,7 @@ test("Every indexed pair resolves symmetrically to a traceable record, with sour
   const entries = library.terms.filter((t) =>
     t[1].some((id) => ingredients.has(id)),
   );
-  assert.equal(covered.size, 21341);
+  assert.equal(covered.size, 21420);
   assert.ok(us.get(pairKey("sertraline", "apixaban")).length >= 2);
   const counts = json("data/coverage").combined;
   assert.deepEqual(counts, {
@@ -181,7 +181,10 @@ test("Oral NSAID citations preserve the class and duration limits and exclude to
     for (const name of ["Ibuprofen (Chewable)", "Ibuprofen (Oral Liquid)"]) {
       const oral = form(name);
       for (const match of [compare(oral, drug), compare(drug, oral)]) {
-        assert.ok(pairRisks(match).some((r) => r.oralOnly), name);
+        assert.ok(
+          pairRisks(match).some((r) => r.oralOnly),
+          name,
+        );
       }
     }
     const pair = compare(form("Diclofenac (Topical)"), drug);
@@ -190,6 +193,30 @@ test("Oral NSAID citations preserve the class and duration limits and exclude to
   }
 });
 
+test("Oral class warnings distinguish lithium carbonate, NSAIDs and diuretics from other formulations", () => {
+  const nsaid = form("Ibuprofen (Chewable)");
+  for (const [name, expected] of [
+    ["Lithium carbonate (Oral Pill)", /lithium clearance/],
+    ["Furosemide (Oral Liquid)", /sodium loss/],
+    ["Methotrexate (Oral Pill)", /methotrexate toxicity/],
+    ["Captopril (Oral Pill)", /ACE inhibitors/],
+    ["Propranolol (Oral Pill)", /beta blockers/],
+    ["Celecoxib (Oral Pill)", /gastrointestinal toxicity/],
+  ]) {
+    const drug = form(name);
+    for (const pair of [compare(drug, nsaid), compare(nsaid, drug)]) {
+      assert.ok(
+        pairRisks(pair).some((risk) => expected.test(risk.note)),
+        name,
+      );
+    }
+    assert.deepEqual(
+      pairRisks(compare(form("Diclofenac (Topical)"), drug)),
+      [],
+    );
+  }
+  assert.deepEqual(pairRisks(compare(nsaid, form("Lithium (Oral Pill)"))), []);
+});
 test("Brand, RxCUI and ingredient search work and do not conflate forms", () => {
   assert.ok(
     searchTerms(library, "acetaminophen").some((t) => t[0].includes("TYLENOL")),

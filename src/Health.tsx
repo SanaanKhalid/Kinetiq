@@ -96,9 +96,12 @@ export function HealthProvider({
     [profile.conditions, list],
   );
   const [request, load] = useState(0);
+  const needsLabels =
+    selected.length > 0 ||
+    (list.length > 1 && list.some(({ drug }) => drug.selection?.product[4]));
   useEffect(() => {
-    if (selected.length && !request) load(1);
-  }, [selected.length, request]);
+    if (needsLabels && !request) load(1);
+  }, [needsLabels, request]);
   useEffect(() => {
     if (!request) return;
     const controller = new AbortController();

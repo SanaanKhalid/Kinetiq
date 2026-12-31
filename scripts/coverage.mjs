@@ -2,6 +2,7 @@ import fs from "node:fs";
 import { haloperidolForm, indication } from "../src/indications.ts";
 import {
   conditions,
+  labelUse,
   productReferences,
   reviewDrug,
 } from "../src/conditions.ts";
@@ -33,6 +34,8 @@ const clinical = {
   warningProducts: 0,
   useSections: 0,
   interactionSections: 0,
+  labelExcerpts: 0,
+  interactionTextMatches: 0,
   ingredientPairRulesWithSite: [...us.values()].filter((refs) =>
     refs.some((r) => r.organ),
   ).length,
@@ -75,6 +78,9 @@ const review = [
     "Warning sources",
     "Indexed label sections and sources",
     "Ingredients without indexed pair evidence",
+    "Indications excerpt source (not a verified pairing)",
+    "Drug Interactions name matches (not warnings)",
+    "Warning details (not individual predictions)",
   ],
 ];
 const journeys = {
@@ -121,6 +127,10 @@ for (const term of terms)
     if (linked.length) clinical.diagnosisProducts++;
     if (warnings.length) clinical.warningProducts++;
     const links = labels.links[product[0]];
+    const excerpt = labelUse(product[0], labels);
+    const namesInLabel = labels.interactionMentions?.[product[0]];
+    if (excerpt) clinical.labelExcerpts++;
+    if (namesInLabel?.length) clinical.interactionTextMatches++;
     if (links?.indications_and_usage != null) clinical.useSections++;
     if (links?.drug_interactions != null) clinical.interactionSections++;
     const stages = journey(drug, library);
@@ -204,6 +214,11 @@ for (const term of terms)
           .filter((id) => !covered.has(id))
           .map((id) => ingredients[id])
           .join(" + "),
+        excerpt ? `v${excerpt.version}: ${excerpt.source}` : "",
+        namesInLabel
+          ?.flatMap(([, ids]) => ids.map((id) => ingredients[id]))
+          .join(" | ") ?? "",
+        warnings.map((w) => `${w.condition.name}: ${w.message}`).join(" | "),
       ]);
     }
     journeys.products++;
