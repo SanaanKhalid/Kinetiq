@@ -375,7 +375,7 @@ export function Body(props: Props) {
   }
   function start(index = 0) {
     if (status || invalid) return;
-    if (props.setup && warnings.length) setCamera("whole");
+    if (props.setup && warningOrgans.length) setCamera("whole");
     returnFocus.current = document.activeElement as HTMLElement;
     props.pause();
     rotate(false);
