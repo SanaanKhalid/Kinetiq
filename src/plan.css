@@ -120,27 +120,15 @@
 .routePills + .planSelect {
   margin-top: 10px;
 }
-.planSelect select {
-  appearance: none;
+.planSelect .pickerTrigger {
   width: 100%;
   background: transparent;
   border: 0;
   min-height: 45px;
   font-size: 14px;
-  padding: 0 38px 0 14px;
+  padding: 0 14px;
   text-overflow: ellipsis;
   cursor: pointer;
-}
-.planSelect svg {
-  position: absolute;
-  right: 14px;
-  pointer-events: none;
-  color: var(--muted);
-}
-.planSelect option,
-.trackPicker option {
-  background: var(--raised);
-  color: var(--white);
 }
 .unitChoice {
   margin-top: 16px;
@@ -284,9 +272,6 @@
 .cineBar .trackPicker {
   width: auto;
   max-width: min(42vw, 330px);
-  appearance: auto;
-  cursor: pointer;
-  color-scheme: dark;
 }
 .cineBar {
   gap: 12px;
@@ -341,7 +326,7 @@
     height: 48px;
   }
   .roster button,
-  .planSelect select,
+  .planSelect .pickerTrigger,
   .routePills button {
     min-height: 40px;
   }
@@ -401,7 +386,7 @@
   .exampleTabs button {
     font-size: 14px;
   }
-  .planSelect select {
+  .planSelect .pickerTrigger {
     font-size: 14px;
   }
   .unitChoice label {

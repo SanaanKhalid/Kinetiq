@@ -1,3 +1,4 @@
+import { Picker } from "./Picker";
 import {
   FormSelector,
   HalfLife,
@@ -248,18 +249,16 @@ export function JourneyPlan({
         </div>
       ) : (
         <div className="planSelect">
-          <select
-            aria-label="Route"
+          <Picker
+            label="Route"
             value={route}
-            onChange={(e) => chooseRoute(e.target.value)}
-          >
-            {options.map((r) => (
-              <option key={r} value={r} disabled={routes.get(r)!.every(used)}>
-                {routeName(r)}
-              </option>
-            ))}
-          </select>
-          <ChevronDown size={16} />
+            onChange={chooseRoute}
+            options={options.map((r) => ({
+              value: r,
+              label: routeName(r),
+              disabled: routes.get(r)!.every(used),
+            }))}
+          />
         </div>
       )}
       {!library && (

@@ -236,11 +236,10 @@ dialog header h2,
 .planner .roster button,
 .planner .routePills button,
 .byDiagnosis .pathTabs button,
-.diagnosisField select,
+.diagnosisField .pickerTrigger,
 .scenarioUnits input,
-.pairChoices select,
-.byDiagnosis input,
-.byDiagnosis select {
+.pairChoices .pickerTrigger,
+.byDiagnosis input {
   border: 0;
   border-bottom: 1px solid var(--line);
   background: none;
@@ -249,21 +248,21 @@ dialog header h2,
 .setupPane
   :is(.setupSearch, .numeric, .race, .segments, .formPicker > button, .oneForm),
 .byDiagnosis input,
-.diagnosisField select {
+.diagnosisField .pickerTrigger {
   padding-inline: 0;
 }
 .setupPane .setupSearch,
 .setupPane .numeric,
 .setupPane .race,
 .planner .unitChoice input,
-.diagnosisField select,
+.diagnosisField .pickerTrigger,
 .byDiagnosis input {
   border-color: var(--strong-line);
 }
 .setupPane :is(.setupSearch, .numeric, .formPicker):focus-within,
 .app .setupPane .race:focus,
 .byDiagnosis input:focus,
-.diagnosisField select:focus {
+.diagnosisField .pickerTrigger:focus {
   border-color: var(--red);
   box-shadow: none;
 }
@@ -498,12 +497,12 @@ dialog header h2,
   transform: translateX(4px);
 }
 
-.healthSheet :is(.healthSearch, select, textarea) {
+.healthSheet :is(.healthSearch, .pickerTrigger, textarea) {
   border: 0;
   border-bottom: 1px solid var(--strong-line);
   box-shadow: none;
 }
-.healthSheet :is(.healthSearch, select, textarea):focus-within {
+.healthSheet :is(.healthSearch, .pickerTrigger, textarea):focus-within {
   border-color: var(--red);
 }
 .healthSheet header h2 {
@@ -513,7 +512,7 @@ dialog header h2,
 .healthSheet .conditionList button:hover {
   background: var(--hover);
 }
-/* Flat black menus, including the browser's customizable select picker. */
+/* Flat black menus */
 :is(.app, .healthSheet)
   :is(
     dialog,
@@ -522,60 +521,10 @@ dialog header h2,
     .formPicker,
     .oneForm,
     .medCard,
-    select,
-    option,
-    optgroup
+    .pickerTrigger
   ) {
   background-color: var(--black);
   color: var(--white);
-}
-:is(.app, .healthSheet) select option:checked {
-  color: var(--pulse);
-}
-@supports (appearance: base-select) {
-  :is(.app, .healthSheet) select,
-  :is(.app, .healthSheet) select::picker(select) {
-    appearance: base-select;
-  }
-  :is(.app, .healthSheet) select {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    white-space: nowrap;
-    overflow: hidden;
-  }
-  :is(.app, .healthSheet) select::picker-icon {
-    margin-left: auto;
-    color: var(--muted);
-    font-size: 11px;
-  }
-  :is(.app, .healthSheet) select::picker(select) {
-    background: var(--black);
-    color: var(--white);
-    border: 1px solid var(--line);
-    max-height: min(50dvh, 420px);
-    max-width: calc(100vw - 24px);
-    padding: 6px 12px;
-    box-shadow: 0 12px 36px #000c;
-    scrollbar-width: thin;
-  }
-  :is(.app, .healthSheet) select option {
-    font-size: 14px;
-    padding: 11px 5px;
-    border-bottom: 1px solid var(--line);
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-  :is(.app, .healthSheet) select option:is(:hover, :focus) {
-    background: var(--wash);
-  }
-  :is(.app, .healthSheet) select option:disabled {
-    color: var(--muted);
-  }
-  :is(.app, .healthSheet) :is(.select, .planSelect) select::picker-icon {
-    display: none;
-  }
 }
 .settingsMenu {
   position: relative;
@@ -674,7 +623,7 @@ dialog header h2,
 .app.advanced .leftPanel :is(.conditionButton, .add),
 .app.advanced
   :is(aside, dialog, footer)
-  :is(.search, .race, select, .formPicker, .oneForm) {
+  :is(.search, .race, .pickerTrigger, .formPicker, .oneForm) {
   border: none;
   border-bottom: 1px solid var(--strong-line);
   box-shadow: none;
@@ -686,7 +635,7 @@ dialog header h2,
 }
 .app.advanced
   :is(aside, dialog)
-  :is(.search, .race, select, .formPicker):focus-within {
+  :is(.search, .race, .pickerTrigger, .formPicker):focus-within {
   border-color: var(--red);
 }
 .app .modal header h2 {
@@ -733,12 +682,14 @@ dialog header h2,
 .app .transport .cinePlay:hover {
   background: #ffbd4918;
 }
-.stage .transport select {
+.stage .transport .pickerTrigger {
   background: none;
   border: 0;
   border-bottom: 1px solid var(--line);
 }
-.stage .trackPicker {
+.stage .cineBar .trackPicker {
+  flex-shrink: 1;
+  padding-inline: 4px;
   border: 0;
   border-bottom: 1px solid var(--line);
   background: none;
@@ -747,7 +698,7 @@ dialog header h2,
   .touring :is(.cineBar, .journeyMap, .journeyDock, .transport, .journeyTools) {
     transition: opacity 0.2s;
   }
-  .touring.idle:not(:has(.settingsPanel))
+  .touring.idle:not(:has(.settingsPanel, .pickerTrigger[aria-expanded="true"]))
     :is(.cineBar, .journeyMap, .journeyDock, .transport, .journeyTools) {
     opacity: 0.12;
     transition-duration: 0.65s;
@@ -805,7 +756,7 @@ dialog header h2,
   .app .setupPane .numeric {
     padding-inline: 0;
   }
-  .setupDetails select,
+  .setupDetails .pickerTrigger,
   .byDiagnosis input {
     font-size: 16px;
   }
