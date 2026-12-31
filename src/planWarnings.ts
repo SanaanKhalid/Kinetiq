@@ -5,7 +5,7 @@ import type { Entry } from "./science.ts";
 
 export type PlanWarning = {
   title: string;
-  organ: AtlasPart;
+  organ?: AtlasPart;
   note: string;
   source: string;
   mechanism?: "bleeding" | "filtration";
@@ -30,8 +30,7 @@ export function planWarnings(
   }
   reports.forEach((findings, i) => {
     for (const finding of findings) {
-      if (finding.kind !== "warning" || !finding.riskOrgan || !finding.source)
-        continue;
+      if (finding.kind !== "warning" || !finding.source) continue;
       warnings.push({
         title: list[i].drug.name + " + " + finding.condition.name,
         organ: finding.riskOrgan,

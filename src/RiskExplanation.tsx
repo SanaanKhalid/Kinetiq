@@ -6,6 +6,7 @@ import { label } from "./science";
 import type { PlanWarning } from "./planWarnings";
 
 function Mechanism({ warning }: { warning: PlanWarning }) {
+  if (!warning.organ) return null;
   const bleeding = warning.mechanism === "bleeding";
   if (!warning.mechanism)
     return (
@@ -151,7 +152,9 @@ export function RiskExplanation({
         {warnings.map((warning, i) => (
           <section key={i}>
             <small>
-              {warning.mechanism === "bleeding" ? "Circulation" : warning.organ}
+              {warning.mechanism === "bleeding"
+                ? "Circulation"
+                : (warning.organ ?? "No specific site mapped")}
             </small>
             <h3>{warning.title}</h3>
             <Mechanism warning={warning} />

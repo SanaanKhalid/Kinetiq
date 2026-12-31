@@ -128,6 +128,16 @@ test("Apixaban, temporary ibuprofen and kidney disease yield two independently s
   }
 });
 
+test("A contraindication without an organ stays in the plan alongside a mapped warning", () => {
+  const result = warnings([entry(drug("Semaglutide"))], [
+    condition("kidney"),
+    condition("mtc"),
+  ]);
+  assert.deepEqual(result.map((w) => w.organ), ["Kidneys", undefined]);
+  assert.match(result[1].note, /contraindication/);
+  assert.match(result[1].source, /^https:/);
+});
+
 test("Plan-wide review checks linked diagnoses, not custom notes or mere label references", () => {
   const trial = temporaryEntry(drug("Ibuprofen"));
   assert.equal(

@@ -226,7 +226,7 @@ export function Body(props: Props) {
   const pairs = risks[index];
   const checks = reports[index];
   const warningOrgans = useMemo(
-    () => Array.from(new Set(warnings.map((w) => w.organ))),
+    () => [...new Set(warnings.flatMap((w) => (w.organ ? [w.organ] : [])))],
     [warnings],
   );
   const stageCue = useMemo(
