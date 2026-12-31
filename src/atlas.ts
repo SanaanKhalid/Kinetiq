@@ -604,9 +604,7 @@ export type Assessment = {
 const route = (d: Drug) =>
   d.selection?.route ?? (inject(d) ? "Injectable" : "Oral Pill");
 export const swallowed = (d: Drug) =>
-  /^(Chewable|Effervescent|Oral (Pill|Liquid|Disintegrating|Powder|Granules|(Solution|Suspension) (Powder|Granules|Tablet)))$/.test(
-    route(d),
-  );
+  d.selection ? routeView(d.selection) === "Digestive tract" : !inject(d);
 
 function matchesRoute(scope: Citation["routes"], drug: Drug) {
   if (!scope || swallowed(drug)) return true;

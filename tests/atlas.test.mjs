@@ -13,6 +13,7 @@ import {
   routeView,
   routeText,
   searchTerms,
+  swallowed,
   tabletModel,
   us,
 } from "../src/atlas.ts";
@@ -55,6 +56,11 @@ test("All directory rows resolve to selectable, uniquely keyed products with a r
     for (const product of term[3]) {
       const drug = directoryDrug(term, product);
       assert.ok(routeText[routeView(drug.selection)]);
+      assert.equal(
+        swallowed(drug),
+        routeView(drug.selection) === "Digestive tract",
+        product[1],
+      );
       assert.equal(drug.half, 0);
       const code = drugKey(drug);
       assert.ok(!keys.has(code));
@@ -196,6 +202,9 @@ test("Oral NSAID citations preserve the class and duration limits and exclude to
 test("Systemic NSAID class warnings include injections without admitting local forms or oral-only evidence", () => {
   for (const [a, b] of [
     ["CALDOLOR (Injectable)", "Lisinopril (Oral Pill)"],
+    ["CALDOLOR (Injectable)", "ENTRESTO (Oral Pellet)"],
+    ["CALDOLOR (Injectable)", "Sacubitril/Valsartan (Oral Pellet)"],
+    ["CALDOLOR (Injectable)", "ENTRESTO (Oral Pill)"],
     ["Ibuprofen (Injectable)", "Lisinopril (Oral Pill)"],
     ["OTREXUP (Injectable)", "Ibuprofen (Oral Pill)"],
     ["Methotrexate (Injectable)", "Ibuprofen (Injectable)"],
