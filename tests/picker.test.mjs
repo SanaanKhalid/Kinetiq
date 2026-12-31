@@ -62,13 +62,13 @@ test("Themed picker keeps focus, skips disabled options and stays in the current
   );
   const button = document.querySelector('[role="combobox"]');
   button.getBoundingClientRect = () => new window.DOMRect(8, 45, 240, 40);
-  const key = async (key) => {
+  const key = async (key, target = button) => {
     const event = new KeyboardEvent("keydown", {
       key,
       bubbles: true,
       cancelable: true,
     });
-    await act(async () => button.dispatchEvent(event));
+    await act(async () => target.dispatchEvent(event));
     return event.defaultPrevented;
   };
   const active = () =>
@@ -133,6 +133,17 @@ test("Themed picker keeps focus, skips disabled options and stays in the current
     document.querySelector('[role="listbox"]').textContent,
     /Background only, no verified use/,
   );
+  await key("Home", diagnosis);
+  for (const letter of "type 1") await key(letter, diagnosis);
+  assert.equal(diagnosis.getAttribute("aria-expanded"), "true");
+  assert.match(
+    document.querySelector("[data-active]").textContent,
+    /Type 1 diabetes/,
+  );
+  assert.deepEqual(changes, ["2", "group:arthritis"]);
+  await key("Enter", diagnosis);
+  assert.equal(changes.at(-1), "type1");
+  await act(async () => diagnosis.click());
   await act(async () =>
     document.body.dispatchEvent(
       new window.Event("pointerdown", { bubbles: true }),
@@ -141,7 +152,7 @@ test("Themed picker keeps focus, skips disabled options and stays in the current
   assert.equal(diagnosis.getAttribute("aria-expanded"), "false");
   await act(async () => diagnosis.click());
   await act(async () => document.querySelector('[role="option"]').click());
-  assert.deepEqual(changes, ["2", "group:arthritis", undefined]);
+  assert.deepEqual(changes, ["2", "group:arthritis", "type1", undefined]);
   await act(async () => root.unmount());
   window.close();
 });

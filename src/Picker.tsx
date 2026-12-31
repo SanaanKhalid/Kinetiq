@@ -134,18 +134,20 @@ export function Picker({
     if (key === "Tab") return close();
     if (event.ctrlKey || event.metaKey) return;
     const at = enabled.indexOf(active);
+    const now = performance.now();
+    const prefix = now - typed.current.time < 700 ? typed.current.text : "";
     if (key === "Escape" && open) close();
-    else if (key === "Enter" || key === " ") {
+    else if (key === "Enter" || (key === " " && !prefix)) {
       if (open) choose(active);
       else move(active);
-    } else if (key === "Home" || key === "End")
+    } else if (key === "Home" || key === "End") {
+      typed.current.text = "";
       move(enabled[key === "Home" ? 0 : enabled.length - 1]);
-    else if (key === "ArrowDown" || key === "ArrowUp") {
+    } else if (key === "ArrowDown" || key === "ArrowUp") {
+      typed.current.text = "";
       const next = at + (key === "ArrowDown" ? 1 : -1);
       move(open ? (enabled[next] ?? active) : active);
     } else if (key.length === 1 && !event.altKey) {
-      const now = performance.now();
-      const prefix = now - typed.current.time < 700 ? typed.current.text : "";
       const letter = key.toLowerCase();
       const text = prefix === letter ? letter : prefix + letter;
       typed.current = { text, time: now };
