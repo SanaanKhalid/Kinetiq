@@ -178,6 +178,12 @@ test("Oral NSAID citations preserve the class and duration limits and exclude to
     ),
   );
   for (const drug of [valsartan, rivaroxaban]) {
+    for (const name of ["Ibuprofen (Chewable)", "Ibuprofen (Oral Liquid)"]) {
+      const oral = form(name);
+      for (const match of [compare(oral, drug), compare(drug, oral)]) {
+        assert.ok(pairRisks(match).some((r) => r.oralOnly), name);
+      }
+    }
     const pair = compare(form("Diclofenac (Topical)"), drug);
     assert.ok(!pair.matches.some((m) => m.citations.some((c) => c.oralOnly)));
     assert.deepEqual(pairRisks(pair), []);

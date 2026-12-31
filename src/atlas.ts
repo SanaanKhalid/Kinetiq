@@ -1,6 +1,6 @@
 import prescriptionOrder from "./prescriptionOrder.json" with { type: "json" };
 import type { AtlasPart } from "./scene/anatomy.ts";
-import drugs, { type Drug, type Entry, pairs, label } from "./science.ts";
+import drugs, { type Drug, type Entry, pairs, label, inject } from "./science.ts";
 
 export type Product = [
   code: string,
@@ -503,6 +503,11 @@ export type Assessment = {
   study: boolean;
   unknown: number;
 };
+const route = (d: Drug) =>
+  d.selection?.route ?? (inject(d) ? "Injectable" : "Oral Pill");
+export const swallowed = (d: Drug) =>
+  /^(Chewable|Effervescent|Oral (Pill|Liquid|Disintegrating|Powder|Granules|(Solution|Suspension) (Powder|Granules|Tablet)))$/.test(route(d));
+
 export function assess(items: Entry[], atlas: Atlas | null): Assessment[] {
   return pairs(items).map(({ first, second, note, source }) => {
     const a = guidedMatch(first),
@@ -552,11 +557,7 @@ export function assess(items: Entry[], atlas: Atlas | null): Assessment[] {
                 ).filter(
                   (ref) =>
                     !ref.oralOnly ||
-                    [first, second].every((d) =>
-                      ["Oral Liquid", "Oral Pill"].includes(
-                        d.selection?.route ?? "Oral Pill",
-                      ),
-                    ),
+                    [first, second].every(swallowed),
                 );
           if (rows.length || citations.length)
             matches.push({ left: name[x], right: name[y], rows, citations });
@@ -621,9 +622,8 @@ export type PairRisk = {
 };
 export function pairRisks(p: Assessment) {
   const risks: PairRisk[] = [];
-  const route = (d: Drug) => d.selection?.route ?? "Oral Pill";
   const systemic = [p.first, p.second].every((d) =>
-    /^(Oral Pill|Oral Liquid|Sublingual.*|Injectable)$/.test(route(d)),
+    swallowed(d) || /^(Sublingual.*|Injectable)$/.test(route(d)),
   );
   if (!systemic) return risks;
   if (p.shared.some((n) => n.toLowerCase() === "acetaminophen"))
@@ -646,7 +646,7 @@ export function pairRisks(p: Assessment) {
       if (!c.organ || risks.some((r) => r.note === c.note)) continue;
       if (
         c.organ === "Stomach" &&
-        [p.first, p.second].some((d) => !route(d).startsWith("Oral"))
+        ![p.first, p.second].every(swallowed)
       )
         continue;
       risks.push({
