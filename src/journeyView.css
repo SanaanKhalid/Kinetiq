@@ -77,6 +77,33 @@
 .wholeBody .narration p {
   max-height: none;
 }
+.groupStory section {
+  border-left: 2px solid var(--line);
+  padding: 4px 14px;
+  margin-top: 18px;
+}
+.wholeBody .narration.groupStory section p {
+  max-height: none;
+}
+.groupStory section[aria-current] {
+  border-color: var(--pulse);
+  background: var(--glass);
+}
+.groupStory section button {
+  font-weight: 550;
+  text-align: left;
+}
+.groupStory section small {
+  display: block;
+  color: #ffe3a5;
+  margin-top: 6px;
+}
+.groupStory section a {
+  display: inline-block;
+  font-size: 13px;
+  margin: 8px 12px 0 0;
+  color: var(--soft);
+}
 .wholeBody:not(.cinema) .transport {
   grid-area: controls;
   margin: 6px var(--edge) clamp(10px, 3dvh, 30px);

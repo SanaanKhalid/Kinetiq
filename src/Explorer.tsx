@@ -187,12 +187,14 @@ function Products({
   );
 }
 export function Library({
+  temporary = false,
   state,
   list,
   add,
   initialQuery,
   initialTerm,
 }: {
+  temporary?: boolean;
   state: State;
   list: Entry[];
   add: (d: Drug, diagnosis?: string) => void;
@@ -247,12 +249,14 @@ export function Library({
           }}
         />
       </div>
-      <DiagnosisBrowser
-        library={lib}
-        advanced={advanced}
-        used={(d) => list.some((e) => drugKey(e.drug) === drugKey(d))}
-        select={add}
-      />
+      {!temporary && (
+        <DiagnosisBrowser
+          library={lib}
+          advanced={advanced}
+          used={(d) => list.some((e) => drugKey(e.drug) === drugKey(d))}
+          select={add}
+        />
+      )}
       <div className="choice">
         <button aria-pressed={!dir} onClick={() => switchTab("guided")}>
           Guided ({guided.length})
@@ -777,8 +781,8 @@ export function Interactions({
                   ))}
                   {!hasEvidence(p) && state.atlas && (
                     <p>
-                      Unknown. No interaction evidence for this pair in
-                      Kinetiq. Safety is undetermined.
+                      Unknown. No interaction evidence for this pair in Kinetiq.
+                      Safety is undetermined.
                     </p>
                   )}
                   {hasEvidence(p) && p.unknown > 0 && (

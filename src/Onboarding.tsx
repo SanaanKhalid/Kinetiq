@@ -1,10 +1,9 @@
-import { DiagnosisBrowser } from "./MedicationDetails";
+import { DiagnosisBrowser, DiagnosisField } from "./MedicationDetails";
 import { Specimen } from "./Specimen";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
-  HeartPulse,
   Pill,
   ChevronDown,
   ChevronRight,
@@ -40,14 +39,16 @@ import { JourneyPlan, type Plan } from "./JourneyPlan";
 
 export type SetupStep =
   | "start"
+  | "guided"
+  | "pair"
   | "medication"
   | "diagnosis"
   | "route"
   | "profile";
 const featuredCount = 6;
 const setupTabs = [
-  ["start", "Selection"],
-  ["route", "Route"],
+  ["start", "Medication"],
+  ["route", "Plan"],
   ["profile", "Body profile"],
 ] as const;
 
@@ -209,7 +210,8 @@ export function Onboarding({
       results.current?.scrollIntoView({ block: "nearest" });
     }
   }, [expanded]);
-  const choosing = step === "medication";
+  const choosing = step === "medication" || step === "guided";
+  const tutorial = step === "guided" || step === "pair";
   const first = step === "start";
   const q = query.trim();
   const featured = !q && !peptides;
@@ -321,41 +323,63 @@ export function Onboarding({
             <button
               className="setupBack"
               onClick={() =>
-                go(first || step === "profile" ? "route" : "start")
+                go(
+                  step === "pair"
+                    ? "guided"
+                    : planning
+                      ? "medication"
+                      : adding || step === "profile"
+                        ? "route"
+                        : "start",
+                )
               }
             >
               <ArrowLeft size={15} />
               {planning
                 ? "Change selection"
-                : first || step === "profile"
+                : adding || plan.temporary || step === "profile"
                   ? "Back to journey"
                   : "Back"}
             </button>
           )}
           <h1 ref={heading} tabIndex={-1}>
             {first
-              ? adding
-                ? "Add to journey"
-                : "Start a journey"
-              : choosing
-                ? "Select medicine"
-                : step === "diagnosis"
-                  ? "Select diagnosis"
-                  : planning
-                    ? "Plan your journey"
-                    : "Build your model"}
+              ? "Explore medications"
+              : step === "pair"
+                ? "What is " + drug.name + " for?"
+                : choosing
+                  ? plan.temporary
+                    ? "Try a short-term medication"
+                    : "Select medication"
+                  : step === "diagnosis"
+                    ? "Select diagnosis"
+                    : planning
+                      ? "Review your plan"
+                      : "Build your model"}
           </h1>
           {first ? (
-            <p>Choose how to explore the body.</p>
+            <p>
+              Start with long-term medications for conditions like heart
+              disease, high cholesterol or diabetes. You can try a short-term
+              medication later.
+            </p>
+          ) : tutorial ? (
+            <p>
+              {step === "guided"
+                ? "1 of 2 · Search for the name on a medication bottle or choose an example. You’ll link a condition next."
+                : "2 of 2 · Choose a diagnosis to see how this medication relates to it. You can link several medications to the same diagnosis, or leave it blank."}
+            </p>
           ) : step === "diagnosis" ? (
             <p>Find a condition, then choose a medicine to follow.</p>
           ) : choosing ? (
-            <p>Choose a medication to follow through the body.</p>
+            <p>
+              {plan.temporary
+                ? "One simulated event alongside your long-term plan. No diagnosis needed."
+                : "Choose a medication to follow through the body."}
+            </p>
           ) : planning ? (
             <p>
-              {plan.list.length > 1 && !advanced
-                ? "Each journey plays in order. Select a medication to edit its route."
-                : "Choose how the medication enters the body."}
+              Select a medication to edit its diagnosis, route and formulation.
             </p>
           ) : (
             <div className="setupChosen">
@@ -407,15 +431,31 @@ export function Onboarding({
         )}
         {first ? (
           <div className="startChoices">
-            <button type="button" onClick={() => go("medication")}>
+            <button type="button" onClick={() => go("guided")}>
               <Pill />
-              <span>Select medicine</span>
+              <span>Start simulation</span>
               <ArrowRight />
             </button>
-            <button type="button" onClick={() => go("diagnosis")}>
-              <HeartPulse />
-              <span>Select diagnosis</span>
-              <ArrowRight />
+            <button
+              type="button"
+              className="skipGuide"
+              onClick={() => go("medication")}
+            >
+              Skip tutorial and enter medications
+            </button>
+          </div>
+        ) : step === "pair" ? (
+          <div className="planner">
+            <DiagnosisField
+              entry={plan.list[plan.index]}
+              advanced={advanced}
+              change={plan.pair}
+            />
+            <button className="setupStart" onClick={() => go("route")}>
+              {plan.list[plan.index].diagnosis
+                ? "Review plan"
+                : "Continue without a diagnosis"}{" "}
+              <ArrowRight size={17} />
             </button>
           </div>
         ) : step === "diagnosis" ? (
@@ -433,9 +473,11 @@ export function Onboarding({
               role="search"
               onSubmit={(e) => {
                 e.preventDefault();
-                const firstResult = q && results.current?.querySelector<HTMLButtonElement>(
-                  "button:enabled:not([hidden])",
-                );
+                const firstResult =
+                  q &&
+                  results.current?.querySelector<HTMLButtonElement>(
+                    "button:enabled:not([hidden])",
+                  );
                 if (firstResult) firstResult.click();
                 else browse(q);
               }}
@@ -562,6 +604,15 @@ export function Onboarding({
                 </button>
               )}
             </div>
+            {!plan.temporary && (
+              <button
+                className="setupBack"
+                type="button"
+                onClick={() => go("diagnosis")}
+              >
+                Browse by diagnosis <ArrowRight size={15} />
+              </button>
+            )}
           </>
         ) : planning ? (
           <JourneyPlan
@@ -579,6 +630,15 @@ export function Onboarding({
               if (!status) start();
             }}
           >
+            <div className="otherConditions">
+              <h2>Any other conditions, even without medication?</h2>
+              <p>
+                Include kidney or liver disease. We’ll check each medication for
+                known warnings, not predict your organ function or change the
+                example curves.
+              </p>
+              <ConditionButton />
+            </div>
             <div className="setupLine">
               <div
                 className="segments"
@@ -652,7 +712,6 @@ export function Onboarding({
                 value={profile.race}
                 change={(race) => update({ ...profile, race })}
               />
-              <ConditionButton />
               <RememberModel memory={model.memory} />
             </details>
             <p className="setupNote">

@@ -191,7 +191,7 @@ export function DiagnosisField({
   return (
     <label className="diagnosisField">
       <span>
-        Diagnosis <small>Optional, journey only</small>
+        Diagnosis <small>Optional · included in plan checks</small>
       </span>
       <select
         aria-label={"Diagnosis for " + entry.drug.name}

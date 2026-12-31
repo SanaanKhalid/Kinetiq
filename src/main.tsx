@@ -89,8 +89,10 @@ import "./onboarding.css";
 import {
   deliverySources,
   deliveryRoute,
+  routeName,
   variants,
   modelEntry,
+  temporaryEntry,
   regionOf,
   type Region,
 } from "./delivery";
@@ -365,7 +367,7 @@ function ticks(span: number, n: number) {
 function App() {
   const state = useAtlas();
   const [setup, setSetup] = useState<SetupStep | null>("start");
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState<false | "regular" | "temporary">(false);
   const [selectedTerm, setSelectedTerm] = useState<Term>();
   const [advanced, setAdvanced] = useState(false);
   const [overlay, setOverlay] = useState(false);
@@ -399,6 +401,9 @@ function App() {
   const [replace, swap] = useState(false);
   const [solo, startSolo] = useState(false);
   const item = list[index];
+  const trialIndex = list.findIndex((e) => e.temporary);
+  const trial = list[trialIndex];
+  const regularCount = list.length - Number(!!trial);
   const drug = item.drug;
   const viewItem = useMemo(() => {
     const ref = tabletModel(drug);
@@ -451,13 +456,14 @@ function App() {
     assign(list.map((e, i) => (i === index ? { ...e, ...patch } : e)));
   }
   function switchMedication(d: Drug, preserveSite = false, diagnosis?: string) {
-    const value = modelEntry(d, preserveSite ? item : undefined);
+    const create = item.temporary ? temporaryEntry : modelEntry;
+    const value = create(d, preserveSite ? item : undefined);
     const requested = preserveSite ? item.diagnosis : diagnosis;
-    if (
+    if (!item.temporary && (
       !preserveSite ||
       indication(d, requested) ||
       !indication(item.drug, requested)
-    )
+    ))
       value.diagnosis = requested;
     if (preserveSite && item.site) value.site = item.site;
     assign(list.map((e, i) => (i === index ? value : e)));
@@ -469,21 +475,29 @@ function App() {
   }
   function selectExample(d: Drug, diagnosis?: string) {
     if (adding) {
-      assign([...list, { ...modelEntry(d), diagnosis }]);
+      const next = adding === "temporary"
+        ? temporaryEntry(d)
+        : { ...modelEntry(d), diagnosis };
+      assign([...list, next]);
       choose(list.length);
       seek(0);
       if ((tabletModel(d)?.drug ?? d).half >= 13) horizon(Math.max(168, span));
       setAdding(false);
       show("");
     } else switchMedication(d, false, diagnosis);
-    setSetup("route");
+    setSetup(setup === "guided" ? "pair" : "route");
   }
-  function editJourney(addNew = false) {
+  function editJourney(addNew: false | "regular" | "temporary" = false) {
     play(false);
     choose(index);
     setAdding(addNew);
-    setSetup(addNew ? "start" : "route");
+    setSetup(addNew ? "medication" : "route");
     show("");
+  }
+  function navigateSetup(step: SetupStep) {
+    if (step === "start" && (adding || item.temporary)) step = "route";
+    if (step === "route" || step === "start") setAdding(false);
+    setSetup(step);
   }
   function locate(site: Region) {
     assign(list.map((e, i) => (i === index ? { ...e, site } : e)));
@@ -569,7 +583,7 @@ function App() {
           <img src="/mark.svg" alt="" />
           Kinetiq
         </a>
-        {setup && <SetupProgress step={setup} go={setSetup} />}
+        {setup && <SetupProgress step={setup} go={navigateSetup} />}
         <nav>
           <button
             className="selected"
@@ -680,10 +694,10 @@ function App() {
             </section>
             <section className="medSection">
               <div className="row sectionTitle">
-                <h2>Medications</h2>
-                <span className="count">{list.length}</span>
+                <h2>Long-term medications</h2>
+                <span className="count">{regularCount}</span>
               </div>
-              {list.map((e, i) => (
+              {list.map((e, i) => !e.temporary && (
                 <div
                   key={drugKey(e.drug)}
                   className={"medCard " + (i === index ? "current" : "")}
@@ -829,7 +843,7 @@ function App() {
                           <Clock3 size={14} />
                           Edit, {clock(e.start)} <ChevronRight size={14} />
                         </button>
-                        {list.length > 1 && (
+                        {regularCount > 1 && (
                           <button
                             aria-label={"Remove " + e.drug.name}
                             onClick={() => {
@@ -861,6 +875,60 @@ function App() {
                 <Plus size={17} />
                 Add medication
               </button>
+              <section className="trial">
+                <h2>Short-term scenario</h2>
+                {trial ? (
+                  <div
+                    className={"medCard " + (item === trial ? "current" : "")}
+                    style={{ "--drug-color": color[trialIndex % color.length] } as React.CSSProperties}
+                  >
+                    <button
+                      className="row medTop"
+                      aria-pressed={item === trial}
+                      onClick={() => choose(trialIndex)}
+                    >
+                      <span className="grow">
+                        <b>{trial.drug.name}</b>
+                        <small>Once · {routeName(deliveryRoute(trial.drug))}</small>
+                        {multiUnit(trial) && (
+                          <strong className="stageWarning">
+                            {trial.units}×, Possible overdose
+                          </strong>
+                        )}
+                      </span>
+                    </button>
+                    <div className="row settings">
+                      <button
+                        onClick={() => {
+                          play(false);
+                          choose(trialIndex);
+                          setSetup("route");
+                        }}
+                      >
+                        Edit scenario
+                      </button>
+                      <button
+                        aria-label={"Remove " + trial.drug.name}
+                        onClick={() => {
+                          assign(list.filter((e) => e !== trial));
+                          if (item === trial) choose(0);
+                          else if (index > trialIndex) choose(index - 1);
+                        }}
+                      >
+                        <Trash2 size={15} />
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <button className="add" onClick={() => editJourney("temporary")}>
+                    <Plus size={17} /> Try medication
+                  </button>
+                )}
+                <p>
+                  No warning does not mean it’s safe. Check with a doctor or
+                  pharmacist first.
+                </p>
+              </section>
               {list.length > 1 && (
                 <button
                   className="check row"
@@ -975,7 +1043,7 @@ function App() {
                     chooseMode={chooseMode}
                     step={setup}
                     model={model}
-                    adding={adding}
+                    adding={!!adding}
                     plan={{
                       advanced,
                       quantity: (units) => updateEntry({ units }),
@@ -987,7 +1055,8 @@ function App() {
                       locate,
                       change: (d) => switchMedication(d, true),
                       pair: (diagnosis) => updateEntry({ diagnosis }),
-                      add: () => editJourney(true),
+                      temporary: adding === "temporary" || (!adding && !!item.temporary),
+                      add: (temporary) => editJourney(temporary ? "temporary" : "regular"),
                       checks: () => open("Interactions"),
                       remove: () => {
                         assign(list.filter((_, i) => i !== index));
@@ -1007,10 +1076,7 @@ function App() {
                     }}
                     library={state.atlas?.library}
                     images={thumbs}
-                    go={(step) => {
-                      if (step === "route") setAdding(false);
-                      setSetup(step);
-                    }}
+                    go={navigateSetup}
                     start={() => {
                       setSetup(null);
                       start();
@@ -1024,7 +1090,7 @@ function App() {
           planning={setup === "route"}
           locate={locate}
           playlist={{ list, index, choose }}
-          editJourney={editJourney}
+          editJourney={() => editJourney()}
           pause={() => play(false)}
           simple={!advanced}
           name={drug.name}
@@ -1199,6 +1265,7 @@ function App() {
           )}
           {dialog === "Select medication" && (
             <Library
+              temporary={adding === "temporary" || (!adding && item.temporary)}
               state={state}
               list={adding ? list : list.filter((_, i) => i !== index)}
               add={selectExample}
@@ -1236,6 +1303,7 @@ function App() {
               <Library
                 state={state}
                 list={list}
+                temporary={item.temporary}
                 add={selectExample}
                 initialQuery=""
               />
@@ -1411,7 +1479,7 @@ function App() {
                 state={state}
                 results={interactions}
                 drug={drug}
-                add={advanced ? add : () => editJourney(true)}
+                add={advanced && !setup ? add : () => editJourney("regular")}
               />
             </>
           )}
@@ -1566,13 +1634,11 @@ function App() {
             <>
               <h3>Start a simulation</h3>
               <p>
-                Choose Select medicine to browse medications or Select diagnosis
-                to find a condition and its linked medicines. Choose a route.
-                Open Options to change the diagnosis or explore additional
-                choices. Select Continue and enter an adult profile or use the
-                sample. Under Optional details you can add health conditions for
-                a label review. Amber highlights flag warnings. Choose Start
-                simulation when ready.
+                Start with a long-term medication and optionally link its diagnosis.
+                Use Browse by diagnosis to start from a condition instead.
+                Review the route and formulation, add other medications, or try
+                one short-term scenario. Continue to add other conditions and an
+                adult profile, or use the sample. Choose Start simulation when ready.
               </p>
               <h3>Explore the body</h3>
               <p>

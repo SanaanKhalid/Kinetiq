@@ -426,6 +426,7 @@ export const inject = (drug: Drug) =>
   drug.selection?.route === "Injectable" ||
   [peptide, "Investigational"].includes(drug.category);
 export type Entry = {
+  temporary?: boolean;
   diagnosis?: string;
   units?: number;
   drug: Drug;
