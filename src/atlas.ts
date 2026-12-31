@@ -264,7 +264,7 @@ type Citation = {
   note: string;
   source: string;
   organ?: AtlasPart;
-  oralOnly?: boolean;
+  routes?: "oral" | "oralOrInjection";
 };
 type Group = [
   left: string[],
@@ -272,7 +272,7 @@ type Group = [
   source: string,
   note: string,
   organ?: AtlasPart,
-  oralOnly?: boolean,
+  routes?: Citation["routes"],
 ];
 const list = (s: string) => s.split("|");
 const ssri = list(
@@ -337,7 +337,7 @@ const rules: Group[] = [
     lithiumCarbonate,
     "The lithium carbonate label warns that NSAIDs can reduce kidney blood flow and lithium clearance, raising blood lithium levels.",
     "Kidneys",
-    true,
+    "oralOrInjection",
   ],
   [
     ["lithium carbonate"],
@@ -345,7 +345,7 @@ const rules: Group[] = [
     lithiumCarbonate,
     "Sodium loss from a diuretic may slow kidney clearance of lithium and raise blood lithium levels.",
     "Kidneys",
-    true,
+    "oral",
   ],
   [
     ["lithium carbonate"],
@@ -353,7 +353,7 @@ const rules: Group[] = [
     lithiumCarbonate,
     "The lithium carbonate label warns that blocking the renin–angiotensin system can raise steady-state lithium levels in the blood.",
     "Arteries",
-    true,
+    "oral",
   ],
   [
     ["lithium carbonate"],
@@ -361,7 +361,7 @@ const rules: Group[] = [
     lithiumCarbonate,
     "Metronidazole may increase lithium levels by reducing clearance through the kidneys.",
     "Kidneys",
-    true,
+    "oral",
   ],
   [
     nsaids,
@@ -369,7 +369,7 @@ const rules: Group[] = [
     celebrex,
     "The celecoxib label describes a class interaction. NSAIDs can reduce the sodium loss caused by loop or thiazide diuretics in some people, possibly by reducing kidney prostaglandin synthesis.",
     "Kidneys",
-    true,
+    "oralOrInjection",
   ],
   [
     nsaids.filter((name) => name !== "naproxen"),
@@ -377,7 +377,7 @@ const rules: Group[] = [
     celebrex,
     "The celecoxib label describes a class interaction. NSAIDs may weaken the blood pressure effect of ACE inhibitors and worsen kidney function in older adults, people with low fluid volume or those with kidney impairment.",
     "Kidneys",
-    true,
+    "oralOrInjection",
   ],
   [
     nsaids,
@@ -387,7 +387,7 @@ const rules: Group[] = [
     celebrex,
     "The celecoxib label describes a class interaction. NSAIDs may weaken the blood pressure lowering effect of beta blockers.",
     "Arteries",
-    true,
+    "oralOrInjection",
   ],
   [
     nsaids,
@@ -395,7 +395,7 @@ const rules: Group[] = [
     celebrex,
     "The celecoxib label warns that NSAIDs may increase the risk of methotrexate toxicity, including reduced white blood cells or platelets and impaired kidney function. The simulation does not estimate risk by dose.",
     "Kidneys",
-    true,
+    "oralOrInjection",
   ],
   [
     ["celecoxib"],
@@ -403,7 +403,7 @@ const rules: Group[] = [
     celebrex,
     "Celecoxib may increase the risk of kidney injury from cyclosporine.",
     "Kidneys",
-    true,
+    "oral",
   ],
   [
     ["celecoxib"],
@@ -411,7 +411,7 @@ const rules: Group[] = [
     celebrex,
     "Taking celecoxib with another NSAID increases the risk of gastrointestinal toxicity, with little or no added benefit.",
     "Stomach",
-    true,
+    "oral",
   ],
   [
     ["rivaroxaban"],
@@ -419,7 +419,7 @@ const rules: Group[] = [
     label("e8e4275c-6cbe-4976-8cae-f62baf954d27"),
     "Rivaroxaban labeling warns that chronic NSAID use may increase bleeding risk. This simulation cannot determine the risk from a single event.",
     "Arteries",
-    true,
+    "oral",
   ],
   [
     arbs,
@@ -427,7 +427,7 @@ const rules: Group[] = [
     label("5ddba454-f3e6-43c2-a7a6-58365d297213"),
     "The valsartan label describes a class interaction: NSAIDs can weaken the blood pressure effect of angiotensin receptor blockers and impair kidney function, especially in older adults, people with low fluid volume or those with reduced kidney function.",
     "Kidneys",
-    true,
+    "oralOrInjection",
   ],
   [
     [...opioids.filter((n) => n !== "nalbuphine"), "dihydrocodeine"],
@@ -488,7 +488,7 @@ const rules: Group[] = [
     label("408c977c-2cf7-4175-877d-d221ed49248a"),
     "Warfarin and oral ibuprofen together increase gastrointestinal bleeding risk.",
     "Stomach",
-    true,
+    "oral",
   ],
   [
     ["sertraline"],
@@ -515,7 +515,7 @@ const rules: Group[] = [
     nap,
     "Naproxen can reduce the blood pressure effect of ACE inhibitors or ARBs. Kidney risk can rise in susceptible people.",
     "Kidneys",
-    true,
+    "oral",
   ],
   [
     ["tramadol"],
@@ -541,7 +541,7 @@ const rules: Group[] = [
     lis,
     "NSAIDs can weaken the blood pressure effect of lisinopril and affect kidney function in susceptible people.",
     "Kidneys",
-    true,
+    "oralOrInjection",
   ],
   [
     ["metformin"],
@@ -576,13 +576,13 @@ const rules: Group[] = [
   ],
 ];
 export const us = new Map<string, Citation[]>();
-for (const [a, b, source, note, organ, oralOnly] of rules)
+for (const [a, b, source, note, organ, routes] of rules)
   for (const x of a)
     for (const y of b) {
       const key = pairKey(x, y);
       const refs = us.get(key) ?? [];
       if (!refs.some((r) => r.source === source && r.note === note))
-        refs.push({ source, note, organ, oralOnly });
+        refs.push({ source, note, organ, routes });
       us.set(key, refs);
     }
 export type Match = {
@@ -607,6 +607,16 @@ export const swallowed = (d: Drug) =>
   /^(Chewable|Effervescent|Oral (Pill|Liquid|Disintegrating|Powder|Granules|(Solution|Suspension) (Powder|Granules|Tablet)))$/.test(
     route(d),
   );
+
+function matchesRoute(scope: Citation["routes"], drug: Drug) {
+  if (!scope || swallowed(drug)) return true;
+  // RxTerms groups local bupivacaine/meloxicam instillation with injections.
+  return (
+    scope === "oralOrInjection" &&
+    route(drug) === "Injectable" &&
+    !(ids(drug).includes("1815") && ids(drug).includes("41493"))
+  );
+}
 
 export function assess(items: Entry[], atlas: Atlas | null): Assessment[] {
   return pairs(items).map(({ first, second, note, source }) => {
@@ -655,7 +665,9 @@ export function assess(items: Entry[], atlas: Atlas | null): Assessment[] {
                     pairKey(name[x].toLowerCase(), name[y].toLowerCase()),
                   ) ?? []
                 ).filter(
-                  (ref) => !ref.oralOnly || [first, second].every(swallowed),
+                  (ref) =>
+                    matchesRoute(ref.routes, first) &&
+                    matchesRoute(ref.routes, second),
                 );
           if (rows.length || citations.length)
             matches.push({ left: name[x], right: name[y], rows, citations });

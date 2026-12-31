@@ -182,15 +182,45 @@ test("Oral NSAID citations preserve the class and duration limits and exclude to
       const oral = form(name);
       for (const match of [compare(oral, drug), compare(drug, oral)]) {
         assert.ok(
-          pairRisks(match).some((r) => r.oralOnly),
+          pairRisks(match).some((r) => r.routes),
           name,
         );
       }
     }
     const pair = compare(form("Diclofenac (Topical)"), drug);
-    assert.ok(!pair.matches.some((m) => m.citations.some((c) => c.oralOnly)));
+    assert.ok(!pair.matches.some((m) => m.citations.some((c) => c.routes)));
     assert.deepEqual(pairRisks(pair), []);
   }
+});
+
+test("Systemic NSAID class warnings include injections without admitting local forms or oral-only evidence", () => {
+  for (const [a, b] of [
+    ["CALDOLOR (Injectable)", "Lisinopril (Oral Pill)"],
+    ["Ibuprofen (Injectable)", "Lisinopril (Oral Pill)"],
+    ["OTREXUP (Injectable)", "Ibuprofen (Oral Pill)"],
+    ["Methotrexate (Injectable)", "Ibuprofen (Injectable)"],
+  ]) {
+    for (const pair of [compare(form(a), form(b)), compare(form(b), form(a))]) {
+      assert.ok(
+        pair.matches.some((m) =>
+          m.citations.some((c) => c.routes === "oralOrInjection"),
+        ),
+      );
+      assert.ok(pairRisks(pair).some((r) => r.organ === "Kidneys"));
+    }
+  }
+  for (const local of ["Diclofenac (Topical)", "ZYNRELEF (Injectable)"]) {
+    const pair = compare(form(local), form("OTREXUP (Injectable)"));
+    assert.ok(!pair.matches.some((m) => m.citations.length));
+    assert.deepEqual(pairRisks(pair), []);
+  }
+  const pair = compare(
+    form("Warfarin (Oral Pill)"),
+    form("CALDOLOR (Injectable)"),
+  );
+  assert.ok(
+    !pair.matches.some((m) => m.citations.some((c) => c.routes === "oral")),
+  );
 });
 
 test("Oral class warnings distinguish lithium carbonate, NSAIDs and diuretics from other formulations", () => {
