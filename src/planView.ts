@@ -40,7 +40,6 @@ export function diagnosisStory(
     // Only map action chapters, never a delivery, clearance or warning site.
     const effects = stages.filter((s) => s.phase === "effect");
     const cues = effects.map((s) => bodyCue(s, undefined, sex));
-    const targets = [...new Set(cues.flatMap((c) => c.targets))];
     const sites = [
       ...new Set(cues.flatMap((c) => (c.label ? [c.label] : c.targets))),
     ];
@@ -48,11 +47,12 @@ export function diagnosisStory(
     const caption = action?.context
       ? action.caption
       : [link.text, action?.caption].filter(Boolean).join(" ");
-    const cue: BodyCue = { ...cues.find((c) => c.pin), targets };
+    const cue: BodyCue = cues[effects.indexOf(action)] ?? { targets: [] };
     return {
       entry,
       link,
       cue,
+      cues,
       sites,
       caption,
       source: action?.scienceSource ?? action?.target?.source,
@@ -72,7 +72,7 @@ export function diagnosisStory(
     })),
   ];
   const overview: BodyCue = {
-    targets: [...new Set(members.flatMap((m) => m.cue.targets))],
+    targets: [...new Set(members.flatMap((m) => m.cues.flatMap((c) => c.targets)))],
   };
   return { name: group.name, stages, members, overview };
 }

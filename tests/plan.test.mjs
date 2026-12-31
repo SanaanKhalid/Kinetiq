@@ -59,6 +59,21 @@ test("A single diagnosis compares only supported long-term roles and action site
   }
 });
 
+test("Obesity narration marks the brain while the overview retains other action sites", () => {
+  const group = diagnosisGroups([
+    linked("Semaglutide", "obesity"),
+    linked("Tirzepatide", "obesity"),
+  ]).get("obesity");
+  for (const advanced of [false, true]) {
+    const { members, overview } = diagnosisStory(group, library, advanced, "Male");
+    assert.ok(overview.targets.includes("Pancreas"));
+    for (const member of members) {
+      assert.equal(member.cue.pin, "Brain");
+      assert.deepEqual(member.cue.targets, ["Brain"]);
+    }
+  }
+});
+
 test("A trial remains a single event without a diagnosis across a formulation change", () => {
   const first = temporaryEntry(drug("Ibuprofen"));
   const changed = temporaryEntry(product("Ibuprofen (Oral Pill)"), first);
