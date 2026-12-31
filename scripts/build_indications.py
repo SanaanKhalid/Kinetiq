@@ -122,6 +122,14 @@ def appropriate_product(code, i):
     brand = name.split(" (")[0].upper()
     description = p[1].lower()
     conditions = RULES[i][0]
+    if route == "Topical" and description.startswith("roflumilast "):
+        if "atopic" in conditions:
+            return description.startswith(("roflumilast 1.5 mg/ml topical cream", "roflumilast 0.5 mg/ml topical cream"))
+        if "psoriasis" in conditions:
+            return description.startswith("roflumilast 3 mg/ml topical ")
+    if "acne" in conditions and description.startswith("tazarotene "):
+        return description.startswith(("tazarotene 1 mg/ml topical ", "tazarotene 0.001 mg/mg topical gel",
+                                       "tazarotene 0.45 mg/ml topical lotion"))
     if brand in {"BRISDELLE", "ZYBAN"} or (ids == ("32937",) and "7.5 mg" in description):
         return False
     if "diabetes" in conditions and (brand in {"SAXENDA", "ZEPBOUND", "WEGOVY"} or

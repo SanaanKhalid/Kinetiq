@@ -6,6 +6,19 @@ from scripts.build_indications import (
 
 
 class Indications(unittest.TestCase):
+    def test_shared_skin_labels_distinguish_strengths(self):
+        def applies(code, key):
+            return appropriate_product(code, next(i for i, rule in enumerate(RULES) if key in rule[0]))
+        for code in ("2687712", "2725123"):
+            self.assertTrue(applies(code, "atopic"))
+            self.assertFalse(applies(code, "psoriasis"))
+        self.assertFalse(applies("2608539", "atopic"))
+        self.assertTrue(applies("2608539", "psoriasis"))
+        for code in ("212437", "314268"):
+            self.assertFalse(applies(code, "acne"))
+            self.assertTrue(applies(code, "psoriasis"))
+        self.assertTrue(applies("212438", "acne"))
+
     def conditions(self, text):
         return {key for i in find_scopes(text) for key in RULES[i][0]}
 
