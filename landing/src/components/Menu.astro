@@ -1,0 +1,45 @@
+---
+const { simulatorUrl } = Astro.props;
+const links = [
+  ["How it works", "/how-it-works/"],
+  ["Research", "/research/"],
+  ["About us", "/about/"],
+  ["FAQ", "/faq/"],
+];
+---
+
+<button class="menu-button" type="button" popovertarget="menu" aria-label="Menu">
+  <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+    <path class="l1" d="M3 7h18" />
+    <path class="l2" d="M9 12h12" />
+    <path class="l3" d="M15 17h6" />
+  </svg>
+</button>
+<div id="menu" class="menu" popover="auto" aria-label="Menu">
+  <p class="menu-title">Menu</p>
+  <button class="menu-close" type="button" popovertarget="menu" popovertargetaction="hide" aria-label="Close menu">
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true">
+      <path d="M5 5l4.5 4.5M19 5l-4.5 4.5M5 19l4.5-4.5M19 19l-4.5-4.5" />
+      <circle cx="12" cy="12" r="1.3" fill="var(--red)" stroke="none" />
+    </svg>
+  </button>
+  <p class="menu-label">Explore</p>
+  <nav aria-label="Menu">
+    {links.map(([label, href]) => <a href={href}>{label}</a>)}
+  </nav>
+  <p class="menu-label">More</p>
+  <a class="menu-small" href="/model/">How the model works</a>
+  <a class="menu-enter" href={simulatorUrl}>Enter simulation</a>
+</div>
+<script>
+  const menu = document.getElementById("menu");
+  menu?.addEventListener("click", (event) => {
+    if ((event.target as Element).closest("a")) menu.hidePopover();
+  });
+
+  // the header lifts into a floating pill once the page moves
+  const header = document.querySelector("header");
+  const lift = () => header?.classList.toggle("floating", scrollY > 24);
+  addEventListener("scroll", lift, { passive: true });
+  lift();
+</script>

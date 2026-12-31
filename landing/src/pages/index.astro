@@ -1,24 +1,12 @@
 ---
 import "../style.css";
 import Footer from "../components/Footer.astro";
+import Menu from "../components/Menu.astro";
 
 const simulatorUrl = import.meta.env.DEV
   ? (import.meta.env.PUBLIC_SIMULATOR_URL || "http://localhost:5173/")
   : "/simulator";
 const repo = "https://github.com/SanaanKhalid/Kinetiq";
-const steps = [
-  ["Pick a medicine", "Search by medicine or brand name, then choose how it’s taken."],
-  ["Set a body profile", "Enter adult measurements or use the sample profile. These change how the model looks, not the drug curve."],
-  ["Follow the dose", "Play the journey, drag to look around and move between chapters on the timeline."],
-];
-const faqs = [
-  ["Is this medical advice?", "No. Kinetiq is an educational prototype without clinical validation. It can’t choose a dose or say a combination is safe. Ask a qualified healthcare professional about your medicines."],
-  ["How accurate is it?", "Drug levels come from a simplified model, and the animation is illustrative. It leaves out much of what differs between people. Sources are listed in the simulator."],
-  ["Which medicines can I explore?", "Search over 20,000 products in one library. Each has a guided journey, but the detail on timing and organ effects varies by formulation."],
-  ["Is my information saved?", "Not by default. If you turn on “Remember this model”, your profile, including any health conditions and notes, is saved in this browser. Anyone using the same browser can see it."],
-  ["Do I need an account or a download?", "No. Kinetiq runs in a web browser that supports WebGL 2."],
-  ["Can I use it in class?", "Yes. It’s designed for educators to share with a class using one link."],
-];
 const description = "From dose to destination. Explore how medicines move through the body in Kinetiq’s interactive 3D simulator.";
 ---
 
@@ -39,24 +27,22 @@ const description = "From dose to destination. Explore how medicines move throug
     <canvas id="c" aria-hidden="true"></canvas>
     <canvas id="front" aria-hidden="true"></canvas>
     <header>
-      <a href="#home" aria-label="Kinetiq home">
-        <svg class="logo" style="color:var(--white)" viewBox="0 0 48 48" fill="none" stroke-width="3.5">
-          <path d="M14 8h20l6 6v20l-6 6H14l-6-6V14z" stroke="currentColor" />
-          <path d="M21 30h6l4-7 5 16 3-8h7" stroke="#ff1f3d" />
-        </svg>
+      <a href="#home" class="home" aria-label="Kinetiq home">
+        <span class="word" aria-hidden="true">Kinetiq<span>.</span></span>
       </a>
       <nav aria-label="Main">
-        <a href="#how">How it works</a>
-        <a href="#research">Research</a>
-        <a href="#about">About</a>
-        <a href="#faq">FAQ</a>
+        <a href="/how-it-works/">How it works</a>
+        <a href="/research/">Research</a>
+        <a href="/about/">About</a>
+        <a href="/faq/">FAQ</a>
         <span id="ink" aria-hidden="true"></span>
       </nav>
+      <Menu {simulatorUrl} />
     </header>
     <main>
       <section id="home" class="seen">
-        <h1 aria-label="Kinetiq">Kinetiq</h1>
-        <p class="tagline">From dose to destination.</p>
+        <h1>Watch medicine move.</h1>
+        <p class="tagline">Explore how medicines move through the body in Kinetiq’s interactive 3D simulator.</p>
         <a class="cta" id="enter" href={simulatorUrl}>
           Enter simulation<span aria-hidden="true">&#8594;</span>
         </a>
@@ -65,64 +51,43 @@ const description = "From dose to destination. Explore how medicines move throug
           stomach, small intestine, liver, heart and brain.
         </div>
       </section>
-      <section id="how">
+      <section id="library">
         <div>
-          <h2>How it works</h2>
-          <ol class="steps">
-            {steps.map(([title, text]) => (
-              <li><h3>{title}</h3><p>{text}</p></li>
-            ))}
-          </ol>
+          <h2>See it happen inside the body.</h2>
+          <p class="count-note">Choose from 9,000+ medicines, follow a dose organ by organ in 3D, and pause or rotate whenever you like.</p>
+        </div>
+        <figure class="clip">
+          <video src="/media/journey.mp4" poster="/media/journey.jpg" muted loop playsinline preload="none" aria-label="A tablet travelling from swallowing through the stomach, intestine, liver and bloodstream in the simulator"></video>
+        </figure>
+      </section>
+      <section id="combine">
+        <div>
+          <h2>Check multiple medicines together.</h2>
         </div>
       </section>
-      <section id="research">
+      <section id="start">
         <div>
-          <h1>Research</h1>
-          <p>
-            Kinetiq uses simplified models to illustrate how drug levels change
-            over time. Open “Model and sources” in the simulator to see the
-            references behind each example.
-          </p>
-          <p>
-            <a href="/model/">Read about the model</a>
-          </p>
-          <figure class="curve">
-            <svg viewBox="0 0 400 130" role="img" aria-label="Illustration: the drug level rises quickly after a dose, then falls gradually">
-              <path class="axis" d="M1 0V129H400" />
-              <path id="level" pathLength="1" d="M1 129C30 129 42 22 92 18C142 14 160 64 215 88C270 112 330 120 399 124" />
-            </svg>
-            <figcaption>Drug level over time, illustrative</figcaption>
-          </figure>
-        </div>
-      </section>
-      <section id="about">
-        <div>
-          <h1>About</h1>
-          <p>
-            Kinetiq is a 3D teaching tool that shows how medicines move through
-            the body. It’s built for educators who want to share an interactive
-            explanation with a class using one link.
-          </p>
-          <p>
-            Follow a dose and compare example schedules. The simulation is for
-            education only and cannot determine a safe dose or combination.
-          </p>
-        </div>
-      </section>
-      <section id="faq">
-        <div>
-          <h2>FAQ</h2>
-          {faqs.map(([question, answer]) => (
-            <details name="faq">
-              <summary>{question}</summary>
-              <p>{answer}</p>
-            </details>
-          ))}
+          <h2>Follow your first dose.</h2>
+          <p class="count-note">Runs in your browser, with no account or download.</p>
+          <a class="cta" href={simulatorUrl}>
+            Enter simulation<span aria-hidden="true">&#8594;</span>
+          </a>
         </div>
       </section>
     </main>
     <Footer {simulatorUrl} />
     <div id="veil" aria-hidden="true"></div>
     <script src="../app.js"></script>
+    <script>
+      // the clip loads and plays only while it is on screen
+      const video = document.querySelector<HTMLVideoElement>(".clip video");
+      if (video) {
+        if (matchMedia("(prefers-reduced-motion: reduce)").matches) video.controls = true;
+        else new IntersectionObserver(
+          ([entry]) => entry?.isIntersecting ? video.play().catch(() => (video.controls = true)) : video.pause(),
+          { threshold: 0.25 },
+        ).observe(video);
+      }
+    </script>
   </body>
 </html>

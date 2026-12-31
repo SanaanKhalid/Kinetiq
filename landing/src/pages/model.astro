@@ -1,6 +1,7 @@
 ---
 import "../style.css";
 import Footer from "../components/Footer.astro";
+import Menu from "../components/Menu.astro";
 
 const simulatorUrl = import.meta.env.DEV
   ? (import.meta.env.PUBLIC_SIMULATOR_URL || "http://localhost:5173/")
@@ -23,18 +24,16 @@ const description = "How Kinetiq estimates drug levels over time, and what the m
   </head>
   <body>
     <header>
-      <a href="/#home" aria-label="Kinetiq home">
-        <svg class="logo" style="color:var(--white)" viewBox="0 0 48 48" fill="none" stroke-width="3.5">
-          <path d="M14 8h20l6 6v20l-6 6H14l-6-6V14z" stroke="currentColor" />
-          <path d="M21 30h6l4-7 5 16 3-8h7" stroke="#ff1f3d" />
-        </svg>
+      <a href="/#home" class="home" aria-label="Kinetiq home">
+        <span class="word" aria-hidden="true">Kinetiq<span>.</span></span>
       </a>
       <nav aria-label="Main">
-        <a href="/#how">How it works</a>
-        <a href="/#research">Research</a>
-        <a href="/#about">About</a>
-        <a href="/#faq">FAQ</a>
+        <a href="/how-it-works/">How it works</a>
+        <a href="/research/">Research</a>
+        <a href="/about/">About</a>
+        <a href="/faq/">FAQ</a>
       </nav>
+      <Menu {simulatorUrl} />
     </header>
     <main class="doc">
       <article>

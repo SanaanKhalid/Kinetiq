@@ -1,0 +1,106 @@
+---
+import "../style.css";
+import Footer from "../components/Footer.astro";
+import Menu from "../components/Menu.astro";
+
+const simulatorUrl = import.meta.env.DEV
+  ? (import.meta.env.PUBLIC_SIMULATOR_URL || "http://localhost:5173/")
+  : "/simulator";
+const repo = "https://github.com/SanaanKhalid/Kinetiq";
+const groups = [
+  { id: "using", title: "Using Kinetiq", faqs: [
+    ["What is Kinetiq?", "A 3D simulator that shows how medicines move through the body. You follow a dose from the moment it goes in, organ by organ, with a short explanation at each stage."],
+    ["How do I follow a dose?", "Pick a medicine, check its form and route, add body measurements or use the sample profile, then start the simulation. You can pause, move along the timeline and change speed at any point."],
+    ["Can I look around the body?", "Yes. Switch between Cinematic, First person and Whole body views during a journey. In the model you can rotate, zoom and focus on a single organ."],
+    ["What is the difference between Simplified and Advanced?", "Simplified uses plain language. Advanced adds cell signaling, biochemical reactions and evidence, and is best suited to clinicians, researchers and educators."],
+    ["Do I need an account or a download?", "No. Kinetiq runs in a web browser that supports WebGL 2."],
+    ["Can I use it in class?", "Yes. It’s designed for educators to share with a class using one link."],
+  ] },
+  { id: "medicines", title: "Medicines and data", faqs: [
+    ["Which medicines can I explore?", "Search over 20,000 products in one library. Each has a guided journey, but the detail on timing and organ effects varies by formulation."],
+    ["Can I check two medicines together?", "Yes. Add both to your plan and open Interactions to see what has been recorded about the pair and where it comes from."],
+    ["Can I start with a condition instead of a medicine?", "Yes. Choose Browse by diagnosis to see a condition and the medicines linked to it. Coverage is incomplete, and a link is not a treatment recommendation."],
+    ["Where does the information come from?", "Sources include the US National Library of Medicine, DailyMed drug labels, FDA warnings, the Norwegian FEST interaction database and published research. Follow the links in the simulator to read them."],
+  ] },
+  { id: "accuracy", title: "Accuracy and safety", faqs: [
+    ["Is this medical advice?", "No. Kinetiq is an educational prototype without clinical validation. It can’t choose a dose or say a combination is safe. Ask a qualified healthcare professional about your medicines."],
+    ["How accurate is it?", "Drug levels come from a simplified model, and the animation is illustrative. It leaves out much of what differs between people."],
+    ["If there’s no warning, is a combination safe?", "No. A missing match means unknown, not safe. Check with a doctor or pharmacist."],
+  ] },
+  { id: "privacy", title: "Privacy", faqs: [
+    ["Is my information saved?", "Not by default. If you turn on “Remember this model”, your profile, including any health conditions and notes, is saved in this browser. Anyone using the same browser can see it."],
+    ["Is my information sent anywhere?", "Calculations happen in your browser, and there is no account or database. The website host receives ordinary page requests, and opening a source link takes you to that website."],
+  ] },
+];
+const description = "Answers to common questions about Kinetiq.";
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FAQ · Kinetiq</title>
+    <meta name="description" content={description} />
+    <meta property="og:title" content="FAQ · Kinetiq" />
+    <meta property="og:description" content={description} />
+    <meta name="theme-color" content="#050506" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' fill='%23050506'/%3E%3Cpath d='M14 8h20l6 6v20l-6 6H14l-6-6V14z' fill='none' stroke='%23f5f5f7' stroke-width='4'/%3E%3Cpath d='M22 30h6l4-7 5 17 3-8h6' fill='none' stroke='%23ff1f3d' stroke-width='4'/%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <header>
+      <a href="/#home" class="home" aria-label="Kinetiq home">
+        <span class="word" aria-hidden="true">Kinetiq<span>.</span></span>
+      </a>
+      <nav aria-label="Main">
+        <a href="/how-it-works/">How it works</a>
+        <a href="/research/">Research</a>
+        <a href="/about/">About</a>
+        <a href="/faq/" aria-current="page">FAQ</a>
+      </nav>
+      <Menu {simulatorUrl} />
+    </header>
+    <main class="doc">
+      <article class="faq-page">
+        <aside>
+          <h1>FAQs</h1>
+          <nav aria-label="Question topics">
+            {groups.map(({ id, title }, i) => (
+              <a href={`#${id}`} aria-current={i === 0 ? "true" : undefined}>{title}</a>
+            ))}
+          </nav>
+        </aside>
+        <div>
+          {groups.map(({ id, title, faqs }) => (
+            <section class="faq-group" id={id}>
+              <h2>{title} <span>{faqs.length}</span></h2>
+              {faqs.map(([question, answer]) => (
+                <details name="faq">
+                  <summary>{question}</summary>
+                  <p>{answer}</p>
+                </details>
+              ))}
+            </section>
+          ))}
+          <a class="cta" href={simulatorUrl}>
+            Enter simulation<span aria-hidden="true">&#8594;</span>
+          </a>
+        </div>
+      </article>
+    </main>
+    <Footer {simulatorUrl} />
+    <script>
+      // the dash marks the topic being read, or the one just chosen
+      const links = [...document.querySelectorAll<HTMLAnchorElement>(".faq-page aside a")];
+      const mark = (hash: string) =>
+        links.forEach((a) => a.hash === hash ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current"));
+      let chosen = 0;
+      links.forEach((a) => a.addEventListener("click", () => { chosen = Date.now(); mark(a.hash); }));
+      addEventListener("scroll", () => {
+        if (Date.now() - chosen < 1000) return;
+        const read = [...document.querySelectorAll(".faq-group")].filter((g) => g.getBoundingClientRect().top < 220).pop();
+        mark(read ? `#${read.id}` : links[0]!.hash);
+      }, { passive: true });
+    </script>
+  </body>
+</html>

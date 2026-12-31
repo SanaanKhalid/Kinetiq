@@ -17,10 +17,10 @@ const ink3=a=>`rgba(245,245,247,${a})`; // text-coloured strokes on the canvas
 // The body is projected the same way as the 2D overlay drawn on top of it, so the two stay aligned.
 const HEIGHT=1.87/1.73,MID=.865; // model metres -> overlay units, centred on the body
 const local=(px,py,pz)=>[px*HEIGHT,(py-MID)*HEIGHT,pz*HEIGHT];
-const shared={ang:{value:0},S:{value:1},C:{value:new T.Vector2()},R:{value:new T.Vector2()},scan:{value:-9},cut:{value:2}};
+const shared={ang:{value:0},S:{value:1},C:{value:new T.Vector2()},R:{value:new T.Vector2()},scan:{value:-9},cut:{value:2},mouse:{value:new T.Vector2()},lens:{value:0},lensR:{value:100}};
 const vertexShader=`
   attribute vec4 _visibility;uniform float ang,S;uniform vec2 C,R;
-  varying vec3 n,pos;varying float h,sky,relief,branchKind,accent;
+  varying vec3 n,pos;varying float h,sky,relief,branchKind,accent;varying vec2 scr;
   void main(){
     float c=cos(ang),s=sin(ang);
     vec3 m=(modelMatrix*vec4(position,1.0)).xyz;
@@ -31,14 +31,22 @@ const vertexShader=`
     sky=_visibility.x;relief=_visibility.w>.5?2.0*_visibility.y-1.0:0.0;
     branchKind=_visibility.w>.5?_visibility.z:0.0;accent=0.0;
     float k=4.0/(4.0-q.z);
-    vec2 px=C+vec2(q.x,-q.y)*S*k;
+    vec2 px=C+vec2(q.x,-q.y)*S*k;scr=px;
     gl_Position=vec4(px.x/R.x*2.0-1.0,1.0-px.y/R.y*2.0,-q.z*0.5,1.0);
   }`;
 // Colours come from the simulator's own shaders; the page only adds its projection and boot reveal.
-const reveal=src=>src.replace('void main(){','uniform float cut;varying float h;\nvoid main(){if(h>cut)discard;');
-const place=(material,extra)=>{
+// Around the pointer the figure turns x-ray: bones brighten and the soft tissue thins (kind 0 skin, 1 organ, 2 bone).
+const reveal=src=>src.replace('void main(){','uniform float cut,lens,lensR,kind;uniform vec2 mouse;varying float h;varying vec2 scr;\nvoid surfaceMain(){if(h>cut)discard;')+`
+void main(){
+  surfaceMain();
+  float ray=lens*(1.0-smoothstep(lensR*.3,lensR,distance(scr,mouse)));
+  if(kind>1.5){gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.80,.87,1.0),ray*.75);gl_FragColor.a=mix(gl_FragColor.a,min(1.0,gl_FragColor.a*4.5+.06),ray);}
+  else if(kind>.5){gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(dot(gl_FragColor.rgb,vec3(.3,.6,.1)))*vec3(.85,.95,1.15),ray*.7);gl_FragColor.a*=1.0-ray*.65;}
+  else{gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.62,.72,.95),ray*.35);}
+}`;
+const place=(material,extra,kind)=>{
   material.vertexShader=vertexShader;material.fragmentShader=reveal(material.fragmentShader);
-  Object.assign(material.uniforms,{ang:shared.ang,S:shared.S,C:shared.C,R:shared.R,cut:shared.cut},extra);
+  Object.assign(material.uniforms,{ang:shared.ang,S:shared.S,C:shared.C,R:shared.R,cut:shared.cut,mouse:shared.mouse,lens:shared.lens,lensR:shared.lensR,kind:{value:kind}},extra);
   return material;
 };
 // translucent skin, with a pale scan line
@@ -47,14 +55,14 @@ const shell=place(new T.ShaderMaterial({
     'float line=smoothstep(.045,.0,abs(h-scan));gl_FragColor.rgb+=vec3(.8,.81,.86)*line*.35;gl_FragColor.a+=line*.12;\n  #include <colorspace_fragment>'),
   uniforms:{tone:{value:new T.Color()},age:{value:0},solid:{value:false},bones:{value:false},female:{value:false},strength:{value:1}},
   transparent:true,depthWrite:false
-}),{scan:shared.scan});
-const bone=place(boneMaterial(),{});
+}),{scan:shared.scan},0);
+const bone=place(boneMaterial(),{},2);
 bone.uniforms.alpha.value=.108;
 // same opacity, glow and draw order as the simulator's anatomy view
 const organ=name=>{
   const vessel=name==='Veins'||name==='Arteries';
   const opacity=name==='Liver'?.81:name==='Lungs'?.235:name==='Airways'?.36:vessel?.75:.91;
-  const material=place(tissue(name),{});
+  const material=place(tissue(name),{},1);
   material.uniforms.opacity.value=opacity;material.uniforms.emission.value=vessel?.48:.028;
   material.depthWrite=opacity>.5;
   return[material,name==='Liver'?10:vessel?7:opacity>.5?5:3];
@@ -94,7 +102,7 @@ curve.push(stops[stops.length-1].p);
 // ---------- state ----------
 const BOOT=still?0:2.2;
 // Scrolling moves the dose. One entry per section: the stop it rests at (throat, intestine, liver, brain, brain).
-const DOSE=[1,4,5,8,8];
+const DOSE=[1,4,5,8];
 const LIT=[.9,2.9,3.9]; // how far the dose must be for each "How it works" step to light up
 const steps=[...document.querySelectorAll('.steps li')];
 steps[0]?.parentElement.classList.add('live');
@@ -135,16 +143,24 @@ function scrollPosition(){ // 0 = home, then one step per section
 }
 function frame(){
   const narrow=W<1000||W<H;
-  const keys=[homeFrame(true),
-    narrow?closeUp(.9,.8,.5,.3):homeFrame(false),                   // how it works: the whole body
-    narrow?closeUp(1.2,1.5,.5,.34):closeUp(1.17,1.75,.3,.54),   // research: the organs
-    narrow?closeUp(1.6,2.1,.5,.34):closeUp(1.58,2.4,.7,.52),    // about: the head
-    narrow?closeUp(.9,.8,.5,.3):closeUp(.865,.77,.27,.54)];    // faq: step back
   const goal=scrollPosition();
   scrolled=still||scrolled===null?(still?Math.round(goal):goal):scrolled+(goal-scrolled)*.12;
+  // Past the first screen the camera flies in and holds the dose at a chosen spot.
+  const ang=still?0:scrolled*Math.PI*2/3,cs=Math.cos(ang),sn=Math.sin(ang);
+  const u=Math.min(dosePosition()*STEP,curve.length-1.001),i=Math.floor(u);
+  const [px,py,pz]=curve[i].map((v,k)=>v+(curve[i+1][k]-v)*(u-i));
+  const rx=px*cs+pz*sn,k=4/(4-(pz*cs-px*sn));
+  const follow=(size,sx,sy)=>{const S=H*size/1.87;return{S,cx:W*sx-rx*S*k,cy:H*sy+py*S*k}};
+  // first screen: centred, framed from the waist up
+  const near=H*1.12/1.87;
+  const keys=[{S:near,cx:W*.5,cy:(narrow?70:84)+near*.94},
+    narrow?follow(1.6,.5,.34):follow(1.9,.7,.48),     // library: beside the headline
+    narrow?follow(1.75,.5,.32):follow(2.2,.3,.5),       // two medicines: the organs
+    {S:near,cx:W*.5,cy:(narrow?70:84)+near*.94}];       // closing: centred and facing front, as at the start
   const n=Math.min(Math.floor(scrolled),keys.length-2),f=Math.min(Math.max(scrolled-n,0),1),e=f*f*(3-2*f);
   const mix=k=>keys[n][k]+(keys[n+1][k]-keys[n][k])*e;
-  return{S:mix('S'),cx:mix('cx'),cy:mix('cy')};
+  let S=mix('S'),cy=mix('cy');
+  return{S,cx:mix('cx'),cy};
 }
 // Where the dose is, in stops. It starts already swallowed on the home screen.
 function dosePosition(){
@@ -152,29 +168,56 @@ function dosePosition(){
   return DOSE[n]+(DOSE[n+1]-DOSE[n])*f;
 }
 
+// the x-ray spot follows a mouse or pen resting over the figure
+const pointer={x:0,y:0,on:false};
+addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;pointer.x=e.clientX;pointer.y=e.clientY;pointer.on=!e.target.closest?.('a,button,header,footer')},{passive:true});
+document.documentElement.addEventListener('pointerleave',()=>{pointer.on=false});
+
 function draw(){
   const booted=BOOT?Math.min(time/BOOT,1):1;
   const cut=booted<1?-.96+booted*1.93:2;
-  const f0=frame(),ang=turn,cs=Math.cos(ang),sn=Math.sin(ang);
+  const f0=frame();
+  // scrolling turns the body: a third of a turn per section, facing front again at the end
+  if(!still)turn=scrolled*Math.PI*2/3;
+  const ang=turn,cs=Math.cos(ang),sn=Math.sin(ang);
   // entering: fly toward the stomach
   const z=zoom*zoom*zoom,glide=zoom*zoom*(3-2*zoom),target=stops[3].p,trz=target[2]*cs-target[0]*sn,tx=target[0]*cs+target[2]*sn;
   const S=f0.S*(1+z*7);
   const cx=f0.cx+(W/2-tx*S-f0.cx)*glide,cy=f0.cy+(H/2+target[1]*S-f0.cy)*glide;
   const project=([px,py,pz])=>{const rx=px*cs+pz*sn,rz=pz*cs-px*sn,k=4/(4-rz);return[cx+rx*S*k,cy-py*S*k]};
 
+  // on the first screen the figure fades away below the waist, behind the words
+  const away=clamp(Math.min(scrolled,sections.length-1-scrolled)); // fades again behind the closing words
+  const mask=away<1?`linear-gradient(#000 ${42+away*60}%,transparent ${76+away*60}%)`:'';
+  gc.style.maskImage=front.style.maskImage=mask;
   b.clearRect(0,0,W,H);
-  for(const [u,v,w] of dust){
-    const px=(u*W+Math.sin(time*.2+w*9)*18),py=((v-time*(.008+w*.012))%1+1)%1*H;
-    b.fillStyle=w>.82?`rgba(255,31,61,${.35+w*.35})`:ink3(.14+w*.34);
-    b.beginPath();b.arc(px,py,.85+w*.85,0,6.283);b.fill();
+  // faint light behind the body, breathing slowly
+  const breath=still?1:1+Math.sin(time*.7)*.06;
+  const light=(lx,ly,r,flat,stops)=>{
+    b.save();b.translate(lx,ly);b.scale(1,flat);
+    const g=b.createRadialGradient(0,0,0,0,0,r);
+    for(const [at,colour] of stops)g.addColorStop(at,colour);
+    b.fillStyle=g;b.beginPath();b.arc(0,0,r,0,6.283);b.fill();b.restore();
+  };
+  light(cx,cy-S*.28,S*1.45*breath,1,[[0,`rgba(226,136,116,${.14*booted})`],[.4,`rgba(158,59,70,${.075*booted})`],[1,'rgba(100,35,60,0)']]);
+  // soft, blurred circles drifting upward behind the figure
+  for(const [u,v,w] of dust.slice(0,22)){
+    // nearer circles are bigger and rush past faster as the page scrolls
+    const depth=scrolled||0,px=u*W+Math.sin(time*.15+w*9)*24,py=((v-time*(.008+w*.012)-depth*(.15+w*w*.9))%1+1)%1*(H+160)-80;
+    light(px,py,7+w*w*34,1,[[0,`rgba(${235+w*12|0},${163+w*56|0},${159+w*35|0},${.125+w*.085})`],[.45,`rgba(${228+w*15|0},${150+w*54|0},150,${.055+w*.038})`],[1,'rgba(228,150,145,0)']]);
   }
-  // one thin ring under the body
-  b.strokeStyle=ink3(.6*booted);b.lineWidth=1.25;b.beginPath();b.ellipse(cx,cy+S*.94,S*.38,S*.061,0,0,6.283);
-  b.shadowColor='rgba(230,234,245,.75)';b.shadowBlur=14;b.stroke();b.shadowBlur=0;
 
   if(gl){
     shared.ang.value=ang;shared.S.value=S;shared.C.value.set(cx,cy);shared.R.value.set(W,H);
     shared.cut.value=cut;
+    const over=pointer.on&&booted===1&&Math.abs(pointer.x-cx)<S*.42&&Math.abs(pointer.y-cy)<S*.98;
+    if(over){ // glide after the pointer, or jump to it when the spot is just appearing
+      const ease=shared.lens.value<.05||still?1:.22;
+      shared.mouse.value.x+=(pointer.x-shared.mouse.value.x)*ease;
+      shared.mouse.value.y+=(pointer.y-shared.mouse.value.y)*ease;
+    }
+    shared.lens.value=still?+over:shared.lens.value+((over?1:0)-shared.lens.value)*.1;
+    shared.lensR.value=Math.min(Math.max(S*.15,70),170);
     shared.scan.value=booted<1?-9:1.1-((time*.07)%1)*2.2;
     gl.render(scene,camera);
   }else{
@@ -192,14 +235,6 @@ function draw(){
     {
       const u=Math.min(at*STEP,pts.length-1.001),i=Math.floor(u),f=u-i,p=pts[i],q=pts[i+1];
       const hx=p[0]+(q[0]-p[0])*f,hy=p[1]+(q[1]-p[1])*f;
-      // organs light up as the dose reaches them
-      stops.forEach((s,n)=>{
-        const near=Math.max(0,1-Math.abs(at-n)*1.25);
-        if(!s.glow||!near)return;
-        const [ox,oy]=project(s.p),r=s.glow*S*(1+near*.35),g=x.createRadialGradient(ox,oy,0,ox,oy,r);
-        g.addColorStop(0,`rgba(255,176,30,${.6*near})`);g.addColorStop(1,'rgba(255,150,15,0)');
-        x.fillStyle=g;x.beginPath();x.arc(ox,oy,r,0,6.283);x.fill();
-      });
       const trace=(list,style,width)=>{x.strokeStyle=style;x.lineWidth=width;x.beginPath();list.forEach(([u,v],n)=>n?x.lineTo(u,v):x.moveTo(u,v));x.stroke()};
       trace(pts,ink3(.2),1);
       const done=[...pts.slice(0,i+1),[hx,hy]];
@@ -216,7 +251,7 @@ function draw(){
 
 function tick(ms){
   const dt=prev===null?0:Math.min((ms-prev)/1000,.05);prev=ms;
-  if(!still){if(ready)time+=dt;turn+=dt*.32}
+  if(!still&&ready)time+=dt;
   if (entryStarted !== null) {
     zoom = Math.min(Math.max(ms - entryStarted, 0) / 1400, 1);
     const dark = clamp((zoom - 0.5) / 0.45);

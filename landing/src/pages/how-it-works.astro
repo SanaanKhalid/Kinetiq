@@ -1,0 +1,139 @@
+---
+import "../style.css";
+import Footer from "../components/Footer.astro";
+import Menu from "../components/Menu.astro";
+
+const simulatorUrl = import.meta.env.DEV
+  ? (import.meta.env.PUBLIC_SIMULATOR_URL || "http://localhost:5173/")
+  : "/simulator";
+const repo = "https://github.com/SanaanKhalid/Kinetiq";
+const description = "How it works at Kinetiq.";
+const steps = [
+  { title: "Choose a medicine", text: "Pick what you want to follow through the body.", points: ["Featured examples and peptides", "Search by medicine or brand name", "Browse by diagnosis"], image: "/media/how-choose.jpg", alt: "The simulator's medication screen, with six featured medicines below a 3D body" },
+  { title: "Review your plan", text: "Check your choice before you start.", points: ["Pick the form and route", "Add a diagnosis if you like", "Try a second medicine"], image: "/media/how-plan.jpg", alt: "The plan screen, showing atorvastatin as an oral pill with its path drawn through the body" },
+  { title: "Build your model", text: "Set up the body you will be watching.", points: ["Enter weight, height and age", "Or use the sample profile", "Changes the illustration only"], image: "/media/how-model.jpg", alt: "The body profile screen with weight, age, height and body model" },
+  { title: "Follow the dose", text: "Travel with it from swallowing to the bloodstream and beyond.", points: ["A short explanation at each stage", "Pause or move along the timeline", "Simplified or Advanced detail"], image: "", alt: "A tablet travelling from swallowing through the stomach, intestine, liver and bloodstream" },
+];
+const extras = [
+  ["Change the view", "Cinematic, First person or Whole body."],
+  ["Compare medicines", "Add two and see what has been recorded about the pair."],
+  ["Choose the depth", "Simplified for plain language, Advanced for cell signaling and evidence."],
+];
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>How it works · Kinetiq</title>
+    <meta name="description" content={description} />
+    <meta property="og:title" content="How it works · Kinetiq" />
+    <meta property="og:description" content={description} />
+    <meta name="theme-color" content="#050506" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' fill='%23050506'/%3E%3Cpath d='M14 8h20l6 6v20l-6 6H14l-6-6V14z' fill='none' stroke='%23f5f5f7' stroke-width='4'/%3E%3Cpath d='M22 30h6l4-7 5 17 3-8h6' fill='none' stroke='%23ff1f3d' stroke-width='4'/%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <header>
+      <a href="/#home" class="home" aria-label="Kinetiq home">
+        <span class="word" aria-hidden="true">Kinetiq<span>.</span></span>
+      </a>
+      <nav aria-label="Main">
+        <a href="/how-it-works/" aria-current="page">How it works</a>
+        <a href="/research/">Research</a>
+        <a href="/about/">About</a>
+        <a href="/faq/">FAQ</a>
+      </nav>
+      <Menu {simulatorUrl} />
+    </header>
+    <main class="doc">
+      <article class="how-page">
+        <div class="how-intro">
+          <h1>How it works</h1>
+        </div>
+        <div class="how-scroll">
+          <div class="how-track" aria-hidden="true">
+            <div class="how-stage">
+              <div class="how-frame">
+                {steps.map(({ image }, i) => (
+                  <figure class={i === 0 ? "is-active" : undefined}>
+                    {image
+                      ? <img src={image} alt="" width="1280" height="720" />
+                      : <video src="/media/journey.mp4" poster="/media/journey.jpg" muted loop playsinline preload="none"></video>}
+                  </figure>
+                ))}
+              </div>
+            </div>
+          </div>
+          <div class="how-steps">
+            {steps.map(({ title, text, points, image, alt }) => (
+              <section class="how-step">
+                <figure>
+                  {image
+                    ? <img src={image} alt={alt} width="1280" height="720" loading="lazy" />
+                    : <video src="/media/journey.mp4" poster="/media/journey.jpg" muted loop playsinline preload="none" aria-label={alt}></video>}
+                </figure>
+                <div class="how-words">
+                  <h2>{title}</h2>
+                  <p>{text}</p>
+                  <ul>{points.map((point) => <li>{point}</li>)}</ul>
+                  <a class="cta" href={simulatorUrl}>
+                    Enter simulation<span aria-hidden="true">&#8594;</span>
+                  </a>
+                </div>
+              </section>
+            ))}
+          </div>
+        </div>
+        <section class="how-more" aria-labelledby="more">
+          <h2 id="more">Look closer</h2>
+          <dl>
+            {extras.map(([term, detail]) => (
+              <div><dt>{term}</dt><dd>{detail}</dd></div>
+            ))}
+          </dl>
+          <a class="cta" href={simulatorUrl}>
+            Enter simulation<span aria-hidden="true">&#8594;</span>
+          </a>
+        </section>
+      </article>
+    </main>
+    <Footer {simulatorUrl} />
+    <script>
+      // the clips play only while they are the picture on screen
+      const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const videos = [...document.querySelectorAll<HTMLVideoElement>(".how-scroll video")];
+      const seen = new IntersectionObserver((entries) => entries.forEach((e) => {
+        const video = e.target as HTMLVideoElement;
+        e.isIntersecting ? video.play().catch(() => (video.controls = true)) : video.pause();
+      }), { threshold: 0.25 });
+      videos.forEach((v) => (still ? (v.controls = true) : seen.observe(v)));
+
+      // a new picture comes in once its words have risen near the middle of the picture
+      const root = document.querySelector(".how-scroll")!;
+      const frame = document.querySelector(".how-frame")!;
+      const words = [...document.querySelectorAll(".how-words")];
+      const pictures = [...document.querySelectorAll<HTMLElement>(".how-stage figure")];
+      let current = 0;
+      const show = (n: number) => {
+        if (n === current) return;
+        root.classList.add("live");
+        root.classList.toggle("is-reverse", n < current);
+        pictures.forEach((f, i) => { f.classList.remove("is-active", "is-prev"); if (i === current) f.classList.add("is-prev"); });
+        void pictures[n].offsetWidth; // restart the slide
+        pictures[n].classList.add("is-active");
+        current = n;
+      };
+      const follow = () => {
+        const box = frame.getBoundingClientRect();
+        const edge = (box.top + box.bottom) / 2 + innerHeight * 0.25;
+        let n = 0;
+        words.forEach((w, i) => { const r = w.getBoundingClientRect(); if ((r.top + r.bottom) / 2 <= edge) n = i; });
+        show(n);
+      };
+      addEventListener("scroll", follow, { passive: true });
+      addEventListener("resize", follow);
+      follow();
+    </script>
+  </body>
+</html>

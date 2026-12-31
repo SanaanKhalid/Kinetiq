@@ -1,0 +1,80 @@
+---
+import "../style.css";
+import Footer from "../components/Footer.astro";
+import Menu from "../components/Menu.astro";
+
+const simulatorUrl = import.meta.env.DEV
+  ? (import.meta.env.PUBLIC_SIMULATOR_URL || "http://localhost:5173/")
+  : "/simulator";
+const repo = "https://github.com/SanaanKhalid/Kinetiq";
+const description = "What Kinetiq is, who it is for and what it can’t tell you.";
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>About us · Kinetiq</title>
+    <meta name="description" content={description} />
+    <meta property="og:title" content="About us · Kinetiq" />
+    <meta property="og:description" content={description} />
+    <meta name="theme-color" content="#050506" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' fill='%23050506'/%3E%3Cpath d='M14 8h20l6 6v20l-6 6H14l-6-6V14z' fill='none' stroke='%23f5f5f7' stroke-width='4'/%3E%3Cpath d='M22 30h6l4-7 5 17 3-8h6' fill='none' stroke='%23ff1f3d' stroke-width='4'/%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <header>
+      <a href="/#home" class="home" aria-label="Kinetiq home">
+        <span class="word" aria-hidden="true">Kinetiq<span>.</span></span>
+      </a>
+      <nav aria-label="Main">
+        <a href="/how-it-works/">How it works</a>
+        <a href="/research/">Research</a>
+        <a href="/about/" aria-current="page">About</a>
+        <a href="/faq/">FAQ</a>
+      </nav>
+      <Menu {simulatorUrl} />
+    </header>
+    <main class="doc">
+      <article>
+        <h1>About us</h1>
+        <p class="lead">
+          Kinetiq is a 3D teaching tool that shows how medicines move through
+          the body, from dose to destination.
+        </p>
+
+        <h2>Why we built it</h2>
+        <p>
+          A medicine’s path is hard to picture from text and flat diagrams. We
+          wanted something you can watch, turn around and follow one stage at a
+          time.
+        </p>
+
+        <h2>Who it’s for</h2>
+        <p>
+          Educators who want to share an interactive explanation with a class
+          using one link, and anyone curious about what happens after a dose.
+        </p>
+
+        <h2>What it isn’t</h2>
+        <p>
+          Kinetiq is an educational prototype without clinical validation. It
+          cannot determine a safe dose or combination. Ask a qualified
+          healthcare professional about your medicines.
+        </p>
+
+        <h2>Open source</h2>
+        <p>
+          The code is public on <a href={repo}>GitHub</a>. You can read{" "}
+          <a href="/model/">how the model works</a> or{" "}
+          <a href={repo + "/issues"}>report a problem</a>.
+        </p>
+
+        <a class="cta" href={simulatorUrl}>
+          Enter simulation<span aria-hidden="true">&#8594;</span>
+        </a>
+      </article>
+    </main>
+    <Footer {simulatorUrl} />
+  </body>
+</html>
