@@ -40,6 +40,9 @@ class Indications(unittest.TestCase):
         self.assertEqual({identity(c) for c in codes}, {("Injectable", "adalimumab")})
 
     def test_prior_treatment_failure_is_not_a_negated_use(self):
+        qualifier = " in adults who do not require frequent (e.g., weekly) opioid dosage escalation."
+        self.assertIn("constipation", self.conditions("Treatment of opioid-induced constipation" + qualifier))
+        self.assertNotIn("constipation", self.conditions("Not indicated for opioid-induced constipation" + qualifier))
         self.assertIn("atopic", self.conditions(
             "Treatment of atopic dermatitis when disease is not adequately controlled with topical therapies."))
         self.assertNotIn("atopic", self.conditions("Not indicated for atopic dermatitis."))

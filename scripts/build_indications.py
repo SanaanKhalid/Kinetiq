@@ -90,6 +90,8 @@ def find_scopes(text):
     hits = set()
     text = text.lower().replace("’", "'")
     text = text.replace("with and without secondary generalization", "")
+    text = re.sub(r"who do not require frequent\s*(?:\(e\.g\., weekly\)\s*)?opioid dosage escalation",
+                  "whose opioid dosage escalation is infrequent", text)
     for part in re.split(r"[.;!?\n•]+|(?=\blimitations? of use\b)", text):
         words = " ".join(re.findall(r"[a-z0-9]+", part))
         if "atopic dermatitis" in words:
