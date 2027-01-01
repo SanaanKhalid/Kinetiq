@@ -7,6 +7,7 @@ import ResearchEssay from "../components/ResearchEssay.astro";
 const simulatorUrl = import.meta.env.DEV
   ? (import.meta.env.PUBLIC_SIMULATOR_URL || "http://localhost:5173/")
   : "/simulator";
+const author = "Amaan Faruqi";
 const description = "Research on medication confusion, visual education and teach-back, and what remains to be tested with Kinetiq.";
 ---
 
@@ -16,6 +17,7 @@ const description = "Research on medication confusion, visual education and teac
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Research · Kinetiq</title>
+    <meta name="author" content={author} />
     <meta name="description" content={description} />
     <meta property="og:title" content="Research · Kinetiq" />
     <meta property="og:description" content={description} />
@@ -39,6 +41,7 @@ const description = "Research on medication confusion, visual education and teac
       <article class="research-page">
         <aside>
           <h1>Research</h1>
+          <p class="byline">By <strong>{author}</strong></p>
           <nav aria-label="In this article">
             <a href="#confusion">Medication confusion</a>
             <a href="#discharge">Three questions at discharge</a>
@@ -73,8 +76,10 @@ const description = "Research on medication confusion, visual education and teac
   .doc h1 {
     font-size: clamp(40px, 4.6vw, 64px);
     letter-spacing: -.03em;
-    margin-bottom: 32px;
+    margin-bottom: 12px;
   }
+  .byline { margin-bottom: 32px; font-size: 16px; }
+  .byline strong { color: var(--white); font-weight: 550; }
   aside nav { display: grid; gap: 16px; counter-reset: topic; }
   aside nav a {
     display: flex;
