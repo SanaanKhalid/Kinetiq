@@ -104,7 +104,7 @@ body:has(.doc) header nav a[aria-current]{box-shadow:inset 0 -2px var(--red)}
 #home .cta{margin-top:22px}
 /* name in the header; slogan, description and button on the first screen */
 .home{position:absolute;left:50%;top:50%;translate:-50% -50%;text-decoration:none;color:var(--white)}
-.word{font-size:27px;font-weight:600;line-height:1}
+.word{font-size:27px;font-weight:600;line-height:1;white-space:nowrap}
 .word span{color:var(--red)}
 #home h1{white-space:normal;max-width:760px;font-size:clamp(32px,4.2vw,58px);line-height:1.12;margin-bottom:14px;text-wrap:balance}
 #home .tagline{max-width:460px;font-size:clamp(15px,1.3vw,18px);line-height:1.6;text-wrap:balance}
