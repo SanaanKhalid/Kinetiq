@@ -1,0 +1,440 @@
+---
+import ResearchFigure from "./ResearchFigure.astro";
+---
+
+<h2 id="confusion">Medication confusion</h2>
+
+<p>
+  A 65-year-old man with heart failure and atrial fibrillation was readmitted to the hospital.
+  At home, he had been prescribed metoprolol succinate, but metoprolol tartrate was ordered
+  instead. One is released slowly over the course of a day, and the other right away. He was
+  given his full daily dose at once—and that night, he died (<a href="#amato-2018">Amato &amp; Schiff, 2018</a>).
+  If two versions of the same medication can be mixed up even inside a hospital, what can we
+  expect of a patient who goes home with both bottles in their cabinet?
+</p>
+
+<p>
+  Most patients do understand the medications they have lived with. In a national survey, only
+  4.9% of U.S. adults taking a blood pressure, diabetes, or cholesterol medication could not
+  correctly explain its purpose, although this rose to about 12% for those taking ten or more (<a href="#chaitoff-2025">Chaitoff et al., 2025</a>).
+  It is when a regimen changes that this understanding breaks down. In a study of 377 older
+  adults interviewed after discharge, patients had no understanding of 62% of their new
+  medications, 69% of their dose changes, and 82% of the medications that had been stopped (<a href="#ziaeian-2012">Ziaeian et al., 2012</a>).
+</p>
+
+<ResearchFigure
+  number={1}
+  title="Stopped medications were the least understood after discharge"
+  rows={[
+    { label: "New medications", percent: 62.0 },
+    { label: "Dose or frequency changes", percent: 69.3 },
+    { label: "Stopped medications", percent: 81.6 },
+  ]}
+>
+  Share of medication changes for which patients showed no understanding.
+  The study enrolled 377 older adults and excluded suspected prescribing errors
+  from this comparison. Each percentage counts changes, not patients.
+  <a href="#ziaeian-2012">Ziaeian et al., 2012</a>
+</ResearchFigure>
+
+<p>
+  One place it breaks down is in the name itself. Al-Jazairi et al. surveyed 218 patients in
+  Saudi Arabia who had been switched between generic medications, and only 20% knew what the
+  medication was for by its generic name, while 67% relied on its physical appearance.
+  Additionally, 11.5% had duplicates they did not recognize as the same drug (<a href="#al-jazairi-2023">Al-Jazairi et al., 2023</a>).
+  Consider a patient with a bottle of Lopressor at home who is handed one labeled metoprolol
+  tartrate. These are the same medication, but nothing about the two names says so, and taking
+  both would double the dose. This kind of mistake is not only hypothetical. From 2000 to 2012,
+  U.S. poison control centers recorded 67,603 medication errors outside of health care
+  facilities that led to serious outcomes, and accidentally taking a medication twice was among
+  the most common types (<a href="#hodges-2018">Hodges et al., 2018</a>).
+</p>
+
+<p>
+  Appearance is no safer to rely on. After a heart attack, a change in pill color was associated
+  with 34% higher odds of stopping the medication, and a change in shape with 66% (<a href="#kesselheim-2014">Kesselheim et al., 2014</a>).
+  To the pharmacy, nothing about the treatment had changed. To the patient, it was a different
+  pill.
+</p>
+
+<p>
+  Formulation is another place it breaks down. A patient taking metoprolol tartrate 50 mg twice
+  a day may be switched to metoprolol succinate 100 mg once a day. Their total daily dose stays
+  the same, as the <a href="#metoprolol-2026">prescribing information</a> directs, but the
+  number on the bottle has doubled and the old bottle is still at home.
+</p>
+
+<p>
+  How a medication is taken can be just as unclear. Of 1,259 adults surveyed in Jordan, 67% were
+  not always sure whether a tablet could be split or crushed (<a href="#jaradat-2024">Jaradat et al., 2024</a>),
+  which matters when crushing an extended-release tablet can release the full dose at once.
+  Route is the least studied of the four. No study found for this essay measured how often
+  patients mistake it, and the closest evidence comes from inhalers, where errors in use were
+  linked to flare-ups of asthma and COPD (<a href="#usmani-2018">Usmani et al., 2018</a>).
+</p>
+
+<p>
+  It is important to separate this confusion from barriers that no explanation can remove. In
+  2022, about 20% of older U.S. adults reported not taking a medication as prescribed because of
+  its cost (<a href="#dusetzina-2023">Dusetzina et al., 2023</a>). A clearer image will not
+  lower a copay, fill a prescription, or drive a patient to the pharmacy. However, it can show
+  that two names are one drug, that one tablet lasts all day while another does not, and which
+  bottle should be thrown away. On a busy discharge day, with only so many minutes for each
+  patient, these gaps are easy to leave open.
+</p>
+
+<p>
+  When Trivedi et al. observed patients on the day of their discharge, more than half of those
+  with a medication change went home without hearing the reason for it, and only one patient in
+  the study was asked to explain the plan back (<a href="#trivedi-2023">Trivedi et al., 2023</a>).
+  Too often, the response is to ask patients to become more health literate, placing the burden
+  on the person with the least information in the room. The explanation itself must change.
+</p>
+
+<h2 id="discharge">Three questions at discharge</h2>
+
+<p>
+  Kinetiq is designed to bring visuals into the visit itself, through an animated 3D simulation
+  of how a patient’s medications and conditions act on each other, and on the organs they
+  affect. The patient or their physician enters each medication and links it to the condition it
+  treats. They can also add conditions that are not being treated with a medication, since some
+  of these, such as liver disease, can change how the body processes a drug. Kinetiq is not
+  medical advice. Every patient’s circumstances are different, so it does not replace a
+  physician, a pharmacist, or any other medical professional. Instead, it gives patients a way
+  to see the medications and conditions they already have.
+</p>
+
+<p>
+  Consider a hypothetical patient: a 74-year-old woman going home after being treated for heart
+  failure. She was started on apixaban for atrial fibrillation, her metoprolol was switched to
+  the once-daily formulation, and several other medications were added or stopped. Over one
+  visit, she asks three questions.
+</p>
+
+<p>
+  The first is about starting a medication. “Can I still take ibuprofen for my knee?” In one
+  survey, about two-thirds of 791 patients taking apixaban were uncertain or incorrect about
+  whether medications like ibuprofen could increase their risk of bleeding (<a href="#tarn-2020">Tarn et al., 2020</a>).
+  Instead of only answering no, her physician opens an animated simulation in Kinetiq. She
+  watches apixaban slow the clotting in her blood, ibuprofen add to that risk of bleeding, and
+  her kidneys hold onto more fluid, a concern in heart failure (<a href="#ibuprofen">ibuprofen label</a>).
+  Kinetiq does not suggest what she should take instead. That decision stays with her physician,
+  who talks through a safer option with her. Then, her physician asks, “If your knee hurts
+  tonight, what will you take, and what will you avoid?” A similar tool, DDInteract, was rated
+  higher than the usual resources for helping patients understand a drug interaction, although
+  only across 12 simulated visits (<a href="#gomez-2022">Gomez Lumbreras et al., 2022</a>). If
+  she had been on anticoagulants for years, a printed list of pain relievers to avoid would
+  likely be enough.
+</p>
+
+<p>
+  The second is about a change in formulation. She holds up an old bottle and asks, “Is the new
+  metoprolol on top of this one, or instead of it?” Her physician explains that the new tablet
+  replaces the old one, and opens a simulation in Kinetiq of metoprolol acting on her heart. She
+  can see that both bottles hold the same drug, but one is taken twice a day and the other is
+  released slowly over 24 hours. Then, her physician says, “Show me what you will take tomorrow
+  morning.” When caregivers of hospitalized children were given pictogram-based instructions, a
+  dosing demonstration, and teach-back, where they explained the plan in their own words, 30%
+  measured an incorrect dose at home, compared to 54% with standard counseling (<a href="#carroll-2024">Carroll et al., 2024</a>).
+  If only the manufacturer had changed, a label reading “same medicine, new look” would work
+  just as well.
+</p>
+
+<ResearchFigure
+  number={2}
+  title="Fewer caregivers measured an incorrect dose with extra discharge support"
+  rows={[
+    { label: "Standard counseling (39 of 72)", percent: 54.2 },
+    { label: "Pictograms, teach-back and dosing practice (24 of 79)", percent: 30.4 },
+  ]}
+>
+  Share of caregivers who measured an incorrect liquid medication dose at home.
+  Of 198 caregivers in this pediatric trial, 151 provided dosing measurements.
+  The trial tested the strategies together, not Kinetiq.
+  <a href="#carroll-2024">Carroll et al., 2024</a>
+</ResearchFigure>
+
+<p>
+  The third is about the entire list. “What is actually different?” Her physician goes over what
+  was started, changed, and stopped, then uses Kinetiq to walk through the medications she is
+  going home with, one at a time, showing what each one does and which organs it affects.
+  Because stopped medications were the least understood after discharge (<a href="#ziaeian-2012">Ziaeian et al., 2012</a>),
+  the last question goes there: “Which medicine did we stop, and why?” For a patient with only
+  two or three medications and no interactions, a one-page list would serve the same purpose. In
+  fact, a trial of illustrated medication schedules found no overall improvement in adherence.
+  Only in a later analysis did patients taking more than eight medications appear to benefit (<a href="#kripalani-2012">Kripalani et al., 2012</a>).
+</p>
+
+<p>
+  This suggests where Kinetiq belongs. A card, a label, or a sheet of paper is faster, costs
+  almost nothing, and can be taped to a refrigerator. When there is one fact to remember, it
+  should be the first choice. No study found for this essay tested exactly where that line
+  falls. Kinetiq has more to offer when the list is long, when two medications act on each
+  other, or when something changes over time. In each case, the question that follows is what
+  tells her physician whether it worked. The visual is not the goal. The goal is that she leaves
+  knowing what to do when she opens her cabinet at home.
+</p>
+
+<h2 id="evidence">Evidence and limitations</h2>
+
+<p>
+  Whether a visual helps depends on who it is meant to help, and what is being measured. For
+  patients, the strongest case is for understanding. Mohan et al. randomized 200 Latino adults
+  with diabetes to an illustrated medication list or a written one, and a week later, those with
+  the illustrated list better understood what their medications were for and how to take them,
+  although an author of that trial held a financial interest in the list being tested (<a href="#mohan-2014">Mohan et al., 2014</a>).
+  Animation follows a similar pattern, improving knowledge in 48 of the 60 trials that measured
+  it, although many of the trials in that review carried a high risk of bias (<a href="#moe-byrne-2026">Moe-Byrne et al., 2026</a>).
+  However, a separate review found that videos were more effective than written material, but
+  not significantly better than a spoken discussion (<a href="#galmarini-2024">Galmarini et al., 2024</a>).
+  A visual may replace the pamphlet, but it should not replace the physician.
+</p>
+
+<p>
+  Teach-back, where patients explain the plan in their own words, has mixed support. In a
+  randomized study of emergency department patients with limited health literacy, it improved
+  their understanding of medication instructions (<a href="#griffey-2015">Griffey et al., 2015</a>).
+  A 2026 review of 18 randomized trials found no clear pattern in its effect on knowledge, but
+  rather gains in patients’ confidence and self-reported adherence, with low or very low
+  certainty (<a href="#vick-2026">Vick et al., 2026</a>). Understanding a medication and taking
+  it are also not the same, as the illustrated list did not improve adherence (<a href="#mohan-2014">Mohan et al., 2014</a>).
+</p>
+
+<p>
+  For physicians and their care teams, the greatest cost is time. In recorded office visits
+  averaging about 16 minutes, less than one minute went to discussing each new medication (<a href="#tarn-2008">Tarn et al., 2008</a>).
+  Those visits took place in 1999, so they may not fully reflect medicine today. Still, the
+  pressure has not gone away. From 1997 to 2005, the number of issues addressed in each primary
+  care visit grew faster than the visit itself, leaving less time for each (<a href="#abbo-2008">Abbo et al., 2008</a>).
+  AI is beginning to help with documentation, although only one of two tools in a randomized
+  trial clearly reduced the time spent writing notes (<a href="#lukac-2025">Lukac et al., 2025</a>).
+</p>
+
+<p>
+  In one emergency department, teach-back took an average of 1 minute and 39 seconds, and the
+  share of patients leaving with a gap in understanding fell from 49% to 12% (<a href="#mahajan-2020">Mahajan et al., 2020</a>).
+  When health centers in Chicago used the electronic health record to give patients medication
+  lists and information sheets, their systolic blood pressure was 3.6 mm Hg higher after a year
+  than with usual care (<a href="#persell-2018">Persell et al., 2018</a>). Handing a patient
+  more information, without a conversation to accompany it, may not be enough. No study found
+  for this essay measured whether a visual helps a physician notice a misunderstanding.
+</p>
+
+<p>
+  A more advanced visual is not always a better one, either. Patients who viewed animated
+  graphics on cancer screening risk learned no more than those who viewed still ones (<a href="#housten-2020">Housten et al., 2020</a>).
+  A 3D tutorial on a facial fracture did improve recall over a 2D version (<a href="#wickwire-2022">Wickwire et al., 2022</a>),
+  but a fracture is something that exists in space. A medication schedule may only need a still
+  image, but an interaction between two medications happens over time and across more than one
+  organ. This is where an animated 3D simulation like Kinetiq could help the most. No study
+  found for this essay showed that 3D or animation works better than a still diagram for
+  teaching patients about their medications, so Kinetiq still has to prove it.
+</p>
+
+<p>
+  What has not yet been tested in real visits is all of this together: a simulation of a
+  patient’s own medications, shown by their physician, and followed by a question. The fairest
+  first test would compare Kinetiq to a one-page illustrated list with the same question. It
+  should measure what patients understand that day and two weeks later, and, separately, the
+  minutes it takes and the misunderstandings it catches. Those minutes matter, since each
+  medication is entered by hand for now, and connecting Kinetiq to the electronic health record
+  is a natural next goal. If Kinetiq cannot do better than a sheet of paper, then the sheet of
+  paper should win. If it can, the work of making sense of a regimen no longer falls on the
+  patient alone, or on a physician with only minutes to explain it.
+</p>
+
+<h2 id="references">References</h2>
+
+<ol>
+  <li id="abbo-2008">
+    Abbo, E. D., Zhang, Q., Zelder, M., &amp; Huang, E. S. (2008). The increasing number of
+    clinical items addressed during the time of adult primary care visits.{" "}
+    <em>Journal of General Internal Medicine, 23</em>(12), 2058–2065.
+    <a href="https://doi.org/10.1007/s11606-008-0805-8">https://doi.org/10.1007/s11606-008-0805-8</a>
+  </li>
+  <li id="al-jazairi-2023">
+    Al-Jazairi, A. S., Al-Ghamdi, M. A., Al-Suhaibani, L. K., et al. (2023). The clinical and
+    practice dilemma of frequent switching among generic medications: Magnitude and patient safety
+    prospective. <em>Hospital Pharmacy, 58</em>(5), 476–483.
+    <a href="https://doi.org/10.1177/00185787231151858">https://doi.org/10.1177/00185787231151858</a>
+  </li>
+  <li id="amato-2018">
+    Amato, M. G., &amp; Schiff, G. D. (2018). Slow down: Right drug, wrong formulation.{" "}
+    <em>PSNet</em>, Agency for Healthcare Research and Quality.
+    <a href="https://psnet.ahrq.gov/web-mm/slow-down-right-drug-wrong-formulation">https://psnet.ahrq.gov/web-mm/slow-down-right-drug-wrong-formulation</a>
+  </li>
+  <li id="carroll-2024">
+    Carroll, A. R., Johnson, J. A., Stassun, J. C., et al. (2024). Health literacy–informed
+    communication to reduce discharge medication errors in hospitalized children: A randomized
+    clinical trial. <em>JAMA Network Open, 7</em>(1), e2350969.
+    <a href="https://doi.org/10.1001/jamanetworkopen.2023.50969">https://doi.org/10.1001/jamanetworkopen.2023.50969</a>
+  </li>
+  <li id="chaitoff-2025">
+    Chaitoff, A., Zheutlin, A. R., Linares, M., &amp; Kullgren, J. T. (2025). Prevalence of
+    patient knowledge gaps regarding the purpose of their cardiometabolic medications.{" "}
+    <em>Journal of General Internal Medicine, 40</em>(13), 3176–3185.
+    <a href="https://doi.org/10.1007/s11606-025-09407-8">https://doi.org/10.1007/s11606-025-09407-8</a>
+  </li>
+  <li id="dusetzina-2023">
+    Dusetzina, S. B., Besaw, R. J., Whitmore, C. C., et al. (2023). Cost-related medication
+    nonadherence and desire for medication cost information among adults aged 65 years and older
+    in the US in 2022. <em>JAMA Network Open, 6</em>(5), e2314211.
+    <a href="https://doi.org/10.1001/jamanetworkopen.2023.14211">https://doi.org/10.1001/jamanetworkopen.2023.14211</a>
+  </li>
+  <li id="galmarini-2024">
+    Galmarini, E., Marciano, L., &amp; Schulz, P. J. (2024). The effectiveness of visual-based
+    interventions on health literacy in health care: A systematic review and meta-analysis.{" "}
+    <em>BMC Health Services Research, 24</em>(1), 718.
+    <a href="https://doi.org/10.1186/s12913-024-11138-1">https://doi.org/10.1186/s12913-024-11138-1</a>
+  </li>
+  <li id="gomez-2022">
+    Gomez Lumbreras, A., Reese, T. J., Del Fiol, G., et al. (2022). Shared decision-making for
+    drug-drug interactions: Formative evaluation of an anticoagulant drug interaction.{" "}
+    <em>JMIR Formative Research, 6</em>(10), e40018.
+    <a href="https://doi.org/10.2196/40018">https://doi.org/10.2196/40018</a>
+  </li>
+  <li id="griffey-2015">
+    Griffey, R. T., Shin, N., Jones, S., et al. (2015). The impact of teach-back on comprehension
+    of discharge instructions and satisfaction among emergency patients with limited health
+    literacy: A randomized, controlled study. <em>Journal of Communication in Healthcare, 8</em>(1),
+    10–21.
+    <a href="https://doi.org/10.1179/1753807615Y.0000000001">https://doi.org/10.1179/1753807615Y.0000000001</a>
+  </li>
+  <li id="hodges-2018">
+    Hodges, N. L., Spiller, H. A., Casavant, M. J., Chounthirath, T., &amp; Smith, G. A. (2018).
+    Non-health care facility medication errors resulting in serious medical outcomes.{" "}
+    <em>Clinical Toxicology, 56</em>(1), 43–50.
+    <a href="https://doi.org/10.1080/15563650.2017.1337908">https://doi.org/10.1080/15563650.2017.1337908</a>
+  </li>
+  <li id="housten-2020">
+    Housten, A. J., Kamath, G. R., Bevers, T. B., et al. (2020). Does animation improve
+    comprehension of risk information in patients with low health literacy? A randomized trial.{" "}
+    <em>Medical Decision Making, 40</em>(1), 17–28.
+    <a href="https://doi.org/10.1177/0272989X19890296">https://doi.org/10.1177/0272989X19890296</a>
+  </li>
+  <li id="ibuprofen">
+    Ibuprofen tablets [prescribing information]. DailyMed, National Library of Medicine.
+    <a href="https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=575c275c-3e1a-0572-e053-2991aa0adabd">https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=575c275c-3e1a-0572-e053-2991aa0adabd</a>
+  </li>
+  <li id="jaradat-2024">
+    Jaradat, A., Alomari, E. A., Bayan, M. F., &amp; Naser, A. Y. (2024). Knowledge, attitudes and
+    practices regarding medication splitting and crushing among the general public in Jordan: A
+    cross-sectional study. <em>BMJ Open, 14</em>(11), e087109.
+    <a href="https://doi.org/10.1136/bmjopen-2024-087109">https://doi.org/10.1136/bmjopen-2024-087109</a>
+  </li>
+  <li id="kesselheim-2014">
+    Kesselheim, A. S., Bykov, K., Avorn, J., et al. (2014). Burden of changes in pill appearance
+    for patients receiving generic cardiovascular medications after myocardial infarction.{" "}
+    <em>Annals of Internal Medicine, 161</em>(2), 96–103.
+    <a href="https://doi.org/10.7326/M13-2381">https://doi.org/10.7326/M13-2381</a>
+  </li>
+  <li id="kripalani-2012">
+    Kripalani, S., Schmotzer, B., &amp; Jacobson, T. A. (2012). Improving medication adherence
+    through graphically enhanced interventions in coronary heart disease (IMAGE-CHD): A randomized
+    controlled trial. <em>Journal of General Internal Medicine, 27</em>(12), 1609–1617.
+    <a href="https://doi.org/10.1007/s11606-012-2136-z">https://doi.org/10.1007/s11606-012-2136-z</a>
+  </li>
+  <li id="lukac-2025">
+    Lukac, P. J., Turner, W., Vangala, S., et al. (2025). Ambient AI scribes in clinical practice:
+    A randomized trial. <em>NEJM AI, 2</em>(12).
+    <a href="https://doi.org/10.1056/aioa2501000">https://doi.org/10.1056/aioa2501000</a>
+  </li>
+  <li id="mahajan-2020">
+    Mahajan, M., Hogewoning, J. A., Zewald, J. J. A., et al. (2020). The impact of teach-back on
+    patient recall and understanding of discharge information in the emergency department: The
+    Emergency Teach-Back (EM-TeBa) study. <em>International Journal of Emergency Medicine, 13</em>(1),
+    49.
+    <a href="https://doi.org/10.1186/s12245-020-00306-9">https://doi.org/10.1186/s12245-020-00306-9</a>
+  </li>
+  <li id="metoprolol-2026">
+    Metoprolol succinate extended-release tablets [prescribing information]. (2026). DailyMed,
+    National Library of Medicine.
+    <a href="https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=9c33fc53-35d1-4b01-a805-ae737405db3f">https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=9c33fc53-35d1-4b01-a805-ae737405db3f</a>
+  </li>
+  <li id="moe-byrne-2026">
+    Moe-Byrne, T., Knapp, P., Lidster, A., et al. (2026). How effective are video animations as
+    information tools for patients and the general public? An updated systematic review.{" "}
+    <em>Frontiers in Digital Health, 7</em>, 1717044.
+    <a href="https://doi.org/10.3389/fdgth.2025.1717044">https://doi.org/10.3389/fdgth.2025.1717044</a>
+  </li>
+  <li id="mohan-2014">
+    Mohan, A., Riley, M. B., Schmotzer, B., Boyington, D. R., &amp; Kripalani, S. (2014).
+    Improving medication understanding among Latinos through illustrated medication lists.{" "}
+    <em>American Journal of Managed Care, 20</em>(12), e547–e555.
+    <a href="https://www.ajmc.com/view/improving-medication-understanding-among-latinos-through-illustrated-medication-lists">https://www.ajmc.com/view/improving-medication-understanding-among-latinos-through-illustrated-medication-lists</a>
+  </li>
+  <li id="persell-2018">
+    Persell, S. D., Karmali, K. N., Lazar, D., et al. (2018). Effect of electronic health
+    record–based medication support and nurse-led medication therapy management on hypertension
+    and medication self-management: A randomized clinical trial.{" "}
+    <em>JAMA Internal Medicine, 178</em>(8), 1069–1077.
+    <a href="https://doi.org/10.1001/jamainternmed.2018.2372">https://doi.org/10.1001/jamainternmed.2018.2372</a>
+  </li>
+  <li id="tarn-2020">
+    Tarn, D. M., Barrientos, M., Wang, A. Y., et al. (2020). Prevalence and knowledge of potential
+    interactions between over-the-counter products and apixaban.{" "}
+    <em>Journal of the American Geriatrics Society, 68</em>(1), 155–162.
+    <a href="https://doi.org/10.1111/jgs.16193">https://doi.org/10.1111/jgs.16193</a>
+  </li>
+  <li id="tarn-2008">
+    Tarn, D. M., Paterniti, D. A., Kravitz, R. L., et al. (2008). How much time does it take to
+    prescribe a new medication? <em>Patient Education and Counseling, 72</em>(2), 311–319.
+    <a href="https://doi.org/10.1016/j.pec.2008.02.019">https://doi.org/10.1016/j.pec.2008.02.019</a>
+  </li>
+  <li id="trivedi-2023">
+    Trivedi, S. P., Corderman, S., Berlinberg, E., et al. (2023). Assessment of patient education
+    delivered at time of hospital discharge. <em>JAMA Internal Medicine, 183</em>(5), 417–423.
+    <a href="https://doi.org/10.1001/jamainternmed.2023.0070">https://doi.org/10.1001/jamainternmed.2023.0070</a>
+  </li>
+  <li id="usmani-2018">
+    Usmani, O. S., Lavorini, F., Marshall, J., et al. (2018). Critical inhaler errors in asthma
+    and COPD: A systematic review of impact on health outcomes. <em>Respiratory Research, 19</em>(1),
+    10.
+    <a href="https://doi.org/10.1186/s12931-017-0710-y">https://doi.org/10.1186/s12931-017-0710-y</a>
+  </li>
+  <li id="vick-2026">
+    Vick, J. B., Pace, R., Klimek-Johnson, P., et al. (2026). Teach-back in clinical
+    communication: A systematic review and meta-analysis.{" "}
+    <em>Journal of General Internal Medicine</em>. Advance online publication.
+    <a href="https://doi.org/10.1007/s11606-026-10678-y">https://doi.org/10.1007/s11606-026-10678-y</a>
+  </li>
+  <li id="wickwire-2022">
+    Wickwire, P., Kahlon, S., Kazemi, S., et al. (2022). Improving patient education of facial
+    fractures using 3-dimensional computed tomography.{" "}
+    <em>Otolaryngology–Head and Neck Surgery, 166</em>(4), 657–661.
+    <a href="https://doi.org/10.1177/01945998211028523">https://doi.org/10.1177/01945998211028523</a>
+  </li>
+  <li id="ziaeian-2012">
+    Ziaeian, B., Araujo, K. L. B., Van Ness, P. H., &amp; Horwitz, L. I. (2012). Medication
+    reconciliation accuracy and patient understanding of intended medication changes on hospital
+    discharge. <em>Journal of General Internal Medicine, 27</em>(11), 1513–1520.
+    <a href="https://doi.org/10.1007/s11606-012-2168-4">https://doi.org/10.1007/s11606-012-2168-4</a>
+  </li>
+</ol>
+
+<style>
+  h2, li { scroll-margin-top: 110px; }
+  :global(.doc) h2 {
+    margin: 56px 0 20px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    font-size: clamp(24px, 2.4vw, 30px);
+    line-height: 1.2;
+    letter-spacing: -.02em;
+    text-wrap: balance;
+  }
+  :global(.doc) h2:first-child { margin-top: 0; }
+  :global(.doc) h2 + p { padding: 0; border: 0; border-radius: 0; background: none; }
+  p { font-size: clamp(16px, 1.4vw, 18px); line-height: 1.75; text-wrap: pretty; }
+  p + p { margin-top: 1.3em; }
+  a { color: var(--white); text-decoration-color: #ff7282; text-underline-offset: 3px; }
+  a:hover, a:focus-visible { color: #ff98a4; }
+  ol { padding-left: 2em; color: var(--soft); font-size: 15px; line-height: 1.65; }
+  li { padding: 18px 0 18px 10px; border-top: 1px solid var(--edge); }
+  li::marker { color: #b3b2bc; font-variant-numeric: tabular-nums; }
+  li:target { border-color: #ff7282; color: white; }
+  li:target::marker { color: #ff7282; }
+  li a { display: block; width: fit-content; margin-top: 6px; overflow-wrap: anywhere; }
+</style>
