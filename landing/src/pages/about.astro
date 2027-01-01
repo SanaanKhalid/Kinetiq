@@ -12,7 +12,7 @@ const team = [
   {
     name: "Sanaan Khalid",
     portrait: "/media/sanaan.webp",
-    profile: "https://sanaan.co/",
+    profile: "https://x.com/sanaanyl",
     bio: "Sanaan builds AI systems for healthcare and public safety. At Everbridge, he developed the translation system for emergency alerts during the 2026 FIFA World Cup.",
   },
   {
@@ -133,5 +133,11 @@ const team = [
     .doc article.about-page { max-width: 420px; }
     .intro, .details { flex-direction: column; align-items: start; gap: 20px; }
     .team { grid-template-columns: 1fr; gap: 48px; margin: 40px 0; }
+  }
+  @media (max-width: 480px) {
+    header { position: absolute; }
+    .doc { padding: 104px 20px 64px; }
+    .team p, .intro p { font-size: 15px; }
+    .details .cta { padding: 16px 22px; }
   }
 </style>
