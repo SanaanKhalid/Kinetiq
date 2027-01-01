@@ -2,12 +2,13 @@
 import "../style.css";
 import Footer from "../components/Footer.astro";
 import Menu from "../components/Menu.astro";
+import ResearchEssay from "../components/ResearchEssay.astro";
 
 const simulatorUrl = import.meta.env.DEV
   ? (import.meta.env.PUBLIC_SIMULATOR_URL || "http://localhost:5173/")
   : "/simulator";
-const repo = "https://github.com/SanaanKhalid/Kinetiq";
-const description = "Research at Kinetiq.";
+const author = "Amaan Faruqi";
+const description = "Research on medication confusion, visual education and teach-back, and what remains to be tested with Kinetiq.";
 ---
 
 <!doctype html>
@@ -16,6 +17,7 @@ const description = "Research at Kinetiq.";
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Research · Kinetiq</title>
+    <meta name="author" content={author} />
     <meta name="description" content={description} />
     <meta property="og:title" content="Research · Kinetiq" />
     <meta property="og:description" content={description} />
@@ -36,32 +38,81 @@ const description = "Research at Kinetiq.";
       <Menu {simulatorUrl} />
     </header>
     <main class="doc">
-      <article>
-        <h1>Research</h1>
-        <p class="lead">
-          Placeholder: a short introduction to the research behind Kinetiq.
-        </p>
-
-        <h2>Overview</h2>
-        <p>
-          Placeholder: research summary.
-        </p>
-
-        <h2>Sources</h2>
-        <p>
-          Placeholder: references and data sources.
-        </p>
-
-        <h2>The model</h2>
-        <p>
-          Placeholder: about the model. <a href="/model/">Read how the model works</a>.
-        </p>
-
-        <a class="cta" href={simulatorUrl}>
-          Enter simulation<span aria-hidden="true">&#8594;</span>
-        </a>
+      <article class="research-page">
+        <aside>
+          <h1>Research</h1>
+          <p class="byline">By <strong>{author}</strong></p>
+          <nav aria-label="In this article">
+            <a href="#confusion">Medication confusion</a>
+            <a href="#discharge">Three questions at discharge</a>
+            <a href="#evidence">Evidence and limitations</a>
+            <a href="#references">References</a>
+          </nav>
+        </aside>
+        <div>
+          <ResearchEssay />
+          <div class="research-links">
+            <a href="/model/">Read how the model works</a>
+            <a class="cta" href={simulatorUrl}>
+              Enter simulation<span aria-hidden="true">&#8594;</span>
+            </a>
+          </div>
+        </div>
       </article>
     </main>
     <Footer {simulatorUrl} />
   </body>
 </html>
+
+<style>
+  .doc article.research-page {
+    max-width: 1120px;
+    display: grid;
+    grid-template-columns: 1fr minmax(0, 710px);
+    align-items: start;
+    gap: clamp(48px, 6vw, 96px);
+  }
+  aside { position: sticky; top: 120px; }
+  .doc h1 {
+    font-size: clamp(40px, 4.6vw, 64px);
+    letter-spacing: -.03em;
+    margin-bottom: 12px;
+  }
+  .byline { margin-bottom: 32px; font-size: 16px; }
+  .byline strong { color: var(--white); font-weight: 550; }
+  aside nav { display: grid; gap: 16px; counter-reset: topic; }
+  aside nav a {
+    display: flex;
+    gap: 16px;
+    color: var(--soft);
+    font-size: 15px;
+    text-decoration: none;
+    align-items: baseline;
+  }
+  aside nav a::before {
+    counter-increment: topic;
+    content: counter(topic, decimal-leading-zero);
+    color: #ff7282;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+  aside nav a:hover { color: white; text-decoration: underline; text-underline-offset: 4px; }
+  .research-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 24px;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 48px;
+  }
+  .research-links a:first-child { color: var(--white); text-underline-offset: 4px; }
+  .research-links .cta { margin: 0; padding: 18px 24px; }
+  @media (max-width: 1099px) {
+    .doc article.research-page { display: block; max-width: 710px; }
+    aside { position: static; margin-bottom: 40px; }
+    aside nav { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 12px; }
+  }
+  @media (max-height: 500px) {
+    aside { position: static; }
+  }
+</style>
