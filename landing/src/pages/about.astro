@@ -2,6 +2,9 @@
 import "../style.css";
 import Footer from "../components/Footer.astro";
 import Menu from "../components/Menu.astro";
+import sanaan from "../portraits/sanaan.webp";
+import amaan from "../portraits/amaan.webp";
+import adeen from "../portraits/adeen.webp";
 
 const simulatorUrl = import.meta.env.DEV
   ? (import.meta.env.PUBLIC_SIMULATOR_URL || "http://localhost:5173/")
@@ -11,19 +14,19 @@ const description = "Meet Sanaan Khalid, Amaan Faruqi and Adeen Rajput, the team
 const team = [
   {
     name: "Sanaan Khalid",
-    portrait: "/media/sanaan.webp",
+    portrait: sanaan,
     profile: "https://x.com/sanaanyl",
     bio: "Sanaan builds AI systems for healthcare and public safety. At Everbridge, he developed the translation system for emergency alerts during the 2026 FIFA World Cup.",
   },
   {
     name: "Amaan Faruqi",
-    portrait: "/media/amaan.webp",
+    portrait: amaan,
     profile: "https://www.linkedin.com/in/amaan-faruqi/",
     bio: "Amaan studies osteopathic medicine at Marian University. His essay for Kinetiq explores how visual explanations can help patients understand their medicines after leaving the hospital.",
   },
   {
     name: "Adeen Rajput",
-    portrait: "/media/adeen.webp",
+    portrait: adeen,
     profile: "https://www.linkedin.com/in/adeen-rajput/",
     bio: "Adeen founded Sukoon, a clothing brand where he oversees product development, marketing and customer experience. He’s part of CodePath’s first class of Claude Corps Fellows.",
   },
@@ -64,7 +67,7 @@ const team = [
         <ul class="team" role="list">
           {team.map(({ name, portrait, profile, bio }) => (
             <li>
-              <img src={portrait} alt="" width="840" height="700" />
+              <img src={portrait.src} alt="" width={portrait.width} height={portrait.height} />
               <h2>
                 <a href={profile}>{name}<span aria-hidden="true">↗</span></a>
               </h2>
